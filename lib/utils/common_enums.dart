@@ -25,8 +25,9 @@ extension ProjectDetailsTabExtension on ProjectDetailsTab {
 // MATERIAL REQUISITION TABS ------------------------------------
 
 enum MaterialRequisitionTab {
-  overview,
   details,
+  enquiry,
+  quotation,
   finalizeVendor,
   purchaseOrder,
   grn,
@@ -36,11 +37,14 @@ enum MaterialRequisitionTab {
 extension MaterialRequisitionTabExtension on MaterialRequisitionTab {
   String get title {
     switch (this) {
-      case MaterialRequisitionTab.overview:
-        return "Overview";
-
       case MaterialRequisitionTab.details:
         return "Details";
+
+      case MaterialRequisitionTab.enquiry:
+        return "Enquiry";
+
+      case MaterialRequisitionTab.quotation:
+        return "Quotation";
 
       case MaterialRequisitionTab.finalizeVendor:
         return "Finalize Vendor";

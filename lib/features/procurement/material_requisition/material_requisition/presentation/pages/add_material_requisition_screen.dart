@@ -326,6 +326,10 @@ class _AddMaterialRequisitionScreenState
                                         itemBuilder: (context, index) {
                                           final material =
                                               state.materialList[index];
+                                          final isDirect =
+                                              material
+                                                  .materialRequisitionType ==
+                                              'Direct';
                                           return Container(
                                             padding: EdgeInsets.all(16),
                                             decoration: BoxDecoration(
@@ -344,10 +348,16 @@ class _AddMaterialRequisitionScreenState
                                                       CrossAxisAlignment.start,
                                                   children: [
                                                     buildColumnTitleValue(
-                                                      title: "Material",
+                                                      title:
+                                                          isDirect
+                                                              ? "Category"
+                                                              : "Material",
                                                       value:
-                                                          "fsdhukjfhsdjfhdsjfjsdhfdsjhfdskjjlfkdjkld",
-                                                      // material.materialName,
+                                                          isDirect
+                                                              ? material
+                                                                  .level1Name
+                                                              : material
+                                                                  .materialName,
                                                       titleTextStyle:
                                                           AppTextStyle.ts12M(
                                                             color:
@@ -393,9 +403,31 @@ class _AddMaterialRequisitionScreenState
                                                     ),
                                                   ],
                                                 ),
+                                                if (isDirect) ...[
+                                                  buildRowTitleValue(
+                                                    title: "Sub-Category",
+                                                    fixesWidth: 110,
+                                                    titleTextStyle:
+                                                        AppTextStyle.ts12M(
+                                                          color: AppColor.grey,
+                                                        ),
+                                                    value: material.level2Name,
+                                                  ),
+                                                  buildRowTitleValue(
+                                                    title: "Description",
+                                                    fixesWidth: 110,
+                                                    singleLine: false,
+                                                    titleTextStyle:
+                                                        AppTextStyle.ts12M(
+                                                          color: AppColor.grey,
+                                                        ),
+                                                    value: material.level3Name,
+                                                  ),
+                                                ],
                                                 buildRowTitleValue(
                                                   title: "Sub-Material",
                                                   fixesWidth: 110,
+                                                  singleLine: false,
                                                   titleTextStyle:
                                                       AppTextStyle.ts12M(
                                                         color: AppColor.grey,
@@ -406,6 +438,7 @@ class _AddMaterialRequisitionScreenState
                                                 buildRowTitleValue(
                                                   title: "Quantity",
                                                   fixesWidth: 110,
+                                                  singleLine: false,
                                                   titleTextStyle:
                                                       AppTextStyle.ts12M(
                                                         color: AppColor.grey,
@@ -415,6 +448,7 @@ class _AddMaterialRequisitionScreenState
                                                 ),
                                                 buildRowTitleValue(
                                                   title: "Required Date",
+                                                  singleLine: false,
                                                   fixesWidth: 110,
                                                   titleTextStyle:
                                                       AppTextStyle.ts12M(
@@ -431,6 +465,7 @@ class _AddMaterialRequisitionScreenState
                                                 ),
                                                 buildRowTitleValue(
                                                   title: "Remark",
+                                                  singleLine: false,
                                                   fixesWidth: 110,
                                                   titleTextStyle:
                                                       AppTextStyle.ts12M(
@@ -444,6 +479,7 @@ class _AddMaterialRequisitionScreenState
                                         },
                                       ),
                                     ),
+                                    
                                 ],
                               ),
                             );

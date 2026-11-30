@@ -2,90 +2,110 @@ import 'package:flutter/material.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 
-class ExpandableVillageColumn extends StatefulWidget {
+class ExpandableTextColumn extends StatefulWidget {
   final String title;
-  final String village;
+  final String value;
+  final bool splitByComma;
+  final int collapsedItemCount;
+  final int collapsedMaxLines;
 
-  const ExpandableVillageColumn({
+  const ExpandableTextColumn({
     super.key,
     required this.title,
-    required this.village,
+    required this.value,
+    this.splitByComma = false,
+    this.collapsedItemCount = 2,
+    this.collapsedMaxLines = 2,
   });
 
   @override
-  State<ExpandableVillageColumn> createState() => _ExpandableFloorRowState();
+  State<ExpandableTextColumn> createState() => _ExpandableTextColumnState();
 }
 
-class _ExpandableFloorRowState extends State<ExpandableVillageColumn> {
-  final ValueNotifier<bool> _isExpanded = ValueNotifier<bool>(false);
-
-  @override
-  void dispose() {
-    _isExpanded.dispose();
-    super.dispose();
-  }
+class _ExpandableTextColumnState extends State<ExpandableTextColumn> {
+  bool _isExpanded = false;
 
   @override
   Widget build(BuildContext context) {
-    final villages =
-        widget.village
-            .split(',')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList();
+    final items =
+        widget.splitByComma
+            ? widget.value
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList()
+            : <String>[];
 
-    final hasMoreVillages = villages.length > 2;
+    final hasMore =
+        widget.splitByComma
+            ? items.length > widget.collapsedItemCount
+            : widget.value.length > 100;
+
+    final displayValue =
+        widget.splitByComma
+            ? (_isExpanded || !hasMore
+                ? items.join(', ')
+                : items.take(widget.collapsedItemCount).join(', '))
+            : widget.value;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: ValueListenableBuilder<bool>(
-        valueListenable: _isExpanded,
-        builder: (context, isExpanded, child) {
-          final visibleVillages =
-              isExpanded || !hasMoreVillages
-                  ? villages
-                  : villages.take(2).toList();
-
-          return buildColumnTitleValue(
-            title: widget.title,
-            value: visibleVillages.join(', '),
-            removeExpanded: true,
-            customValueWidget: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(visibleVillages.join(', '), style: AppTextStyle.ts14R()),
-                if (hasMoreVillages)
-                  InkWell(
-                    onTap: () => _isExpanded.value = !isExpanded,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            isExpanded ? 'See less' : 'See more',
-                            style: const TextStyle(
-                              color: Colors.blue,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            isExpanded
-                                ? Icons.keyboard_arrow_up
-                                : Icons.keyboard_arrow_down,
-                            size: 17,
-                            color: Colors.blue,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
+      child: buildColumnTitleValue(
+        title: widget.title,
+        value: '',
+        removeExpanded: true,
+        customValueWidget: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              displayValue,
+              style: AppTextStyle.ts14R(),
+              softWrap: true,
+              maxLines:
+                  _isExpanded
+                      ? null
+                      : (widget.splitByComma ? null : widget.collapsedMaxLines),
+              overflow:
+                  _isExpanded || widget.splitByComma
+                      ? TextOverflow.visible
+                      : TextOverflow.ellipsis,
             ),
-          );
-        },
+
+            if (hasMore)
+              InkWell(
+                onTap: () {
+                  setState(() {
+                    _isExpanded = !_isExpanded;
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _isExpanded ? 'View less' : 'View more',
+                        style: const TextStyle(
+                          color: Colors.blue,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        _isExpanded
+                            ? Icons.keyboard_arrow_up
+                            : Icons.keyboard_arrow_down,
+                        size: 17,
+                        color: Colors.blue,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

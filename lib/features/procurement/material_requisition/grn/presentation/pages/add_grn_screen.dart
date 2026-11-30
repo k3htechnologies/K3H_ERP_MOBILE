@@ -211,7 +211,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                                 await _materialRequisitionCubit
                                     .getMaterialRequisitionOverview(
                                       context,
-                                      1,
                                       widget.projectId,
                                       widget.materialRequisitionId,
                                     );
@@ -251,7 +250,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                                               await _materialRequisitionCubit
                                                   .getMaterialRequisitionOverview(
                                                     context,
-                                                    1,
                                                     widget.projectId,
                                                     widget
                                                         .materialRequisitionId,

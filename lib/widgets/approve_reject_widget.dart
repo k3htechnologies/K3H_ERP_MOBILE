@@ -138,113 +138,131 @@ class ApproveRejectWidget extends StatelessWidget {
                 ),
           ],
         )
-        : Container(
-          height: 40.h,
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColor.grey),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          clipBehavior: Clip.hardEdge,
-          child: Row(
-            children: [
-              Expanded(
-                flex: isActionAlreadyPerformed ? 1 : 2,
-                child: Container(
-                  height: double.infinity,
-                  alignment: Alignment.centerLeft,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: const BoxDecoration(
-                    color: AppColor.white,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(6),
-                      bottomLeft: Radius.circular(6),
-                    ),
-                  ),
-                  child: Text(
-                    actionTitle,
-                    style: AppTextStyle.ts14SB(color: config?.textColor),
-                  ),
-                ),
+        : ConstrainedBox(
+          constraints: BoxConstraints(minHeight: 30.h, maxHeight: 60.h),
+          child: IntrinsicHeight(
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColor.grey),
+                borderRadius: BorderRadius.circular(6),
               ),
-              if (showApproval && !isActionAlreadyPerformed) ...[
-                Expanded(
-                  flex: 1,
-                  child: InkWell(
-                    onTap: () {
-                      if (openDetailsBeforeApproval) {
-                        onOpenDetails?.call(true);
-                        return;
-                      }
-
-                      _showRemarkDialog(
-                        context,
-                        actionType: "Approve",
-                        onSubmit: onApprove,
-                      );
-                    },
+              clipBehavior: Clip.hardEdge,
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: isActionAlreadyPerformed ? 1 : 2,
                     child: Container(
                       height: double.infinity,
-                      alignment: Alignment.center,
+                      alignment: Alignment.centerLeft,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: const BoxDecoration(
-                        color: Color(0xFFD9F0DF),
-                        border: Border(
-                          left: BorderSide(color: AppColor.grey, width: .5),
-                          right: BorderSide(color: AppColor.grey, width: .5),
+                        color: AppColor.white,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(6),
+                          bottomLeft: Radius.circular(6),
                         ),
                       ),
-                      child: Icon(approveIcon, size: 24, color: Colors.green),
+                      child: Text(
+                        actionTitle,
+                        style: AppTextStyle.ts14SB(color: config?.textColor),
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  flex: 1,
-                  child: InkWell(
-                    onTap: () {
-                      if (openDetailsBeforeApproval) {
-                        onOpenDetails?.call(false);
-                        return;
-                      }
+                  if (showApproval && !isActionAlreadyPerformed) ...[
+                    Expanded(
+                      flex: 1,
+                      child: InkWell(
+                        onTap: () {
+                          if (openDetailsBeforeApproval) {
+                            onOpenDetails?.call(true);
+                            return;
+                          }
 
-                      _showRemarkDialog(
-                        context,
-                        actionType: "Reject",
-                        onSubmit: onReject,
-                      );
-                    },
-                    child: Container(
-                      height: double.infinity,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColor.error.withValues(alpha: .2),
-                        border: const Border(
-                          right: BorderSide(color: AppColor.grey, width: .5),
+                          _showRemarkDialog(
+                            context,
+                            actionType: "Approve",
+                            onSubmit: onApprove,
+                          );
+                        },
+                        child: Container(
+                          height: double.infinity,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFD9F0DF),
+                            border: Border(
+                              left: BorderSide(color: AppColor.grey, width: .5),
+                              right: BorderSide(
+                                color: AppColor.grey,
+                                width: .5,
+                              ),
+                            ),
+                          ),
+                          child: Icon(
+                            approveIcon,
+                            size: 24,
+                            color: Colors.green,
+                          ),
                         ),
                       ),
-                      child: Icon(rejectIcon, size: 24, color: Colors.red),
                     ),
-                  ),
-                ),
-              ],
+                    Expanded(
+                      flex: 1,
+                      child: InkWell(
+                        onTap: () {
+                          if (openDetailsBeforeApproval) {
+                            onOpenDetails?.call(false);
+                            return;
+                          }
 
-              Expanded(
-                flex: 1,
-                child: InkWell(
-                  onTap: onThirdTap,
-                  child: Container(
-                    height: double.infinity,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: AppColor.lightBlue,
-                      borderRadius: BorderRadius.only(
-                        topRight: Radius.circular(6),
-                        bottomRight: Radius.circular(6),
+                          _showRemarkDialog(
+                            context,
+                            actionType: "Reject",
+                            onSubmit: onReject,
+                          );
+                        },
+                        child: Container(
+                          height: double.infinity,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColor.error.withValues(alpha: .2),
+                            border: const Border(
+                              right: BorderSide(
+                                color: AppColor.grey,
+                                width: .5,
+                              ),
+                            ),
+                          ),
+                          child: Icon(rejectIcon, size: 24, color: Colors.red),
+                        ),
                       ),
                     ),
-                    child: Icon(thirdIcon, size: 24, color: AppColor.primary),
+                  ],
+
+                  Expanded(
+                    flex: 1,
+                    child: InkWell(
+                      onTap: onThirdTap,
+                      child: Container(
+                        height: double.infinity,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: AppColor.lightBlue,
+                          borderRadius: BorderRadius.only(
+                            topRight: Radius.circular(6),
+                            bottomRight: Radius.circular(6),
+                          ),
+                        ),
+                        child: Icon(
+                          thirdIcon,
+                          size: 24,
+                          color: AppColor.primary,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         );
   }

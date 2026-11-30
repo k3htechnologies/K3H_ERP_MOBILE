@@ -37,7 +37,7 @@ class MaterialRequisitionModel {
   String purchaseOrderURL;
 
   List<MaterialRequisitionDetailModel> materialRequisitionDetailData;
-
+  List<MaterialRequisitionInvoiceModel> materialRequisitionInvoiceData;
   MaterialRequisitionModel({
     required this.materialRequisitionId,
     required this.uniquekey,
@@ -74,6 +74,7 @@ class MaterialRequisitionModel {
     required this.totalInvoice,
     required this.purchaseOrderURL,
     required this.materialRequisitionDetailData,
+    required this.materialRequisitionInvoiceData,
   });
 
   factory MaterialRequisitionModel.fromJson(Map<String, dynamic> json) =>
@@ -128,6 +129,10 @@ class MaterialRequisitionModel {
             (json["MaterialRequisitionDetailData"] as List? ?? [])
                 .map((e) => MaterialRequisitionDetailModel.fromJson(e))
                 .toList(),
+        materialRequisitionInvoiceData:
+            (json["MaterialRequisitionInvoiceData"] as List? ?? [])
+                .map((e) => MaterialRequisitionInvoiceModel.fromJson(e))
+                .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -167,6 +172,8 @@ class MaterialRequisitionModel {
     "PurchaseOrderURL": purchaseOrderURL,
     "MaterialRequisitionDetailData":
         materialRequisitionDetailData.map((e) => e.toJson()).toList(),
+    "MaterialRequisitionInvoiceData":
+        materialRequisitionInvoiceData.map((e) => e.toJson()).toList(),
   };
 }
 
@@ -421,5 +428,208 @@ class MaterialRequisitionDetailModel {
     'RequiredDate': formatDateTimeForApi(requiredDate),
     'MaterialRequisitionType': materialRequisitionType,
     'Remark': remark,
+  };
+}
+
+class MaterialRequisitionInvoiceModel {
+  int materialRequisitionInvoiceId;
+  String? uniquekey;
+  int materialRequisitionId;
+  int projectId;
+
+  String invoiceNumber;
+  DateTime? invoiceDate;
+
+  String uploadInvoiceURL;
+  String performaInvoiceURL;
+  String measurementReportURL;
+
+  String removeUploadInvoiceURL;
+  String removePerformaInvoiceURL;
+  String removeMeasurementReportURL;
+
+  double invoiceAmount;
+  double invoiceAmountPaidTillDate;
+  double invoiceTDSPaidTillDate;
+
+  DateTime? invoiceDueDate;
+  String? remarks;
+
+  String invoiceStatus;
+  int materialRequisitionGRNId;
+  bool isApproval;
+
+  String vendorId;
+  String vendorName;
+  String vendorCompanyName;
+  String vendorMobileNumber;
+  String vendorMobileNumberCountryCode;
+  String vendorGSTNumber;
+
+  int clientRegistrationId;
+
+  int createdById;
+  String createdBy;
+  DateTime createdDate;
+  int modifiedById;
+  String modifiedBy;
+  DateTime? modifiedDate;
+
+  MaterialRequisitionInvoiceModel({
+    required this.materialRequisitionInvoiceId,
+    required this.uniquekey,
+    required this.projectId,
+    required this.materialRequisitionId,
+    required this.invoiceNumber,
+    required this.invoiceDate,
+    required this.uploadInvoiceURL,
+    required this.removeUploadInvoiceURL,
+    required this.performaInvoiceURL,
+    required this.removePerformaInvoiceURL,
+    required this.measurementReportURL,
+    required this.removeMeasurementReportURL,
+    required this.invoiceAmount,
+    required this.invoiceAmountPaidTillDate,
+    required this.invoiceTDSPaidTillDate,
+    required this.invoiceDueDate,
+    required this.remarks,
+    required this.invoiceStatus,
+    required this.materialRequisitionGRNId,
+    required this.isApproval,
+    required this.vendorId,
+    required this.vendorName,
+    required this.vendorCompanyName,
+    required this.vendorMobileNumber,
+    required this.vendorMobileNumberCountryCode,
+    required this.vendorGSTNumber,
+    required this.clientRegistrationId,
+    required this.createdById,
+    required this.createdBy,
+    required this.createdDate,
+    required this.modifiedById,
+    required this.modifiedBy,
+    required this.modifiedDate,
+  });
+
+  factory MaterialRequisitionInvoiceModel.fromJson(
+    Map<String, dynamic> json,
+  ) => MaterialRequisitionInvoiceModel(
+    materialRequisitionInvoiceId: parseValue<int>(
+      json,
+      "MaterialRequisitionInvoiceId",
+    ),
+
+    uniquekey: parseValue<String>(json, "Uniquekey"),
+
+    projectId: parseValue<int>(json, "ProjectId"),
+    materialRequisitionId: parseValue<int>(json, "MaterialRequisitionId"),
+
+    invoiceNumber: parseValue<String>(json, "InvoiceNumber"),
+
+    invoiceDate:
+        json["InvoiceDate"] == null
+            ? null
+            : parseValue<DateTime>(json, "InvoiceDate"),
+
+    uploadInvoiceURL: parseValue<String>(json, "UploadInvoiceURL"),
+    performaInvoiceURL: parseValue<String>(json, "PerformaInvoiceURL"),
+    measurementReportURL: parseValue<String>(json, "MeasurementReportURL"),
+
+    removeUploadInvoiceURL: parseValue<String>(json, "RemoveUploadInvoiceURL"),
+    removePerformaInvoiceURL: parseValue<String>(
+      json,
+      "RemovePerformaInvoiceURL",
+    ),
+    removeMeasurementReportURL: parseValue<String>(
+      json,
+      "RemoveMeasurementReportURL",
+    ),
+
+    invoiceAmount: parseValue<double>(json, "InvoiceAmount"),
+    invoiceAmountPaidTillDate: parseValue<double>(
+      json,
+      "InvoiceAmountPaidTillDate",
+    ),
+    invoiceTDSPaidTillDate: parseValue<double>(json, "InvoiceTDSPaidTillDate"),
+
+    invoiceDueDate:
+        json["InvoiceDueDate"] == null
+            ? null
+            : parseValue<DateTime>(json, "InvoiceDueDate"),
+
+    remarks: parseValue<String>(json, "Remarks"),
+
+    invoiceStatus: parseValue<String>(json, "ApprovalStatus"),
+
+    materialRequisitionGRNId: parseValue<int>(json, "MaterialRequisitionGRNId"),
+
+    isApproval: parseValue<bool>(json, "IsApproval"),
+
+    vendorId: parseValue<String>(json, "VendorId"),
+    vendorName: parseValue<String>(json, "VendorName"),
+    vendorCompanyName: parseValue<String>(json, "VendorCompanyName"),
+    vendorMobileNumber: parseValue<String>(json, "VendorMobileNumber"),
+    vendorMobileNumberCountryCode: parseValue<String>(
+      json,
+      "VendorMobileNumberCountryCode",
+    ),
+    vendorGSTNumber: parseValue<String>(json, "VendorGSTNumber"),
+
+    clientRegistrationId: parseValue<int>(json, "ClientRegistrationId"),
+
+    createdById: parseValue<int>(json, "CreatedById"),
+    createdBy: parseValue<String>(json, "CreatedBy"),
+    createdDate: parseValue<DateTime>(json, "CreatedDate"),
+
+    modifiedById: parseValue<int>(json, "ModifiedById"),
+    modifiedBy: parseValue<String>(json, "ModifiedBy"),
+
+    modifiedDate:
+        json["ModifiedDate"] == null
+            ? null
+            : parseValue<DateTime>(json, "ModifiedDate"),
+  );
+
+  Map<String, dynamic> toJson() => {
+    "MaterialRequisitionInvoiceId": materialRequisitionInvoiceId,
+    "Uniquekey": uniquekey,
+    "ProjectId": projectId,
+    "MaterialRequisitionId": materialRequisitionId,
+    "InvoiceNumber": invoiceNumber,
+    "InvoiceDate": invoiceDate?.toIso8601String(),
+
+    "UploadInvoiceURL": uploadInvoiceURL,
+    "PerformaInvoiceURL": performaInvoiceURL,
+    "MeasurementReportURL": measurementReportURL,
+
+    "RemoveUploadInvoiceURL": removeUploadInvoiceURL,
+    "RemovePerformaInvoiceURL": removePerformaInvoiceURL,
+    "RemoveMeasurementReportURL": removeMeasurementReportURL,
+
+    "InvoiceAmount": invoiceAmount,
+    "InvoiceAmountPaidTillDate": invoiceAmountPaidTillDate,
+    "InvoiceTDSPaidTillDate": invoiceTDSPaidTillDate,
+    "InvoiceDueDate": invoiceDueDate?.toIso8601String(),
+
+    "Remarks": remarks,
+    "ApprovalStatus": invoiceStatus,
+    "MaterialRequisitionGRNId": materialRequisitionGRNId,
+    "IsApproval": isApproval,
+
+    "VendorId": vendorId,
+    "VendorName": vendorName,
+    "VendorCompanyName": vendorCompanyName,
+    "VendorMobileNumber": vendorMobileNumber,
+    "VendorMobileNumberCountryCode": vendorMobileNumberCountryCode,
+    "VendorGSTNumber": vendorGSTNumber,
+
+    "ClientRegistrationId": clientRegistrationId,
+
+    "CreatedById": createdById,
+    "CreatedBy": createdBy,
+    "CreatedDate": createdDate.toIso8601String(),
+    "ModifiedById": modifiedById,
+    "ModifiedBy": modifiedBy,
+    "ModifiedDate": modifiedDate?.toIso8601String(),
   };
 }

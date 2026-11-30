@@ -114,17 +114,15 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
   //  Needed for Overview
   Future<void> getMaterialRequisitionOverview(
     BuildContext context,
-    int pageNumber,
     int projectId,
     int materialRequisitionId,
   ) async {
     emit(state.copyWith(isLoading: true));
 
     var result = await _materialRequisitionRepository
-        .getMaterialRequisitionList(
-          pageNumber: pageNumber,
-          pageSize: 10,
-          queryParams: {"MaterialRequisitionId": materialRequisitionId},
+        .getMaterialRequisitionOverview(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
         );
 
     result.fold(

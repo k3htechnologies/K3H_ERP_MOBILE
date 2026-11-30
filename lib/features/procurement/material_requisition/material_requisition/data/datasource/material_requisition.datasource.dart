@@ -43,6 +43,10 @@ abstract interface class MaterialRequisitionDatasource {
     required int materialRequisitionId,
     required int projectId,
   });
+  Future<Map<String, dynamic>> apicallPullMaterialRequisitionOverview({
+    required int materialRequisitionId,
+    required int projectId,
+  });
 }
 
 class MaterialRequisitionDataSourceImpl
@@ -295,6 +299,38 @@ class MaterialRequisitionDataSourceImpl
     } catch (error) {
       if (error is TokenExpiredException) {
         return await apicallPullMaterialRequisitionDetails(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> apicallPullMaterialRequisitionOverview({
+    required int materialRequisitionId,
+    required int projectId,
+  }) async {
+    try {
+      String url =
+          "MaterialRequisition/PullMaterialRequisitionOverview"
+          "?MaterialRequisitionId=$materialRequisitionId"
+          "&ProjectId=$projectId";
+
+      var networkResponse = await baseClient.getRequestWithAuthentication(url);
+
+      return {
+        'data': List<MaterialRequisitionModel>.from(
+          networkResponse["data"].map(
+            (e) => MaterialRequisitionModel.fromJson(e),
+          ),
+        ),
+        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
+      };
+    } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apicallPullMaterialRequisitionOverview(
           materialRequisitionId: materialRequisitionId,
           projectId: projectId,
         );

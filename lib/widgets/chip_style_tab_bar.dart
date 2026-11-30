@@ -10,6 +10,7 @@ class ChipStyleTabBar extends StatelessWidget {
   final List<String> tabs;
   final EdgeInsets margin;
   final ChipTabBarStyle style;
+  final double? height;
   final Function(int index)? onTabChanged;
 
   const ChipStyleTabBar({
@@ -18,6 +19,7 @@ class ChipStyleTabBar extends StatelessWidget {
     required this.tabs,
     this.margin = const EdgeInsets.only(left: 10),
     this.onTabChanged,
+    this.height,
     this.style = ChipTabBarStyle.outlined,
   });
 
@@ -31,10 +33,11 @@ class ChipStyleTabBar extends StatelessWidget {
       child: Container(
         margin: margin,
         height:
-            style == ChipTabBarStyle.underline ||
+            height ??
+            (style == ChipTabBarStyle.underline ||
                     style == ChipTabBarStyle.classic
                 ? 35.h
-                : 44.h,
+                : 44.h),
         child: switch (style) {
           ChipTabBarStyle.outlined => _buildOutlinedTabBar(),
           ChipTabBarStyle.underline => _buildUnderlineTabBar(),

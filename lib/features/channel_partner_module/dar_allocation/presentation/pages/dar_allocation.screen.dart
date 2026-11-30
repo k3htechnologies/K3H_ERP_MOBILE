@@ -354,9 +354,10 @@ class _DARAllocationScreenState extends State<DARAllocationScreen> {
                             ),
                           ],
                         ),
-                        ExpandableVillageColumn(
+                        ExpandableTextColumn(
                           title: "Village Name",
-                          village: darAllocation.villageName,
+                          value: darAllocation.villageName,
+                          splitByComma: true,
                         ),
                         buildRowTitleValue(
                           title: "Number Of CP",
