@@ -8,7 +8,7 @@ import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/project_document/drawing_document/data/model/drawing_document.model.dart';
 import 'package:k3h_erp_app/features/project_document/drawing_document/presentation/cubit/drawing_document_cubit.dart';
-import 'package:k3h_erp_app/features/project_document/drawing_document/presentation/pages/widget/expandable_text.screen.dart';
+import 'package:k3h_erp_app/features/project_document/drawing_document/presentation/pages/widget/expandable_text_row.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
@@ -311,7 +311,11 @@ class _ViewDrawingDocumentScreenState extends State<ViewDrawingDocumentScreen> {
               document.drawingDocumentStatus,
             ),
           ),
-          ExpandableFloorRow(title: "Floor", floor: document.floor),
+          ExpandableTextRow(
+            title: "Floor",
+            value: document.floor,
+            splitByComma: true,
+          ),
           buildRowTitleValue(
             title: "Last Modified By",
             value:

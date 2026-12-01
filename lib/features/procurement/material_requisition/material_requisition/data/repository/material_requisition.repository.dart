@@ -24,6 +24,8 @@ abstract interface class MaterialRequisitionRepository {
     required int projectId,
     required int materialRequisitionId,
     required String uniqueKey,
+    required String type,
+    required String closeCompletionRemark,
   });
   Future<Either<Failure, Map<String, dynamic>>> exportRequisition({
     required int pageNumber,
@@ -110,6 +112,8 @@ class MaterialRequisitionRepositoryImpl
     required int projectId,
     required int materialRequisitionId,
     required String uniqueKey,
+    required String type,
+    required String closeCompletionRemark,
   }) async {
     try {
       var result = await materialRequisitionDatasource
@@ -117,6 +121,8 @@ class MaterialRequisitionRepositoryImpl
             projectId: projectId,
             materialRequisitionId: materialRequisitionId,
             uniqueKey: uniqueKey,
+            type: type,
+            closeCompletionRemark: closeCompletionRemark,
           );
       return right(result);
     } catch (error) {

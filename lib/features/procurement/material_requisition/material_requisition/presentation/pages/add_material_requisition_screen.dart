@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/models/file_picker.model.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
+import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expandable_text_column.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/project_setup_status.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
@@ -341,6 +342,8 @@ class _AddMaterialRequisitionScreenState
                                                   BorderRadius.circular(10),
                                             ),
                                             child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
                                                 Row(
                                                   spacing: 5,
@@ -463,15 +466,13 @@ class _AddMaterialRequisitionScreenState
                                                   height: 10,
                                                   color: Color(0xFFC3C5D9),
                                                 ),
-                                                buildRowTitleValue(
+                                                ExpandableTextColumn(
                                                   title: "Remark",
-                                                  singleLine: false,
-                                                  fixesWidth: 110,
+                                                  value: material.remark,
                                                   titleTextStyle:
                                                       AppTextStyle.ts12M(
                                                         color: AppColor.grey,
                                                       ),
-                                                  value: material.remark,
                                                 ),
                                               ],
                                             ),
@@ -479,7 +480,6 @@ class _AddMaterialRequisitionScreenState
                                         },
                                       ),
                                     ),
-                                    
                                 ],
                               ),
                             );
@@ -493,15 +493,14 @@ class _AddMaterialRequisitionScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                "Details",
+                                "Document Details",
                                 style: AppTextStyle.ts14M(color: AppColor.grey),
                               ),
 
                               verticalSpacing(),
 
                               CustomMultiFilePicker(
-                                title: "Document",
-                                isRequired: true,
+                                title: "Attachment",
                                 filePickType: FilePickType.both,
                                 initialFileList: selectedDocuments.fileNameList,
                                 readOnly: _isEditMode,
@@ -524,23 +523,25 @@ class _AddMaterialRequisitionScreenState
                                   selectedDocuments.deletedFileList =
                                       deletedFile;
                                 },
-                                validator: (fileList) {
-                                  if (fileList == null || fileList.isEmpty) {
-                                    return "Document is required.";
-                                  }
-                                  return null;
-                                },
                               ),
-
-                              verticalSpacing(),
 
                               /// Remark
                               CustomTextField(
                                 title: "Remark",
                                 hint: "Enter Remark",
                                 textController: _remarkC,
+                                isRequired: true,
                                 minLines: 3,
-                                maxLines: 10,
+                                maxLines: 3,
+                                validator: (value) {
+                                  if (value == null || value.trim().isEmpty) {
+                                    return "Remark is required.";
+                                  }
+                                  if (value.trim().length < 25) {
+                                    return "Remark must be at least 25 characters.";
+                                  }
+                                  return null;
+                                },
                               ),
                             ],
                           ),

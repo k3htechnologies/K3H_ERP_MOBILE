@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 
-class ExpandableTextColumn extends StatefulWidget {
+class ExpandableTextRow extends StatefulWidget {
   final String title;
   final String value;
   final bool splitByComma;
   final int collapsedItemCount;
   final int collapsedMaxLines;
 
-  const ExpandableTextColumn({
+  const ExpandableTextRow({
     super.key,
     required this.title,
     required this.value,
@@ -19,10 +19,10 @@ class ExpandableTextColumn extends StatefulWidget {
   });
 
   @override
-  State<ExpandableTextColumn> createState() => _ExpandableTextColumnState();
+  State<ExpandableTextRow> createState() => _ExpandableTextRowState();
 }
 
-class _ExpandableTextColumnState extends State<ExpandableTextColumn> {
+class _ExpandableTextRowState extends State<ExpandableTextRow> {
   bool _isExpanded = false;
 
   @override
@@ -50,10 +50,10 @@ class _ExpandableTextColumnState extends State<ExpandableTextColumn> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: buildColumnTitleValue(
+      child: buildRowTitleValue(
         title: widget.title,
-        value: '',
-        removeExpanded: true,
+        value: displayValue,
+        singleLine: false,
         customValueWidget: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -71,7 +71,6 @@ class _ExpandableTextColumnState extends State<ExpandableTextColumn> {
                       ? TextOverflow.visible
                       : TextOverflow.ellipsis,
             ),
-
             if (hasMore)
               InkWell(
                 onTap: () {

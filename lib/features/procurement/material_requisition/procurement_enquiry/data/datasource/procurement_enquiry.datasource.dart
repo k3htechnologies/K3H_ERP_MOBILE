@@ -1,0 +1,64 @@
+import 'package:k3h_erp_app/features/vendor_management/data/model/vendor.model.dart';
+import 'package:k3h_erp_app/service/base_client.dart';
+import 'package:k3h_erp_app/utils/functions/common_function.dart';
+
+abstract interface class ProcurementEnquiryDatasource {
+  Future<Map<String, dynamic>> apiCallToPullVendorForEnquiry({
+    required int materialRequisitionId,
+    required String materialRequisitionDetailId,
+    required String uniqueKey,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
+  });
+}
+
+class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
+  final baseClient = BaseClient();
+
+  @override
+  Future<Map<String, dynamic>> apiCallToPullVendorForEnquiry({
+    required int materialRequisitionId,
+    required String materialRequisitionDetailId,
+    required String uniqueKey,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    try {
+      String pullVendorForEnquiryUrl({
+        required int materialRequisitionId,
+        required String materialRequisitionDetailId,
+        required String uniqueKey,
+        required int projectId,
+        Map<String, dynamic>? queryParams,
+      }) {
+        String url =
+            "MaterialRequisitionForEnquiry/PullVendorForEnquiry"
+            "?MaterialRequisitionId=$materialRequisitionId"
+            "&MaterialRequisitionDetailId=$materialRequisitionDetailId"
+            "&Uniquekey=$uniqueKey"
+            "&ProjectId=$projectId";
+        url += queryParamsFormatter(queryParams: queryParams);
+        return url;
+      }
+
+      var networkResponse = await baseClient.getRequestWithAuthentication(
+        pullVendorForEnquiryUrl(
+          materialRequisitionId: materialRequisitionId,
+          materialRequisitionDetailId: materialRequisitionDetailId,
+          uniqueKey: uniqueKey,
+          projectId: projectId,
+          queryParams: queryParams,
+        ),
+      );
+
+      return {
+        'data': List<VendorModel>.from(
+          networkResponse["data"].map((e) => VendorModel.fromJson(e)),
+        ),
+        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
+      };
+    } catch (e) {
+      rethrow;
+    }
+  }
+}

@@ -31,6 +31,7 @@ import 'package:k3h_erp_app/di/feature_dependencies/material_requisition/finaliz
 import 'package:k3h_erp_app/di/feature_dependencies/material_requisition/grn.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/material_requisition/invoice.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/material_requisition/material_requisition.dependencies.dart';
+import 'package:k3h_erp_app/di/feature_dependencies/material_requisition/procurement_enquiry.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/material_requisition/purchase_order.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/more/inward_outward/inward_outward.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/more/otp_logs/otp_logs.dependencies.dart';
@@ -287,6 +288,7 @@ void initDependencies() {
   // PROCUREMENT
   registerMaterialRequisitionFinalizeVendorDependencies(serviceLocator);
   registerMaterialRequisitionInvoiceDependencies(serviceLocator);
+  registerProcurementEnquiryDependencies(serviceLocator);
   registerMaterialRequisitionDependencies(serviceLocator);
   //CRM
   // CRM PAY TRACK

@@ -7,7 +7,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/cubit/utils_cubit.dart';
 import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
-import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expanded_text.dart';
+import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expandable_text_column.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/pages/procurement_enquiry_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/finalize_vendor_for_compare.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
@@ -27,6 +28,7 @@ import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/chip_style_tab_bar.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/section_card.dart';
+import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 import '../../../../../../utils/common_enums.dart';
@@ -49,12 +51,8 @@ class MaterialRequisitionViewScreen extends StatefulWidget {
 }
 
 class _MaterialRequisitionViewScreenState
-    extends State<MaterialRequisitionViewScreen>
-    with SingleTickerProviderStateMixin {
-  // TAB CONTROLLER
-  late TabController _tabController;
+    extends State<MaterialRequisitionViewScreen> {
   late UtilsCubit _utilsCubit;
-
   late MaterialRequisitionCubit _materialRequisitionCubit;
 
   final Set<int> selectedVendorIndex = {};
@@ -66,7 +64,25 @@ class _MaterialRequisitionViewScreenState
       _purchaseOrderAuthorizationModel,
       _addInvoiceAuthorizationModel,
       _makePaymentAuthorizationModel;
-  late final List<MaterialRequisitionTab> _tabs;
+
+  List<MaterialRequisitionTab> _buildTabs(MaterialRequisitionModel? overview) {
+    final showTabs = overview != null && overview.approvalStatus != 'Pending';
+    return [
+      MaterialRequisitionTab.details,
+      if (showTabs) ...[
+        MaterialRequisitionTab.enquiry,
+        MaterialRequisitionTab.quotation,
+        if (_finalizedVendorAuthorizationModel.isView)
+          MaterialRequisitionTab.finalizeVendor,
+        if (_purchaseOrderAuthorizationModel.isView)
+          MaterialRequisitionTab.purchaseOrder,
+        MaterialRequisitionTab.grn,
+        if (_addInvoiceAuthorizationModel.isView ||
+            _makePaymentAuthorizationModel.isView)
+          MaterialRequisitionTab.invoice,
+      ],
+    ];
+  }
 
   @override
   void initState() {
@@ -74,25 +90,7 @@ class _MaterialRequisitionViewScreenState
     _initAuth();
     _utilsCubit = context.read<UtilsCubit>();
     _materialRequisitionCubit = context.read<MaterialRequisitionCubit>();
-    _materialRequisitionCubit.getMaterialRequisitionOverview(
-      context,
-      widget.projectId,
-      widget.materialRequisitionId,
-    );
-    _tabs = [
-      MaterialRequisitionTab.details,
-      MaterialRequisitionTab.enquiry,
-      MaterialRequisitionTab.quotation,
-      if (_finalizedVendorAuthorizationModel.isView)
-        MaterialRequisitionTab.finalizeVendor,
-      if (_purchaseOrderAuthorizationModel.isView)
-        MaterialRequisitionTab.purchaseOrder,
-      MaterialRequisitionTab.grn,
-      if (_addInvoiceAuthorizationModel.isView ||
-          _makePaymentAuthorizationModel.isView)
-        MaterialRequisitionTab.invoice,
-    ];
-    _tabController = TabController(length: _tabs.length, vsync: this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadOverview());
   }
 
   void _initAuth() {
@@ -111,36 +109,178 @@ class _MaterialRequisitionViewScreenState
         AuthorizationModel();
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-    _tabController.dispose();
+  Future<void> _loadOverview() async {
+    if (!mounted) return;
+    DialogHelper.showProcessingOverlay(context);
+    try {
+      await _materialRequisitionCubit.getMaterialRequisitionOverview(
+        context,
+        widget.projectId,
+        widget.materialRequisitionId,
+      );
+    } finally {
+      if (mounted) goRouter.pop();
+    }
   }
 
-  double get totalQuantity => _materialRequisitionCubit
-      .state
-      .materialRequisitionOverview!
-      .materialRequisitionDetailData
-      .fold(0.0, (p, e) => p + e.materialQuantity);
+  @override
+  void dispose() {
+    selectedIdsForSplit.dispose();
+    invoiceList.dispose();
+    isSplit.dispose();
+    super.dispose();
+  }
+
+  double get totalQuantity =>
+      _materialRequisitionCubit
+          .state
+          .materialRequisitionOverview
+          ?.materialRequisitionDetailData
+          .fold<double>(0.0, (p, e) => p + e.materialQuantity) ??
+      0.0;
 
   Future<void> _showPopupToCloseMaterialRequisition(
     BuildContext context,
     MaterialRequisitionModel materialRequisition,
+    String type,
   ) async {
-    final result = await DialogHelper.showConfirmationDialog(
-      context: context,
+    final remarkController = TextEditingController();
+    await DialogHelper.showCustomDialogue(
+      context,
       title: 'Close Material Requisition',
-      message: 'Are you sure you want to Close this Material Requisition?',
-      confirmText: "Close",
-      confirmColor: AppColor.error,
+      childContent: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CustomTextField(
+            textController: remarkController,
+            title: "Remark",
+            isRequired: true,
+            hint: "Enter Remark",
+            minLines: 3,
+            maxLines: 3,
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: AppColor.primary.withValues(alpha: 0.3),
+              ),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child:
+                type == 'Close'
+                    ? Text.rich(
+                      TextSpan(
+                        style: AppTextStyle.ts12M(color: AppColor.grey),
+                        children: [
+                          TextSpan(text: 'By selecting this option, the '),
+                          TextSpan(
+                            text: 'Material Requisition',
+                            style: AppTextStyle.ts12SB(
+                              color: AppColor.black.withValues(alpha: 0.7),
+                            ),
+                          ),
+                          TextSpan(text: ' will be marked as '),
+                          TextSpan(
+                            text: 'Closed',
+                            style: AppTextStyle.ts12SB(
+                              color: AppColor.black.withValues(alpha: 0.7),
+                            ),
+                          ),
+                          TextSpan(text: ' and cannot be changed later.'),
+                        ],
+                      ),
+                    )
+                    : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            style: AppTextStyle.ts12M(color: AppColor.grey),
+                            children: [
+                              TextSpan(text: 'By selecting this option, the '),
+                              TextSpan(
+                                text: 'Material Requisition',
+                                style: AppTextStyle.ts12SB(
+                                  color: AppColor.black.withValues(alpha: 0.7),
+                                ),
+                              ),
+                              TextSpan(text: ' will be marked as '),
+                              TextSpan(
+                                text: 'Completed',
+                                style: AppTextStyle.ts12SB(
+                                  color: AppColor.black.withValues(alpha: 0.7),
+                                ),
+                              ),
+                              TextSpan(text: ' and cannot be changed later.'),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'The following must be completed:',
+                          style: AppTextStyle.ts12M(color: AppColor.grey),
+                        ),
+                        const SizedBox(height: 8),
+                        ...[
+                          'Vendor Finalization',
+                          'Vendor Finalization Approval',
+                          'Purchase Order',
+                          'GRN (Goods Received Note)',
+                          'Invoice',
+                          'Invoice Payment – Fully Paid',
+                        ].map(
+                          (item) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.only(left: 8, right: 10),
+                                  child: Text(
+                                    '•',
+                                    style: AppTextStyle.ts12M(
+                                      color: AppColor.grey,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    item,
+                                    style: AppTextStyle.ts12M(
+                                      color: AppColor.grey,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+          ),
+        ],
+      ),
+      bottomSection: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          CustomButton(
+            text: "$type Requisition",
+            onPressed: () {
+              _materialRequisitionCubit.closeCompletionMaterialRequisition(
+                context: context,
+                materialRequisitionModel: materialRequisition,
+                closeCompletionRemark: remarkController.text.trim(),
+                type: type,
+              );
+            },
+          ),
+        ],
+      ),
     );
 
-    if (result && context.mounted) {
-      _materialRequisitionCubit.closeMaterialRequisition(
-        context: context,
-        materialRequisitionModel: materialRequisition,
-      );
-    }
+    Future.delayed(const Duration(milliseconds: 500), remarkController.dispose);
   }
 
   void splitMaterialRequisition({
@@ -227,6 +367,7 @@ class _MaterialRequisitionViewScreenState
 
   static const Color primaryColor = Color(0xFF1764FF);
   static const Color borderColor = Color(0xFFE8EDF4);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -237,91 +378,135 @@ class _MaterialRequisitionViewScreenState
       body: BlocBuilder<MaterialRequisitionCubit, MaterialRequisitionState>(
         builder: (context, state) {
           final overview = state.materialRequisitionOverview;
-          return Column(
-            spacing: 12,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Column(
+          final tabs = _buildTabs(overview);
+
+          return DefaultTabController(
+            key: ValueKey(tabs.length),
+            length: tabs.length,
+            child: Builder(
+              builder: (context) {
+                final controller = DefaultTabController.of(context);
+                return Column(
                   spacing: 12,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    RichText(
-                      text: TextSpan(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 12,
                         children: [
-                          TextSpan(
-                            text: overview?.systemGeneratedCode ?? '',
-                            style: AppTextStyle.ts14M(color: AppColor.black),
+                          RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: overview?.systemGeneratedCode ?? '',
+                                  style: AppTextStyle.ts14M(
+                                    color: AppColor.black,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: " > ",
+                                  style: AppTextStyle.ts14M(
+                                    color: AppColor.black,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: overview?.projectName ?? '',
+                                  style: AppTextStyle.ts14M(
+                                    color: AppColor.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          TextSpan(
-                            text: " > ",
-                            style: AppTextStyle.ts14M(color: AppColor.black),
-                          ),
-                          TextSpan(
-                            text: overview?.projectName ?? '',
-                            style: AppTextStyle.ts14M(color: AppColor.grey),
+                          Row(
+                            spacing: 10,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              CustomButton(
+                                borderColor: AppColor.darkGreen10.withValues(
+                                  alpha: 0.1,
+                                ),
+                                backgroundColor: AppColor.darkGreen10
+                                    .withValues(alpha: 0.1),
+                                textColor: AppColor.darkGreen10,
+                                text: 'Completed',
+                                onPressed: () {
+                                  if (overview == null) return;
+                                  _showPopupToCloseMaterialRequisition(
+                                    context,
+                                    overview,
+                                    "Complete",
+                                  );
+                                },
+                              ),
+                              CustomButton(
+                                backgroundColor: AppColor.lightRed.withValues(
+                                  alpha: 0.5,
+                                ),
+                                borderColor: AppColor.lightRed,
+                                textColor: AppColor.red,
+                                text: 'Close Requisition',
+                                onPressed: () {
+                                  if (overview == null) return;
+                                  _showPopupToCloseMaterialRequisition(
+                                    context,
+                                    overview,
+                                    "Close",
+                                  );
+                                },
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    Row(
-                      spacing: 10,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        CustomButton(
-                          borderColor: AppColor.darkGreen10.withValues(
-                            alpha: 0.1,
-                          ),
-                          backgroundColor: AppColor.darkGreen10.withValues(
-                            alpha: 0.1,
-                          ),
-                          textColor: AppColor.darkGreen10,
-                          text: 'Completed',
-                          onPressed: () {},
+                    IgnorePointer(
+                      ignoring: (state.isLoading ?? false) && overview == null,
+                      child: ChipStyleTabBar(
+                        controller: controller,
+                        tabs: tabs.map((e) => e.title).toList(),
+                        style: ChipTabBarStyle.outlined,
+                        height: 40,
+                      ),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: TabBarView(
+                          controller: controller,
+                          children:
+                              tabs
+                                  .map(
+                                    (tab) => switch (tab) {
+                                      MaterialRequisitionTab.details =>
+                                        _overView(overview),
+                                      MaterialRequisitionTab.enquiry =>
+                                        ProcurementEnquiryScreen(
+                                          materialRequisitionId:
+                                              widget.materialRequisitionId,
+                                          uniqueKey: widget.uniquekey,
+                                          projectId: widget.projectId,
+                                        ),
+                                      _ => _overView(overview),
+                                    },
+                                  )
+                                  .toList(),
                         ),
-                        CustomButton(
-                          backgroundColor: AppColor.lightRed.withValues(
-                            alpha: 0.5,
-                          ),
-                          borderColor: AppColor.lightRed,
-                          textColor: AppColor.red,
-                          text: 'Close Requisition',
-                          onPressed: () {},
-                        ),
-                      ],
+                      ),
                     ),
                   ],
-                ),
-              ),
-              ChipStyleTabBar(
-                controller: _tabController,
-                tabs: _tabs.map((e) => e.title).toList(),
-                style: ChipTabBarStyle.outlined,
-                height: 40,
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _overView(overview!),
-                      _overView(overview),
-                      _overView(overview),
-                      _overView(overview),
-                      _overView(overview),
-                      _overView(overview),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           );
         },
       ),
     );
   }
 
-  Widget _overView(MaterialRequisitionModel materialRequisition) {
+  Widget _overView(MaterialRequisitionModel? materialRequisition) {
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -334,22 +519,22 @@ class _MaterialRequisitionViewScreenState
                 children: [
                   buildColumnTitleValue(
                     title: "Mr Code",
-                    value: materialRequisition.systemGeneratedCode,
+                    value: materialRequisition?.systemGeneratedCode,
                   ),
                   buildColumnTitleValue(
                     title: "Department",
-                    value: materialRequisition.department,
+                    value: materialRequisition?.department,
                   ),
                 ],
               ),
               buildColumnTitleValue(
                 title: "Project Name",
-                value: materialRequisition.projectName,
+                value: materialRequisition?.projectName,
                 removeExpanded: true,
               ),
               buildColumnTitleValue(
                 title: "Company Name",
-                value: materialRequisition.companyName,
+                value: materialRequisition?.companyName,
                 removeExpanded: true,
               ),
               Row(
@@ -358,11 +543,11 @@ class _MaterialRequisitionViewScreenState
                 children: [
                   buildColumnTitleValue(
                     title: "GST Number",
-                    value: materialRequisition.companyGSTNumber,
+                    value: materialRequisition?.companyGSTNumber,
                   ),
                   buildColumnTitleValue(
                     title: "PAN Number",
-                    value: materialRequisition.companyPANNumber,
+                    value: materialRequisition?.companyPANNumber,
                   ),
                 ],
               ),
@@ -389,7 +574,10 @@ class _MaterialRequisitionViewScreenState
                         shape: BoxShape.circle,
                       ),
                       child: Text(
-                        materialRequisition.materialRequisitionDetailData.length
+                        (materialRequisition
+                                    ?.materialRequisitionDetailData
+                                    .length ??
+                                0)
                             .addCommas(),
                         style: AppTextStyle.ts14SB(color: AppColor.purple700),
                       ),
@@ -399,7 +587,6 @@ class _MaterialRequisitionViewScreenState
                         horizontal: 10,
                         vertical: 4,
                       ),
-                      // margin: EdgeInsets.only(left: 20),
                       decoration: BoxDecoration(
                         color: AppColor.lightPurple,
                         border: Border.all(
@@ -408,10 +595,15 @@ class _MaterialRequisitionViewScreenState
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        materialRequisition
-                            .materialRequisitionDetailData
-                            .first
-                            .materialRequisitionType,
+                        (materialRequisition?.materialRequisitionDetailData ??
+                                    [])
+                                .isNotEmpty
+                            ? (materialRequisition
+                                        ?.materialRequisitionDetailData ??
+                                    [])
+                                .first
+                                .materialRequisitionType
+                            : "",
                         style: AppTextStyle.ts10M(color: AppColor.purple700),
                       ),
                     ),
@@ -436,7 +628,7 @@ class _MaterialRequisitionViewScreenState
             children: [
               Column(
                 children:
-                    materialRequisition.materialRequisitionDetailData.mapIndexed((
+                    (materialRequisition?.materialRequisitionDetailData ?? []).mapIndexed((
                       i,
                       detail,
                     ) {
@@ -479,7 +671,10 @@ class _MaterialRequisitionViewScreenState
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
-                                        detail.materialName,
+                                        detail.materialRequisitionType ==
+                                                'Direct'
+                                            ? detail.level1Name
+                                            : detail.materialName,
                                         style: AppTextStyle.ts14SB(
                                           color: AppColor.grey,
                                         ),
@@ -503,7 +698,7 @@ class _MaterialRequisitionViewScreenState
                                         borderRadius: BorderRadius.circular(13),
                                       ),
                                       child: Text(
-                                        '${detail.materialQuantity.addCommas()} ${detail.uomCode}',
+                                        '${detail.materialQuantity.addCommas()} ${detail.materialRequisitionType == 'Direct' ? detail.level4SubMaterialUomCode : detail.uomCode}',
                                         style: AppTextStyle.ts12SB(
                                           color: AppColor.darkBlue,
                                         ),
@@ -515,7 +710,9 @@ class _MaterialRequisitionViewScreenState
                                 const SizedBox(height: 8),
 
                                 Text(
-                                  detail.subMaterialName,
+                                  detail.materialRequisitionType == 'Direct'
+                                      ? detail.level2Name
+                                      : detail.subMaterialName,
                                   style: AppTextStyle.ts14M(),
                                 ),
                               ],
@@ -536,7 +733,23 @@ class _MaterialRequisitionViewScreenState
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  if (detail.materialRequisitionType ==
+                                      'Direct') ...[
+                                    buildRowTitleValue(
+                                      title: "Description",
+                                      singleLine: false,
+                                      fixesWidth: 120,
+                                      value: detail.level3Name,
+                                    ),
+                                    buildRowTitleValue(
+                                      title: "Sub Material",
+                                      fixesWidth: 120,
+                                      singleLine: false,
+                                      value: detail.level4Name,
+                                    ),
+                                  ],
                                   buildRowTitleValue(
                                     title: "Required Date",
                                     fixesWidth: 120,
@@ -546,60 +759,73 @@ class _MaterialRequisitionViewScreenState
                                   ),
                                   buildColumnTitleValue(
                                     title: "Vendor Status",
-                                    value: detail.approvalStatus,
+                                    value:
+                                        detail.vendorCompanyName.isEmpty
+                                            ? ""
+                                            : detail.approvalStatus,
                                     removeExpanded: true,
-                                    customValueWidget: ApproveRejectWidget(
-                                      actionTitle:
-                                          detail.approvalStatus.isEmpty
-                                              ? "Pending"
-                                              : detail.approvalStatus,
-                                      showApproval: false,
-                                      popupTitle: "",
-                                      isActionAlreadyPerformed: true,
-                                      onApprove: (val) async {},
-                                      onReject: (val) async {},
-                                      onThirdTap: () async {
-                                        final approvalLogHistoryList =
-                                            await _utilsCubit.getApprovalLogHistory(
-                                              context: context,
-                                              projectId: widget.projectId,
-                                              id: widget.materialRequisitionId,
-                                              subId:
-                                                  detail
-                                                      .materialRequisitionDetailId,
-                                              subSubId: detail.vendorId,
-                                              moduleName:
-                                                  "FINALIZE VENDOR APPROVAL",
-                                            );
+                                    customValueWidget:
+                                        detail.vendorCompanyName.isEmpty
+                                            ? null
+                                            : ApproveRejectWidget(
+                                              actionTitle:
+                                                  detail.approvalStatus.isEmpty
+                                                      ? "Pending"
+                                                      : detail.approvalStatus,
+                                              showApproval: false,
+                                              popupTitle: "",
+                                              isActionAlreadyPerformed: true,
+                                              onApprove: (val) async {},
+                                              onReject: (val) async {},
+                                              onThirdTap: () async {
+                                                final approvalLogHistoryList =
+                                                    await _utilsCubit.getApprovalLogHistory(
+                                                      context: context,
+                                                      projectId:
+                                                          widget.projectId,
+                                                      id:
+                                                          widget
+                                                              .materialRequisitionId,
+                                                      subId:
+                                                          detail
+                                                              .materialRequisitionDetailId,
+                                                      subSubId: detail.vendorId,
+                                                      moduleName:
+                                                          "FINALIZE VENDOR APPROVAL",
+                                                    );
 
-                                        if (context.mounted) {
-                                          goRouter.pushNamed(
-                                            AppRoutes.approvalLogHistory,
-                                            queryParameters: {
-                                              "subTitle": Uri.encodeComponent(
-                                                EncryptionManager.encryptData(
-                                                  "${detail.vendorName} ${detail.amount > 0 ? " > ${detail.amount.toIndianCurrency()}" : ""}",
-                                                ),
-                                              ),
-                                              "title": Uri.encodeComponent(
-                                                EncryptionManager.encryptData(
-                                                  "Finalize Vendor Log History",
-                                                ),
-                                              ),
-                                              "approvalList": Uri.encodeComponent(
-                                                EncryptionManager.encryptData(
-                                                  jsonEncode(
-                                                    approvalLogHistoryList
-                                                        .map((e) => e.toJson())
-                                                        .toList(),
-                                                  ),
-                                                ),
-                                              ),
-                                            },
-                                          );
-                                        }
-                                      },
-                                    ),
+                                                if (context.mounted) {
+                                                  goRouter.pushNamed(
+                                                    AppRoutes
+                                                        .approvalLogHistory,
+                                                    queryParameters: {
+                                                      "subTitle": Uri.encodeComponent(
+                                                        EncryptionManager.encryptData(
+                                                          "${detail.vendorName} ${detail.amount > 0 ? " > ${detail.amount.toIndianCurrency()}" : ""}",
+                                                        ),
+                                                      ),
+                                                      "title": Uri.encodeComponent(
+                                                        EncryptionManager.encryptData(
+                                                          "Finalize Vendor Log History",
+                                                        ),
+                                                      ),
+                                                      "approvalList": Uri.encodeComponent(
+                                                        EncryptionManager.encryptData(
+                                                          jsonEncode(
+                                                            approvalLogHistoryList
+                                                                .map(
+                                                                  (e) =>
+                                                                      e.toJson(),
+                                                                )
+                                                                .toList(),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    },
+                                                  );
+                                                }
+                                              },
+                                            ),
                                   ),
                                 ],
                               ),
@@ -636,13 +862,29 @@ class _MaterialRequisitionViewScreenState
                                 },
                               ],
                             ),
-
-                            infoCard(
-                              bgColor: AppColor.lightGreyBackground,
-                              borderColor: AppColor.grey2,
-                              [
-                                {"title": "Remark", "value": detail.remark},
-                              ],
+                            Container(
+                              width: double.infinity,
+                              margin: EdgeInsets.only(top: 10),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 10.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColor.lightGreyBackground,
+                                border: Border.all(
+                                  color: AppColor.grey2,
+                                  width: .5,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: ExpandableTextColumn(
+                                title: "Remark",
+                                value: detail.remark,
+                                titleTextStyle: AppTextStyle.ts12M(
+                                  color: AppColor.grey,
+                                ),
+                                splitByComma: false,
+                              ),
                             ),
                           ],
                         ),
@@ -654,276 +896,321 @@ class _MaterialRequisitionViewScreenState
           SectionCard(
             title: "Remark",
             titleTextColor: AppColor.darkGreen10,
+            maxContentHeight: 300,
             headerBackgroundColor: AppColor.darkGreen10.withValues(alpha: 0.1),
             children: [
               buildColumnTitleValue(
                 title: "Remark",
-                value: materialRequisition.remarks,
+                value: materialRequisition?.remarks,
                 removeExpanded: true,
               ),
             ],
           ),
 
-          SectionCard(
-            title: "Invoice Details",
-            titleTextColor: AppColor.red,
-            maxContentHeight: 500,
-            headerBackgroundColor: AppColor.lightRed.withValues(alpha: 0.5),
-            children: [
-              Column(
-                children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: AppColor.lightGreyBackground,
-                      border: Border.all(
-                        color: AppColor.grey2.withValues(alpha: 0.6),
+          if (materialRequisition?.materialRequisitionInvoiceData.isNotEmpty ??
+              false)
+            SectionCard(
+              title: "Invoice Details",
+              titleTextColor: AppColor.red,
+              maxContentHeight: 500,
+              headerBackgroundColor: AppColor.lightRed.withValues(alpha: 0.5),
+              children: [
+                Column(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
                       ),
-                      borderRadius: BorderRadius.circular(10),
+                      decoration: BoxDecoration(
+                        color: AppColor.lightGreyBackground,
+                        border: Border.all(
+                          color: AppColor.grey2.withValues(alpha: 0.6),
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+
+                      margin: EdgeInsets.only(bottom: 16),
+                      child: Row(
+                        children: [
+                          buildColumnTitleValue(
+                            title: "Total Amount",
+                            titleTextStyle: AppTextStyle.ts12M(
+                              color: AppColor.grey,
+                            ),
+                            value:
+                                materialRequisition?.totalInvoiceAmount
+                                    .toIndianCurrency(),
+                          ),
+                          buildColumnTitleValue(
+                            title: "Total Paid",
+                            titleTextStyle: AppTextStyle.ts12M(
+                              color: AppColor.grey,
+                            ),
+                            value:
+                                materialRequisition?.paidAmount
+                                    .toIndianCurrency(),
+                          ),
+                          buildColumnTitleValue(
+                            title: "Total TDS",
+                            titleTextStyle: AppTextStyle.ts12M(
+                              color: AppColor.grey,
+                            ),
+                            value:
+                                materialRequisition?.tdsPaidAmount
+                                    .toIndianCurrency(),
+                          ),
+                        ],
+                      ),
                     ),
 
-                    margin: EdgeInsets.only(bottom: 16),
-                    child: Row(
-                      children: [
-                        buildColumnTitleValue(
-                          title: "Total Amount",
-                          titleTextStyle: AppTextStyle.ts12M(
-                            color: AppColor.grey,
-                          ),
-                          value:
-                              materialRequisition.totalInvoiceAmount
-                                  .toIndianCurrency(),
-                        ),
-                        buildColumnTitleValue(
-                          title: "Total Paid",
-                          titleTextStyle: AppTextStyle.ts12M(
-                            color: AppColor.grey,
-                          ),
-                          value:
-                              materialRequisition.paidAmount.toIndianCurrency(),
-                        ),
-                        buildColumnTitleValue(
-                          title: "Total TDS",
-                          titleTextStyle: AppTextStyle.ts12M(
-                            color: AppColor.grey,
-                          ),
-                          value:
-                              materialRequisition.tdsPaidAmount
-                                  .toIndianCurrency(),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  if (materialRequisition
-                      .materialRequisitionInvoiceData
-                      .isNotEmpty)
-                    Column(
-                      children:
-                          materialRequisition.materialRequisitionInvoiceData.map((
-                            invoice,
-                          ) {
-                            return Container(
-                              width: double.infinity,
-                              margin: const EdgeInsets.only(bottom: 16),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 13,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                border: Border.all(
-                                  color: const Color(0xFFD3DCE9),
+                    if (materialRequisition
+                            ?.materialRequisitionInvoiceData
+                            .isNotEmpty ??
+                        false)
+                      Column(
+                        children:
+                            (materialRequisition?.materialRequisitionInvoiceData ?? []).map((
+                              invoice,
+                            ) {
+                              return Container(
+                                width: double.infinity,
+                                margin: const EdgeInsets.only(bottom: 16),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                  vertical: 12,
                                 ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Invoice Number
-                                  Text(
-                                    invoice.vendorCompanyName,
-                                    style: AppTextStyle.ts14M(),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  border: Border.all(
+                                    color: const Color(0xFFD3DCE9),
                                   ),
-                                  const SizedBox(height: 5),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 3,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // INVOICE NUMBER
+                                    Text(
+                                      invoice.vendorCompanyName,
+                                      style: AppTextStyle.ts14M(),
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFEAF1FF),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      invoice.vendorName,
-                                      style: AppTextStyle.ts12M(
-                                        color: primaryColor,
+                                    const SizedBox(height: 5),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEAF1FF),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        invoice.vendorName,
+                                        style: AppTextStyle.ts12M(
+                                          color: primaryColor,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  const Divider(color: borderColor, height: 1),
-
-                                  // Invoice Information
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Invoice Number',
-                                    value: invoice.invoiceNumber,
-                                  ),
-                                  const Divider(color: borderColor, height: 10),
-
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Invoice',
-                                    value: '',
-                                    customValueWidget: Icon(
-                                      Icons.visibility_outlined,
-                                      size: 17,
-                                      color:
-                                          invoice.uploadInvoiceURL.isNotEmpty ==
-                                                  true
-                                              ? primaryColor
-                                              : AppColor.grey,
+                                    const SizedBox(height: 10),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 1,
                                     ),
-                                  ),
-                                  const Divider(color: borderColor, height: 10),
 
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Proforma',
-                                    value: '',
-                                    customValueWidget: Icon(
-                                      Icons.visibility_outlined,
-                                      size: 17,
-                                      color:
-                                          invoice
-                                                      .performaInvoiceURL
-                                                      .isNotEmpty ==
-                                                  true
-                                              ? primaryColor
-                                              : AppColor.grey,
+                                    // INVOICE INFORMATION
+                                    buildRowTitleValue(
+                                      singleLine: false,
+                                      title: 'Invoice Number',
+                                      value: invoice.invoiceNumber,
                                     ),
-                                  ),
-                                  const Divider(color: borderColor, height: 10),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 10,
+                                    ),
 
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Amount',
-                                    value:
-                                        invoice.invoiceAmount
-                                            .toIndianCurrency(),
-                                  ),
-                                  const Divider(color: borderColor, height: 10),
+                                    buildRowTitleValue(
+                                      singleLine: false,
+                                      title: 'Invoice',
+                                      value: '',
+                                      customValueWidget: Icon(
+                                        Icons.visibility_outlined,
+                                        size: 17,
+                                        color:
+                                            invoice.uploadInvoiceURL.isNotEmpty
+                                                ? primaryColor
+                                                : AppColor.grey,
+                                      ),
+                                    ),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 10,
+                                    ),
 
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Paid',
-                                    value:
-                                        invoice.invoiceAmountPaidTillDate
-                                            .toIndianCurrency(),
-                                  ),
-                                  const Divider(color: borderColor, height: 10),
+                                    buildRowTitleValue(
+                                      singleLine: false,
+                                      title: 'Proforma',
+                                      value: '',
+                                      customValueWidget: Icon(
+                                        Icons.visibility_outlined,
+                                        size: 17,
+                                        color:
+                                            invoice
+                                                    .performaInvoiceURL
+                                                    .isNotEmpty
+                                                ? primaryColor
+                                                : AppColor.grey,
+                                      ),
+                                    ),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 10,
+                                    ),
 
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'TDS',
-                                    value:
-                                        invoice.invoiceTDSPaidTillDate
-                                            .toIndianCurrency(),
-                                  ),
-                                  const Divider(color: borderColor, height: 10),
+                                    buildRowTitleValue(
+                                      singleLine: false,
+                                      title: 'Amount',
+                                      value:
+                                          invoice.invoiceAmount
+                                              .toIndianCurrency(),
+                                    ),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 10,
+                                    ),
 
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Invoice Date',
-                                    value:
-                                        invoice.invoiceDate != null
-                                            ? formatDate(invoice.invoiceDate)
-                                            : "-",
-                                  ),
-                                  const Divider(color: borderColor, height: 10),
+                                    buildRowTitleValue(
+                                      singleLine: false,
+                                      title: 'Paid',
+                                      value:
+                                          invoice.invoiceAmountPaidTillDate
+                                              .toIndianCurrency(),
+                                    ),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 10,
+                                    ),
 
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Invoice Due Date',
-                                    value:
-                                        invoice.invoiceDueDate != null
-                                            ? formatDate(invoice.invoiceDueDate)
-                                            : "-",
-                                  ),
-                                  const Divider(color: borderColor, height: 10),
-                                  buildColumnTitleValue(
-                                    title: "Invoice Status",
-                                    removeExpanded: true,
-                                    value: invoice.invoiceStatus,
-                                    customValueWidget: ApproveRejectWidget(
-                                      actionTitle: "Partial Approved",
-                                      showApproval: false,
-                                      popupTitle: "",
-                                      isActionAlreadyPerformed: true,
-                                      onApprove: (val) async {},
-                                      onReject: (val) async {},
-                                      onThirdTap: () async {
-                                        final approvalLogHistoryList =
-                                            await _utilsCubit.getApprovalLogHistory(
-                                              context: context,
-                                              projectId: widget.projectId,
-                                              id: widget.materialRequisitionId,
-                                              subId:
-                                                  invoice
-                                                      .materialRequisitionInvoiceId,
-                                              moduleName: "INVOICE APPROVAL",
-                                            );
+                                    buildRowTitleValue(
+                                      singleLine: false,
+                                      title: 'TDS',
+                                      value:
+                                          invoice.invoiceTDSPaidTillDate
+                                              .toIndianCurrency(),
+                                    ),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 10,
+                                    ),
 
-                                        if (context.mounted) {
-                                          goRouter.pushNamed(
-                                            AppRoutes.approvalLogHistory,
-                                            queryParameters: {
-                                              "subTitle": Uri.encodeComponent(
-                                                EncryptionManager.encryptData(
-                                                  "${invoice.invoiceNumber} ${invoice.invoiceAmount > 0 ? " > ${invoice.invoiceAmount.toIndianCurrency()}" : ""}",
-                                                ),
-                                              ),
-                                              "title": Uri.encodeComponent(
-                                                EncryptionManager.encryptData(
-                                                  "Invoice Approval Log History",
-                                                ),
-                                              ),
-                                              "approvalList": Uri.encodeComponent(
-                                                EncryptionManager.encryptData(
-                                                  jsonEncode(
-                                                    approvalLogHistoryList
-                                                        .map((e) => e.toJson())
-                                                        .toList(),
+                                    buildRowTitleValue(
+                                      singleLine: false,
+                                      title: 'Invoice Date',
+                                      value:
+                                          invoice.invoiceDate != null
+                                              ? formatDate(invoice.invoiceDate)
+                                              : "-",
+                                    ),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 10,
+                                    ),
+
+                                    buildRowTitleValue(
+                                      singleLine: false,
+                                      title: 'Invoice Due Date',
+                                      value:
+                                          invoice.invoiceDueDate != null
+                                              ? formatDate(
+                                                invoice.invoiceDueDate,
+                                              )
+                                              : "-",
+                                    ),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 10,
+                                    ),
+                                    buildColumnTitleValue(
+                                      title: "Invoice Status",
+                                      removeExpanded: true,
+                                      value: invoice.invoiceStatus,
+                                      customValueWidget: ApproveRejectWidget(
+                                        actionTitle:
+                                            invoice.invoiceStatus.isEmpty
+                                                ? "Pending"
+                                                : invoice.invoiceStatus,
+                                        showApproval: false,
+                                        popupTitle: "",
+                                        isActionAlreadyPerformed: true,
+                                        onApprove: (val) async {},
+                                        onReject: (val) async {},
+                                        onThirdTap: () async {
+                                          final approvalLogHistoryList =
+                                              await _utilsCubit.getApprovalLogHistory(
+                                                context: context,
+                                                projectId: widget.projectId,
+                                                id:
+                                                    widget
+                                                        .materialRequisitionId,
+                                                subId:
+                                                    invoice
+                                                        .materialRequisitionInvoiceId,
+                                                moduleName: "INVOICE APPROVAL",
+                                              );
+
+                                          if (context.mounted) {
+                                            goRouter.pushNamed(
+                                              AppRoutes.approvalLogHistory,
+                                              queryParameters: {
+                                                "subTitle": Uri.encodeComponent(
+                                                  EncryptionManager.encryptData(
+                                                    "${invoice.invoiceNumber} ${invoice.invoiceAmount > 0 ? " > ${invoice.invoiceAmount.toIndianCurrency()}" : ""}",
                                                   ),
                                                 ),
-                                              ),
-                                            },
-                                          );
-                                        }
-                                      },
+                                                "title": Uri.encodeComponent(
+                                                  EncryptionManager.encryptData(
+                                                    "Invoice Approval Log History",
+                                                  ),
+                                                ),
+                                                "approvalList": Uri.encodeComponent(
+                                                  EncryptionManager.encryptData(
+                                                    jsonEncode(
+                                                      approvalLogHistoryList
+                                                          .map(
+                                                            (e) => e.toJson(),
+                                                          )
+                                                          .toList(),
+                                                    ),
+                                                  ),
+                                                ),
+                                              },
+                                            );
+                                          }
+                                        },
+                                      ),
                                     ),
-                                  ),
 
-                                  verticalSpacing(height: 12),
-                                  const Divider(color: borderColor, height: 1),
-                                  verticalSpacing(height: 8),
+                                    verticalSpacing(height: 12),
+                                    const Divider(
+                                      color: borderColor,
+                                      height: 1,
+                                    ),
+                                    verticalSpacing(height: 8),
 
-                                  ExpandableTextColumn(
-                                    title: "Remark",
-                                    value: invoice.remarks ?? "-",
-                                    splitByComma: false,
-                                  ),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                    ),
-                ],
-              ),
-            ],
-          ),
+                                    ExpandableTextColumn(
+                                      title: "Remark",
+                                      value: invoice.remarks ?? "-",
+                                      splitByComma: false,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           SectionCard(
             title: 'Action Details',
             titleTextColor: AppColor.black,
@@ -935,11 +1222,11 @@ class _MaterialRequisitionViewScreenState
                 children: [
                   buildColumnTitleValue(
                     title: "Created By",
-                    value: materialRequisition.createdBy,
+                    value: materialRequisition?.createdBy,
                   ),
                   buildColumnTitleValue(
                     title: "Created Date",
-                    value: formatDate(materialRequisition.createdDate),
+                    value: formatDate(materialRequisition?.createdDate),
                   ),
                 ],
               ),
@@ -949,11 +1236,11 @@ class _MaterialRequisitionViewScreenState
                 children: [
                   buildColumnTitleValue(
                     title: "Modified By",
-                    value: materialRequisition.modifiedBy,
+                    value: materialRequisition?.modifiedBy,
                   ),
                   buildColumnTitleValue(
                     title: "Modified Date",
-                    value: formatDate(materialRequisition.modifiedDate),
+                    value: formatDate(materialRequisition?.modifiedDate),
                   ),
                 ],
               ),

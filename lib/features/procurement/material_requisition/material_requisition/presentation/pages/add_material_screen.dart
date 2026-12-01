@@ -695,6 +695,30 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
         return _formCard(
           formKey: _directFormKey,
           children: [
+            Container(
+              padding: EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColor.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(
+                  color: AppColor.primary.withValues(alpha: 0.3),
+                ),
+              ),
+              margin: EdgeInsets.only(bottom: 10),
+              child: Row(
+                spacing: 10,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, color: AppColor.primary, size: 18),
+                  Flexible(
+                    child: Text(
+                      "This material will be sourced from the approved project budget.",
+                      style: AppTextStyle.ts12R(color: AppColor.primary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             _dropdown(
               title: "Category",
               selected: _category,
@@ -796,6 +820,30 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
         return _formCard(
           formKey: _inDirectFormKey,
           children: [
+            Container(
+              padding: EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColor.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(
+                  color: AppColor.primary.withValues(alpha: 0.3),
+                ),
+              ),
+              margin: EdgeInsets.only(bottom: 10),
+              child: Row(
+                spacing: 10,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, color: AppColor.primary, size: 18),
+                  Flexible(
+                    child: Text(
+                      "This material is not part of the approved project budget and will be treated as an indirect expense.",
+                      style: AppTextStyle.ts12R(color: AppColor.primary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             _dropdown(
               title: "Material",
               selected: _material,

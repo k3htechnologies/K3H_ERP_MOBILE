@@ -25,6 +25,8 @@ abstract interface class MaterialRequisitionDatasource {
     required int projectId,
     required int materialRequisitionId,
     required String uniqueKey,
+    required String type,
+    required String closeCompletionRemark,
   });
 
   Future<Map<String, dynamic>> apicallPullMaterialRequisitionForExport({
@@ -165,6 +167,8 @@ class MaterialRequisitionDataSourceImpl
     required int projectId,
     required int materialRequisitionId,
     required String uniqueKey,
+    required String type,
+    required String closeCompletionRemark,
   }) async {
     String closeMaterialRequisitionUrl =
         "MaterialRequisition/CloseMaterialRequisition";
@@ -173,6 +177,8 @@ class MaterialRequisitionDataSourceImpl
         "MaterialRequisitionId": materialRequisitionId,
         "Uniquekey": uniqueKey,
         "ProjectId": projectId,
+        "Type": type,
+        "CloseCompletionRemark": closeCompletionRemark,
       };
       var networkResponse = await baseClient.postRequestWithAuthentication(
         closeMaterialRequisitionUrl,
@@ -188,6 +194,8 @@ class MaterialRequisitionDataSourceImpl
           materialRequisitionId: materialRequisitionId,
           uniqueKey: uniqueKey,
           projectId: projectId,
+          type: type,
+          closeCompletionRemark: closeCompletionRemark,
         );
       }
       rethrow;

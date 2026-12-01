@@ -340,9 +340,11 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     );
   }
 
-  Future closeMaterialRequisition({
+  Future closeCompletionMaterialRequisition({
     required BuildContext context,
     required MaterialRequisitionModel materialRequisitionModel,
+    required String closeCompletionRemark,
+    required String type,
   }) async {
     DialogHelper.showProcessingOverlay(context);
     var closeResult = await _materialRequisitionRepository
@@ -350,6 +352,8 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
           projectId: materialRequisitionModel.projectId,
           materialRequisitionId: materialRequisitionModel.materialRequisitionId,
           uniqueKey: materialRequisitionModel.uniquekey,
+          type: type,
+          closeCompletionRemark: closeCompletionRemark,
         );
     goRouter.pop();
     closeResult.fold(
