@@ -25,7 +25,7 @@ class ProcurementEnquiryScreen extends StatefulWidget {
 }
 
 class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
-  final _enquiryCubit = ProcurementEnquiryCubit();
+  late ProcurementEnquiryCubit _enquiryCubit;
   late TextEditingController _searchC;
 
   final ValueNotifier<Set<String>> _selectedMaterials = ValueNotifier({});
@@ -35,6 +35,7 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
   void initState() {
     super.initState();
     _searchC = TextEditingController();
+    _enquiryCubit = context.read<ProcurementEnquiryCubit>();
     _enquiryCubit.reset();
   }
 
