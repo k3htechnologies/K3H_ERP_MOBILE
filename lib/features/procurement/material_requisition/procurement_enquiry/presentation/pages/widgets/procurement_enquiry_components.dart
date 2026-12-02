@@ -99,7 +99,8 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                                       ? Center(child: loader())
                                       : vendors.isEmpty
                                       ? _centeredNoData(
-                                        'No vendors available for selected materials.',
+                                        message:
+                                            'No vendors available for selected materials.',
                                       )
                                       : ListView.separated(
                                         padding: const EdgeInsets.only(
@@ -161,15 +162,18 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
     );
   }
 
-  Widget _centeredNoData(String message) => LayoutBuilder(
-    builder:
-        (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(child: noDataWidget(iconSize: 120, message: message)),
-          ),
-        ),
-  );
+  Widget _centeredNoData({double iconSize = 120, required String message}) =>
+      LayoutBuilder(
+        builder:
+            (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: noDataWidget(iconSize: iconSize, message: message),
+                ),
+              ),
+            ),
+      );
 
   Widget _chip({
     required String label,

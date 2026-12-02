@@ -33,6 +33,7 @@ class MaterialRequisitionModel {
   double tdsPaidAmount;
   double totalPoAmount;
   double totalInvoiceAmount;
+  double totalInvoiceAdjustmentAmount;
   int totalInvoice;
   String purchaseOrderURL;
 
@@ -73,6 +74,7 @@ class MaterialRequisitionModel {
     required this.totalInvoiceAmount,
     required this.totalInvoice,
     required this.purchaseOrderURL,
+    required this.totalInvoiceAdjustmentAmount,
     required this.materialRequisitionDetailData,
     required this.materialRequisitionInvoiceData,
   });
@@ -125,6 +127,10 @@ class MaterialRequisitionModel {
         totalInvoiceAmount: parseValue<double>(json, "TotalInvoiceAmount"),
         totalInvoice: parseValue<int>(json, "TotalInvoice"),
         purchaseOrderURL: parseValue<String>(json, "PurchaseOrderURL"),
+        totalInvoiceAdjustmentAmount: parseValue<double>(
+          json,
+          "TotalInvoiceAdjustmentAmount",
+        ),
         materialRequisitionDetailData:
             (json["MaterialRequisitionDetailData"] as List? ?? [])
                 .map((e) => MaterialRequisitionDetailModel.fromJson(e))
@@ -170,6 +176,7 @@ class MaterialRequisitionModel {
     "TotalInvoiceAmount": totalInvoiceAmount,
     "TotalInvoice": totalInvoice,
     "PurchaseOrderURL": purchaseOrderURL,
+    "TotalInvoiceAdjustmentAmount": totalInvoiceAdjustmentAmount,
     "MaterialRequisitionDetailData":
         materialRequisitionDetailData.map((e) => e.toJson()).toList(),
     "MaterialRequisitionInvoiceData":

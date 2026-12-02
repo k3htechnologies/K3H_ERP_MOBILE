@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/cubit/procurement_enquiry_cubit.dart';
@@ -41,7 +42,6 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
 
   @override
   void dispose() {
-    _enquiryCubit.close();
     _searchC.dispose();
     _selectedMaterials.dispose();
     _selectedVendors.dispose();
@@ -140,88 +140,108 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
         .select<MaterialRequisitionCubit, MaterialRequisitionModel?>(
           (c) => c.state.materialRequisitionOverview,
         );
+    final hasPendingMaterials =
+        overview?.materialRequisitionDetailData
+            .where((m) => m.approvalStatus == 'Pending')
+            .isEmpty;
+    return (hasPendingMaterials ?? false)
+        ? _centeredNoData(
+          iconSize: 160.w,
+          message: "No Pending Materials are available for Vendor Enquiry",
+        )
+        : BlocConsumer<MaterialRequisitionCubit, MaterialRequisitionState>(
+          listener: (context, state) {
+            final validIds =
+                (state
+                            .materialRequisitionOverview
+                            ?.materialRequisitionDetailData ??
+                        const <MaterialRequisitionDetailModel>[])
+                    .map((e) => e.materialRequisitionDetailId.toString())
+                    .toSet();
+            final cleaned =
+                _selectedMaterials.value.where(validIds.contains).toSet();
+            if (cleaned.length != _selectedMaterials.value.length) {
+              _selectedMaterials.value = cleaned;
+              _selectedVendors.value = {};
+              _enquiryCubit.reset();
+            }
+          },
+          builder: (context, state) {
+            final materials =
+                state
+                    .materialRequisitionOverview
+                    ?.materialRequisitionDetailData ??
+                const <MaterialRequisitionDetailModel>[];
 
-    return BlocConsumer<MaterialRequisitionCubit, MaterialRequisitionState>(
-      listener: (context, state) {
-        final validIds =
-            (state.materialRequisitionOverview?.materialRequisitionDetailData ??
-                    const <MaterialRequisitionDetailModel>[])
-                .map((e) => e.materialRequisitionDetailId.toString())
-                .toSet();
-        final cleaned =
-            _selectedMaterials.value.where(validIds.contains).toSet();
-        if (cleaned.length != _selectedMaterials.value.length) {
-          _selectedMaterials.value = cleaned;
-          _selectedVendors.value = {};
-          _enquiryCubit.reset();
-        }
-      },
-      builder: (context, state) {
-        final materials =
-            state.materialRequisitionOverview?.materialRequisitionDetailData ??
-            const <MaterialRequisitionDetailModel>[];
+            return ValueListenableBuilder<Set<String>>(
+              valueListenable: _selectedMaterials,
+              builder: (context, selectedMaterials, _) {
+                final allMaterialsSelected =
+                    materials.isNotEmpty &&
+                    materials.every(
+                      (m) => selectedMaterials.contains(_idOf(m)),
+                    );
 
-        return ValueListenableBuilder<Set<String>>(
-          valueListenable: _selectedMaterials,
-          builder: (context, selectedMaterials, _) {
-            final allMaterialsSelected =
-                materials.isNotEmpty &&
-                materials.every((m) => selectedMaterials.contains(_idOf(m)));
+                final sortedMaterials = [
+                  ...materials.where(
+                    (m) => selectedMaterials.contains(_idOf(m)),
+                  ),
+                  ...materials.where(
+                    (m) => !selectedMaterials.contains(_idOf(m)),
+                  ),
+                ];
 
-            final sortedMaterials = [
-              ...materials.where((m) => selectedMaterials.contains(_idOf(m))),
-              ...materials.where((m) => !selectedMaterials.contains(_idOf(m))),
-            ];
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _sectionHeader(
-                  title: 'Select Material',
-                  value: allMaterialsSelected,
-                  selectedCount: selectedMaterials.length,
-                  onChanged:
-                      (v) =>
-                          _onMaterialsToggled(materials.map(_idOf), v == true),
-                  trailing:
-                      (selectedMaterials.isEmpty || overview == null)
-                          ? null
-                          : CustomButton(
-                            onPressed: () => _openVendorSheet(overview),
-                            text: 'View Vendor',
-                            backgroundColor: AppColor.white,
-                            textColor: AppColor.primary,
-                            borderColor: AppColor.primary,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _sectionHeader(
+                      title: 'Select Material',
+                      value: allMaterialsSelected,
+                      selectedCount: selectedMaterials.length,
+                      onChanged:
+                          (v) => _onMaterialsToggled(
+                            materials.map(_idOf),
+                            v == true,
                           ),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child:
-                      materials.isEmpty
-                          ? _centeredNoData('No materials found')
-                          : ListView.separated(
-                            itemCount: sortedMaterials.length,
-                            separatorBuilder:
-                                (_, __) => verticalSpacing(height: 12),
-                            itemBuilder: (context, index) {
-                              final m = sortedMaterials[index];
-                              return _materialCard(
-                                m,
-                                selectedMaterials.contains(_idOf(m)),
-                              );
-                            },
-                          ),
-                ),
-                const SizedBox(height: 12),
-              ],
+                      trailing:
+                          (selectedMaterials.isEmpty || overview == null)
+                              ? null
+                              : CustomButton(
+                                onPressed: () => _openVendorSheet(overview),
+                                text: 'View Vendor',
+                                backgroundColor: AppColor.white,
+                                textColor: AppColor.primary,
+                                borderColor: AppColor.primary,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                              ),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child:
+                          materials.isEmpty
+                              ? _centeredNoData(message: 'No materials found')
+                              : ListView.separated(
+                                itemCount: sortedMaterials.length,
+                                separatorBuilder:
+                                    (_, __) => verticalSpacing(height: 12),
+                                itemBuilder: (context, index) {
+                                  final m = sortedMaterials[index];
+                                  return _materialCard(
+                                    m,
+                                    selectedMaterials.contains(_idOf(m)),
+                                  );
+                                },
+                              ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                );
+              },
             );
           },
         );
-      },
-    );
   }
 }

@@ -19,11 +19,11 @@ import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/app_assets.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
-import 'package:k3h_erp_app/utils/functions/common_date_function.dart';
-import 'package:k3h_erp_app/utils/functions/common_extension_helpers.dart';
+import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/approve_reject_widget.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
+import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
 import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/chip_style_tab_bar.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
@@ -1032,13 +1032,31 @@ class _MaterialRequisitionViewScreenState
                                       singleLine: false,
                                       title: 'Invoice',
                                       value: '',
-                                      customValueWidget: Icon(
-                                        Icons.visibility_outlined,
-                                        size: 17,
-                                        color:
-                                            invoice.uploadInvoiceURL.isNotEmpty
-                                                ? primaryColor
-                                                : AppColor.grey,
+                                      customValueWidget: CustomIconButton(
+                                        backgroundColor: AppColor.white,
+                                        icon: Icon(
+                                          Icons.visibility_outlined,
+                                          size: 18,
+                                          color:
+                                              invoice
+                                                      .uploadInvoiceURL
+                                                      .isNotEmpty
+                                                  ? primaryColor
+                                                  : AppColor.grey2,
+                                        ),
+                                        onPressed: () {
+                                          if (invoice
+                                              .uploadInvoiceURL
+                                              .isNotEmpty) {
+                                            showFilePreviewDialog(
+                                              context,
+                                              title: "Invoice Document",
+                                              invoice.uploadInvoiceURL.split(
+                                                ',',
+                                              ),
+                                            );
+                                          }
+                                        },
                                       ),
                                     ),
                                     const Divider(
@@ -1050,15 +1068,31 @@ class _MaterialRequisitionViewScreenState
                                       singleLine: false,
                                       title: 'Proforma',
                                       value: '',
-                                      customValueWidget: Icon(
-                                        Icons.visibility_outlined,
-                                        size: 17,
-                                        color:
-                                            invoice
-                                                    .performaInvoiceURL
-                                                    .isNotEmpty
-                                                ? primaryColor
-                                                : AppColor.grey,
+                                      customValueWidget: CustomIconButton(
+                                        backgroundColor: AppColor.white,
+                                        icon: Icon(
+                                          Icons.visibility_outlined,
+                                          size: 18,
+                                          color:
+                                              invoice
+                                                      .performaInvoiceURL
+                                                      .isNotEmpty
+                                                  ? primaryColor
+                                                  : AppColor.grey2,
+                                        ),
+                                        onPressed: () {
+                                          if (invoice
+                                              .performaInvoiceURL
+                                              .isNotEmpty) {
+                                            showFilePreviewDialog(
+                                              context,
+                                              title: "Proforma Document",
+                                              invoice.uploadInvoiceURL.split(
+                                                ',',
+                                              ),
+                                            );
+                                          }
+                                        },
                                       ),
                                     ),
                                     const Divider(

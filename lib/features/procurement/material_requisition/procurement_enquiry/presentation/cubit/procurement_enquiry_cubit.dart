@@ -11,7 +11,9 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
 
   final ProcurementEnquiryRepository _repository =
       serviceLocator<ProcurementEnquiryRepository>();
-  int _requestId = 0; // ignores stale responses when selection changes quickly
+
+  //IGNORE STALE RESPONSES WHEN SELECTION CHANGES QUICKLY
+  int _requestId = 0;
 
   Future<void> searchVendor({
     required BuildContext context,
@@ -23,7 +25,6 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
   }) async {
     final requestId = ++_requestId;
 
-    // Keep the old vendorList so selected vendors aren't dropped mid-load.
     emit(state.copyWith(isLoading: true));
 
     final result = await _repository.getVendorForEnquiry(
@@ -34,7 +35,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
       queryParams: {'SearchVendor': value},
     );
 
-    // A newer request was fired (or cubit closed) -> ignore this result.
+    // NEWER REQUEST FIRED -> IGNORE THIS RESULT
     if (isClosed || requestId != _requestId) return;
 
     result.fold(
@@ -96,7 +97,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
   }
 
   void reset() {
-    _requestId++; // invalidate any in-flight request
+    _requestId++;
     emit(ProcurementEnquiryState.initial());
   }
 

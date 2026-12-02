@@ -456,6 +456,12 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                   }
                   var materialRequisition =
                       state.materialRequisitionList[index];
+                  final outstandingAmount =
+                      (materialRequisition.totalInvoiceAmount -
+                          (materialRequisition.paidAmount +
+                              materialRequisition.tdsPaidAmount +
+                              materialRequisition
+                                  .totalInvoiceAdjustmentAmount));
                   return Container(
                     margin: EdgeInsets.only(bottom: 10),
                     padding: EdgeInsets.all(16),
@@ -647,16 +653,15 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                       .toIndianCurrency(),
                             },
                             {
-                              'title': 'TDS Paid Amount',
-                              'value':
-                                  materialRequisition.tdsPaidAmount
-                                      .toIndianCurrency(),
+                              'title': 'Outstanding Amount',
+                              'value': outstandingAmount.toIndianCurrency(),
                             },
                           ],
                         ),
 
                         Divider(height: 1, color: AppColor.lightGrey),
                         buildRowTitleValue(
+                          
                           title: "Total Invoices",
                           value: materialRequisition.totalInvoice.addCommas(),
                           fixesWidth: 110,
@@ -691,77 +696,88 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                             ],
                           ),
                         ),
-                        ApproveRejectWidget(
-                          actionTitle: materialRequisition.approvalStatus,
-                          showApproval: materialRequisition.isApproval,
-                          popupTitle:
-                              "${materialRequisition.systemGeneratedCode} > ${materialRequisition.projectName} > ${materialRequisition.createdBy}",
-                          onApprove: (val) async {
-                            final isSuccess = await _utilsCubit
-                                .updateModulesWorkflowApproval(
-                                  context: context,
-                                  moduleName: 'MATERIAL REQUISITION APPROVAL',
-                                  id: materialRequisition.materialRequisitionId,
-                                  projectId: materialRequisition.projectId,
-                                  isApproved: true,
-                                  remark: val.trim(),
-                                );
-                            if (context.mounted && isSuccess) {
-                              _materialRequisitionCubit
-                                  .getMaterialRequisitionList(context, 1);
-                            }
-                          },
-                          onReject: (val) async {
-                            final isSuccess = await _utilsCubit
-                                .updateModulesWorkflowApproval(
-                                  context: context,
-                                  moduleName: 'MATERIAL REQUISITION APPROVAL',
-                                  id: materialRequisition.materialRequisitionId,
-                                  projectId: materialRequisition.projectId,
-                                  isApproved: false,
-                                  remark: val.trim(),
-                                );
-                            if (context.mounted && isSuccess) {
-                              _materialRequisitionCubit
-                                  .getMaterialRequisitionList(context, 1);
-                            }
-                          },
-                          onThirdTap: () async {
-                            final approvalLogHistoryList = await _utilsCubit
-                                .getApprovalLogHistory(
-                                  context: context,
-                                  moduleName: 'MATERIAL REQUISITION APPROVAL',
-                                  id: materialRequisition.materialRequisitionId,
-                                  projectId: materialRequisition.projectId,
-                                );
+                        buildColumnTitleValue(
+                          title: "MR Approval Status",
+                          value: "",
+                          removeExpanded: true,
+                          customValueWidget: ApproveRejectWidget(
+                            actionTitle: materialRequisition.approvalStatus,
+                            showApproval: materialRequisition.isApproval,
+                            popupTitle:
+                                "${materialRequisition.systemGeneratedCode} > ${materialRequisition.projectName} > ${materialRequisition.createdBy}",
+                            onApprove: (val) async {
+                              final isSuccess = await _utilsCubit
+                                  .updateModulesWorkflowApproval(
+                                    context: context,
+                                    moduleName: 'MATERIAL REQUISITION APPROVAL',
+                                    id:
+                                        materialRequisition
+                                            .materialRequisitionId,
+                                    projectId: materialRequisition.projectId,
+                                    isApproved: true,
+                                    remark: val.trim(),
+                                  );
+                              if (context.mounted && isSuccess) {
+                                _materialRequisitionCubit
+                                    .getMaterialRequisitionList(context, 1);
+                              }
+                            },
+                            onReject: (val) async {
+                              final isSuccess = await _utilsCubit
+                                  .updateModulesWorkflowApproval(
+                                    context: context,
+                                    moduleName: 'MATERIAL REQUISITION APPROVAL',
+                                    id:
+                                        materialRequisition
+                                            .materialRequisitionId,
+                                    projectId: materialRequisition.projectId,
+                                    isApproved: false,
+                                    remark: val.trim(),
+                                  );
+                              if (context.mounted && isSuccess) {
+                                _materialRequisitionCubit
+                                    .getMaterialRequisitionList(context, 1);
+                              }
+                            },
+                            onThirdTap: () async {
+                              final approvalLogHistoryList = await _utilsCubit
+                                  .getApprovalLogHistory(
+                                    context: context,
+                                    moduleName: 'MATERIAL REQUISITION APPROVAL',
+                                    id:
+                                        materialRequisition
+                                            .materialRequisitionId,
+                                    projectId: materialRequisition.projectId,
+                                  );
 
-                            if (context.mounted) {
-                              goRouter.pushNamed(
-                                AppRoutes.approvalLogHistory,
-                                queryParameters: {
-                                  "subTitle": Uri.encodeComponent(
-                                    EncryptionManager.encryptData(
-                                      "${materialRequisition.systemGeneratedCode} > ${materialRequisition.projectName} > ${materialRequisition.createdBy}",
-                                    ),
-                                  ),
-                                  "title": Uri.encodeComponent(
-                                    EncryptionManager.encryptData(
-                                      "Material Requisition Log History",
-                                    ),
-                                  ),
-                                  "approvalList": Uri.encodeComponent(
-                                    EncryptionManager.encryptData(
-                                      jsonEncode(
-                                        approvalLogHistoryList
-                                            .map((e) => e.toJson())
-                                            .toList(),
+                              if (context.mounted) {
+                                goRouter.pushNamed(
+                                  AppRoutes.approvalLogHistory,
+                                  queryParameters: {
+                                    "subTitle": Uri.encodeComponent(
+                                      EncryptionManager.encryptData(
+                                        "${materialRequisition.systemGeneratedCode} > ${materialRequisition.projectName} > ${materialRequisition.createdBy}",
                                       ),
                                     ),
-                                  ),
-                                },
-                              );
-                            }
-                          },
+                                    "title": Uri.encodeComponent(
+                                      EncryptionManager.encryptData(
+                                        "Material Requisition Log History",
+                                      ),
+                                    ),
+                                    "approvalList": Uri.encodeComponent(
+                                      EncryptionManager.encryptData(
+                                        jsonEncode(
+                                          approvalLogHistoryList
+                                              .map((e) => e.toJson())
+                                              .toList(),
+                                        ),
+                                      ),
+                                    ),
+                                  },
+                                );
+                              }
+                            },
+                          ),
                         ),
                       ],
                     ),
