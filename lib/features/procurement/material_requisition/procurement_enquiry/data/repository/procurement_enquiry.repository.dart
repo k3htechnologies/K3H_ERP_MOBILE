@@ -11,6 +11,9 @@ abstract interface class ProcurementEnquiryRepository {
     required int projectId,
     Map<String, dynamic>? queryParams,
   });
+  Future<Either<Failure, Map<String, dynamic>>> addUpdateVendorForEnquiry({
+    required Map<String, String> body,
+  });
 }
 
 class ProcurementEnquiryRepositoryImpl implements ProcurementEnquiryRepository {
@@ -37,6 +40,20 @@ class ProcurementEnquiryRepositoryImpl implements ProcurementEnquiryRepository {
             projectId: projectId,
             queryParams: queryParams,
           );
+
+      return right(result);
+    } catch (e) {
+      return left(Failure(message: ErrorHandler.getErrorMessage(e)));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> addUpdateVendorForEnquiry({
+    required Map<String, String> body,
+  }) async {
+    try {
+      var result = await procurementEnquiryDatasource
+          .apicallAddVendorForEnquiry(body: body);
 
       return right(result);
     } catch (e) {

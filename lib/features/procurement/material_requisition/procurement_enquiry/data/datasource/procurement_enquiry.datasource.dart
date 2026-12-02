@@ -1,5 +1,6 @@
 import 'package:k3h_erp_app/features/vendor_management/data/model/vendor.model.dart';
 import 'package:k3h_erp_app/service/base_client.dart';
+import 'package:k3h_erp_app/service/exceptions.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 
 abstract interface class ProcurementEnquiryDatasource {
@@ -9,6 +10,9 @@ abstract interface class ProcurementEnquiryDatasource {
     required String uniqueKey,
     required int projectId,
     Map<String, dynamic>? queryParams,
+  });
+  Future<Map<String, dynamic>> apicallAddVendorForEnquiry({
+    required Map<String, String> body,
   });
 }
 
@@ -58,6 +62,30 @@ class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (e) {
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> apicallAddVendorForEnquiry({
+    required Map<String, String> body,
+  }) async {
+    String addVendorForEnquiryUrl =
+        "MaterialRequisitionForEnquiry/AddVendorForEnquiry";
+
+    try {
+      var networkResponse = await baseClient.postRequestWithAuthentication(
+        addVendorForEnquiryUrl,
+        body,
+      );
+      return {
+        'message': networkResponse['message'],
+        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
+      };
+    } catch (error) {
+      if (error is TokenExpiredException) {
+        apicallAddVendorForEnquiry(body: body);
+      }
       rethrow;
     }
   }

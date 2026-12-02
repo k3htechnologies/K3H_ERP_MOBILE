@@ -99,4 +99,35 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
     _requestId++; // invalidate any in-flight request
     emit(ProcurementEnquiryState.initial());
   }
+
+  Future<void> addUpdateVendor({
+    required BuildContext context,
+    required int materialRequisitionId,
+    required String uniqueKey,
+    required int projectId,
+    required Set<String> materialRequisitionDetailIds,
+    required Set<String> selectedVendorIds,
+  }) async {
+    final body = {
+      'MaterialRequisitionId': materialRequisitionId.toString(),
+      'MaterialRequisitionDetailId': materialRequisitionDetailIds.join(','),
+      'VendorId': selectedVendorIds.join(','),
+      'Uniquekey': uniqueKey,
+      'ProjectId': projectId.toString(),
+    };
+    emit(state.copyWith(isLoading: true));
+
+    final result = await _repository.addUpdateVendorForEnquiry(body: body);
+
+    result.fold(
+      (failure) {
+        emit(state.copyWith(isLoading: false));
+        showErrorMessage(context, "Error", failure.message);
+      },
+      (success) {
+        emit(state.copyWith(isLoading: false));
+        showSuccessMessage(context, subTitle: success['message']);
+      },
+    );
+  }
 }

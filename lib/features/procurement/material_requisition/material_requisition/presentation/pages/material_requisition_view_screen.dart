@@ -483,12 +483,7 @@ class _MaterialRequisitionViewScreenState
                                       MaterialRequisitionTab.details =>
                                         _overView(overview),
                                       MaterialRequisitionTab.enquiry =>
-                                        ProcurementEnquiryScreen(
-                                          materialRequisitionId:
-                                              widget.materialRequisitionId,
-                                          uniqueKey: widget.uniquekey,
-                                          projectId: widget.projectId,
-                                        ),
+                                        ProcurementEnquiryScreen(),
                                       _ => _overView(overview),
                                     },
                                   )
@@ -661,27 +656,31 @@ class _MaterialRequisitionViewScreenState
                                     ),
                                     const SizedBox(width: 8),
 
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF0F4F9),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        detail.materialRequisitionType ==
-                                                'Direct'
-                                            ? detail.level1Name
-                                            : detail.materialName,
-                                        style: AppTextStyle.ts14SB(
-                                          color: AppColor.grey,
+                                    Expanded(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF0F4F9),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          detail.materialRequisitionType ==
+                                                  'Direct'
+                                              ? detail.level1Name
+                                              : detail.materialName,
+                                          style: AppTextStyle.ts14SB(
+                                            color: AppColor.grey,
+                                          ),
                                         ),
                                       ),
                                     ),
 
-                                    const Spacer(),
+                                    const SizedBox(width: 8),
 
                                     Container(
                                       padding: const EdgeInsets.symmetric(
