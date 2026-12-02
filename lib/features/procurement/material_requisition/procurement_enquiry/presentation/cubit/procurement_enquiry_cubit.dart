@@ -11,23 +11,38 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
 
   final ProcurementEnquiryRepository _repository =
       serviceLocator<ProcurementEnquiryRepository>();
+  int _requestId = 0; // ignores stale responses when selection changes quickly
 
-  Future getVendor({
+  Future<void> searchVendor({
     required BuildContext context,
     required int materialRequisitionId,
     required String uniqueKey,
     required int projectId,
     required Set<String> materialRequisitionDetailIds,
+    required String value,
   }) async {
-    var result = await _repository.getVendorForEnquiry(
+    final requestId = ++_requestId;
+
+    // Keep the old vendorList so selected vendors aren't dropped mid-load.
+    emit(state.copyWith(isLoading: true));
+
+    final result = await _repository.getVendorForEnquiry(
       materialRequisitionId: materialRequisitionId,
       materialRequisitionDetailId: materialRequisitionDetailIds.join(','),
       uniqueKey: uniqueKey,
       projectId: projectId,
+      queryParams: {'SearchVendor': value},
     );
+
+    // A newer request was fired (or cubit closed) -> ignore this result.
+    if (isClosed || requestId != _requestId) return;
+
     result.fold(
       (failure) {
-        showErrorMessage(context, "Error", failure.message);
+        emit(state.copyWith(isLoading: false));
+        if (context.mounted) {
+          showErrorMessage(context, "Error", failure.message);
+        }
       },
       (success) {
         emit(
@@ -40,5 +55,48 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
     );
   }
 
-  void reset() => emit(ProcurementEnquiryState.initial());
+  Future<void> getVendor({
+    required BuildContext context,
+    required int materialRequisitionId,
+    required String uniqueKey,
+    required int projectId,
+    required Set<String> materialRequisitionDetailIds,
+  }) async {
+    final requestId = ++_requestId;
+
+    // Keep the old vendorList so selected vendors aren't dropped mid-load.
+    emit(state.copyWith(isLoading: true));
+
+    final result = await _repository.getVendorForEnquiry(
+      materialRequisitionId: materialRequisitionId,
+      materialRequisitionDetailId: materialRequisitionDetailIds.join(','),
+      uniqueKey: uniqueKey,
+      projectId: projectId,
+    );
+
+    // A newer request was fired (or cubit closed) -> ignore this result.
+    if (isClosed || requestId != _requestId) return;
+
+    result.fold(
+      (failure) {
+        emit(state.copyWith(isLoading: false));
+        if (context.mounted) {
+          showErrorMessage(context, "Error", failure.message);
+        }
+      },
+      (success) {
+        emit(
+          state.copyWith(
+            vendorList: success['data'] as List<VendorModel>,
+            isLoading: false,
+          ),
+        );
+      },
+    );
+  }
+
+  void reset() {
+    _requestId++; // invalidate any in-flight request
+    emit(ProcurementEnquiryState.initial());
+  }
 }

@@ -10,6 +10,7 @@ import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_date_function.dart';
 import 'package:k3h_erp_app/utils/functions/common_extension_helpers.dart';
 import 'package:k3h_erp_app/widgets/app_bar/search_widget.dart';
+import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/expansion_tile/custom_expansion_tile.dart';
@@ -55,21 +56,12 @@ class ProcurementEnquiryScreen extends StatefulWidget {
 
 class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen>
     with AutomaticKeepAliveClientMixin {
-  final _searchController = TextEditingController();
-  final _materialScrollController = ScrollController();
   final _enquiryCubit = ProcurementEnquiryCubit();
 
   /// Selected ids (stored as String so it works whatever the model's id type
   /// is). Sets are replaced (never mutated) so listeners always fire.
   final ValueNotifier<Set<String>> _selectedMaterials = ValueNotifier({});
   final ValueNotifier<Set<String>> _selectedVendors = ValueNotifier({});
-  final ValueNotifier<String> _query = ValueNotifier('');
-
-  late final Listenable _rebuild = Listenable.merge([
-    _selectedMaterials,
-    _selectedVendors,
-    _query,
-  ]);
 
   @override
   bool get wantKeepAlive => true;
@@ -77,29 +69,13 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen>
   @override
   void dispose() {
     _enquiryCubit.close();
-    _searchController.dispose();
-    _materialScrollController.dispose();
     _selectedMaterials.dispose();
     _selectedVendors.dispose();
-    _query.dispose();
     super.dispose();
   }
 
   String _idOf(MaterialRequisitionDetailModel m) =>
       m.materialRequisitionDetailId.toString();
-
-  List<VendorModel> _filteredVendors(List<VendorModel> all) {
-    final query = _query.value.trim().toLowerCase();
-    if (query.isEmpty) return all;
-    return all
-        .where(
-          (v) =>
-              v.vendorName.toLowerCase().contains(query) ||
-              v.companyName.toLowerCase().contains(query) ||
-              v.mobileNumber.contains(query),
-        )
-        .toList();
-  }
 
   void _select(
     ValueNotifier<Set<String>> notifier,
@@ -111,44 +87,76 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen>
     notifier.value = next;
   }
 
-  // ---- Material selection -> vendor API -----------------------------------
+  // ---- Material selection -------------------------------------------------
 
   void _onMaterialsToggled(Iterable<String> ids, bool add) {
     _select(_selectedMaterials, ids, add);
-    _loadVendors();
+    // Vendors depend on the selected materials, so old data is stale.
+    _selectedVendors.value = {};
+    _enquiryCubit.reset();
   }
 
-  void _loadVendors() {
-    final selected = _selectedMaterials.value;
+  // ---- Vendor bottom sheet ------------------------------------------------
 
-    // Nothing selected -> clear vendors and vendor selection.
-    if (selected.isEmpty) {
-      _enquiryCubit.reset();
-      _selectedVendors.value = {};
-      return;
-    }
+  void _openVendorSheet() {
+    if (_selectedMaterials.value.isEmpty) return;
 
+    // Fresh load every time the sheet opens.
+    _selectedVendors.value = {};
     _enquiryCubit.getVendor(
       context: context,
       materialRequisitionId: widget.materialRequisitionId,
       uniqueKey: widget.uniqueKey,
       projectId: widget.projectId,
-      materialRequisitionDetailIds: selected,
+      materialRequisitionDetailIds: _selectedMaterials.value,
+    );
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: _C.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder:
+          (_) => _VendorSheet(
+            cubit: _enquiryCubit,
+            selectedVendors: _selectedVendors,
+            selectedMaterialCount: _selectedMaterials.value.length,
+            onSearch: _searchVendors,
+            onSend: _sendEnquiry,
+            onToggle: (ids, add) => _select(_selectedVendors, ids, add),
+          ),
     );
   }
 
-  bool get _canSend =>
-      _selectedMaterials.value.isNotEmpty && _selectedVendors.value.isNotEmpty;
+  void _searchVendors(String value) {
+    _enquiryCubit.searchVendor(
+      context: context,
+      materialRequisitionId: widget.materialRequisitionId,
+      uniqueKey: widget.uniqueKey,
+      projectId: widget.projectId,
+      materialRequisitionDetailIds: _selectedMaterials.value,
+      value: value,
+    );
+  }
 
   void _sendEnquiry() {
     // TODO: call your cubit here with:
     //  - _selectedMaterials.value (materialRequisitionDetailIds)
     //  - _selectedVendors.value   (vendor ids)
-    ScaffoldMessenger.of(context).showSnackBar(
+
+    final messenger = ScaffoldMessenger.of(context);
+    final materialCount = _selectedMaterials.value.length;
+    final vendorCount = _selectedVendors.value.length;
+
+    Navigator.of(context).pop(); // close the bottom sheet
+
+    messenger.showSnackBar(
       SnackBar(
         content: Text(
-          'Enquiry sent for ${_selectedMaterials.value.length} material(s) '
-          'to ${_selectedVendors.value.length} vendor(s)',
+          'Enquiry sent for $materialCount material(s) to $vendorCount vendor(s)',
         ),
       ),
     );
@@ -170,7 +178,8 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen>
             _selectedMaterials.value.where(validIds.contains).toSet();
         if (cleaned.length != _selectedMaterials.value.length) {
           _selectedMaterials.value = cleaned;
-          _loadVendors();
+          _selectedVendors.value = {};
+          _enquiryCubit.reset();
         }
       },
       builder: (context, state) {
@@ -178,194 +187,281 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen>
             state.materialRequisitionOverview?.materialRequisitionDetailData ??
             const <MaterialRequisitionDetailModel>[];
 
-        return ListenableBuilder(
-          listenable: _rebuild,
-          builder: (context, _) {
-            // Computed here so it recalculates whenever selection changes.
+        return ValueListenableBuilder<Set<String>>(
+          valueListenable: _selectedMaterials,
+          builder: (context, selectedMaterials, _) {
             final allMaterialsSelected =
                 materials.isNotEmpty &&
-                materials.every(
-                  (m) => _selectedMaterials.value.contains(_idOf(m)),
-                );
+                materials.every((m) => selectedMaterials.contains(_idOf(m)));
 
-            return BlocConsumer<
-              ProcurementEnquiryCubit,
-              ProcurementEnquiryState
-            >(
-              bloc: _enquiryCubit,
-              // Drop selected vendors that are no longer in the returned list.
-              listener: (context, enquiryState) {
-                final validIds =
-                    enquiryState.vendorList
-                        .map((e) => e.vendorId.toString())
-                        .toSet();
-                final cleaned =
-                    _selectedVendors.value.where(validIds.contains).toSet();
-                if (cleaned.length != _selectedVendors.value.length) {
-                  _selectedVendors.value = cleaned;
-                }
-              },
-              builder: (context, enquiryState) {
-                final vendors = _filteredVendors(enquiryState.vendorList);
-                final allVendorsSelected =
-                    vendors.isNotEmpty &&
-                    vendors.every(
-                      (v) => _selectedVendors.value.contains(
-                        v.vendorId.toString(),
-                      ),
-                    );
-
-                return Column(
-                  children: [
-                    Expanded(
-                      child: ListView(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        children: [
-                          _SectionHeader(
-                            title: 'Select Material',
-                            value: allMaterialsSelected,
-                            selectedCount: _selectedMaterials.value.length,
-                            onChanged:
-                                (v) => _onMaterialsToggled(
-                                  materials.map(_idOf),
-                                  v == true,
-                                ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SectionHeader(
+                  title: 'Select Material',
+                  value: allMaterialsSelected,
+                  selectedCount: selectedMaterials.length,
+                  onChanged:
+                      (v) =>
+                          _onMaterialsToggled(materials.map(_idOf), v == true),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child:
+                      materials.isEmpty
+                          ? const _EmptyHint('No materials found')
+                          : ListView.separated(
+                            padding: const EdgeInsets.only(right: 8),
+                            itemCount: materials.length,
+                            separatorBuilder:
+                                (_, __) => const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final m = materials[index];
+                              final isSelected = selectedMaterials.contains(
+                                _idOf(m),
+                              );
+                              return _MaterialCard(
+                                item: m,
+                                selected: isSelected,
+                                onChanged:
+                                    (v) => _onMaterialsToggled([
+                                      _idOf(m),
+                                    ], v == true),
+                                onViewVendor: _openVendorSheet,
+                              );
+                            },
                           ),
-                          const SizedBox(height: 12),
-                          if (materials.isEmpty)
-                            const _EmptyHint('No materials found')
-                          else
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                                horizontal: 16,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _C.white,
-                                border: Border.all(color: _C.border),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: ConstrainedBox(
-                                // Materials scroll inside this box; the rest
-                                // of the screen scrolls with the outer list.
-                                constraints: const BoxConstraints(
-                                  maxHeight: 320,
-                                ),
-                                child: Scrollbar(
-                                  controller: _materialScrollController,
-                                  thumbVisibility: materials.length > 3,
-                                  radius: const Radius.circular(10),
-                                  thickness: 3,
-                                  child: ListView.separated(
-                                    controller: _materialScrollController,
-                                    shrinkWrap: true,
-                                    padding: const EdgeInsets.only(right: 8),
-                                    itemCount: materials.length,
-                                    separatorBuilder:
-                                        (_, __) => const SizedBox(height: 10),
-                                    itemBuilder: (context, index) {
-                                      final m = materials[index];
-                                      return _MaterialCard(
-                                        item: m,
-                                        selected: _selectedMaterials.value
-                                            .contains(_idOf(m)),
-                                        onChanged:
-                                            (v) => _onMaterialsToggled([
-                                              _idOf(m),
-                                            ], v == true),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ),
-                          const SizedBox(height: 16),
-                          _SectionHeader(
-                            title: 'Select Vendor',
-                            value: allVendorsSelected,
-                            selectedCount: _selectedVendors.value.length,
-                            onChanged:
-                                (v) => _select(
-                                  _selectedVendors,
-                                  vendors.map((e) => e.vendorId.toString()),
-                                  v == true,
-                                ),
-                          ),
-                          const SizedBox(height: 12),
-                          SearchWidget(
-                            textController: _searchController,
-                            onSubmit: (v) => _query.value = v,
-                          ),
-                          const SizedBox(height: 12),
-                          if ((enquiryState.isLoading ?? false) &&
-                              vendors.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 24),
-                              child: Center(child: loader()),
-                            )
-                          else if (_selectedMaterials.value.isEmpty)
-                            const _EmptyHint('Select a material to see vendors')
-                          else if (vendors.isEmpty)
-                            const _EmptyHint('No vendors found')
-                          else
-                            for (final v in vendors) ...[
-                              _VendorCard(
-                                // Key keeps each card's expanded state stable
-                                // when the list is filtered.
-                                key: ValueKey(v.vendorId),
-                                vendor: v,
-                                selected: _selectedVendors.value.contains(
-                                  v.vendorId.toString(),
-                                ),
-                                onSelected:
-                                    (val) => _select(_selectedVendors, [
-                                      v.vendorId.toString(),
-                                    ], val == true),
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: const BoxDecoration(
-                        border: Border(top: BorderSide(color: _C.border)),
-                      ),
-                      alignment: Alignment.centerRight,
-                      child: FilledButton(
-                        onPressed: _canSend ? _sendEnquiry : null,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _C.primary,
-                          disabledBackgroundColor: _C.primary.withValues(
-                            alpha: 0.4,
-                          ),
-                          foregroundColor: _C.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 22,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Text(
-                          'Send Enquiry',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
+                ),
+                const SizedBox(height: 12),
+              ],
             );
           },
         );
       },
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Vendor bottom sheet
+// ---------------------------------------------------------------------------
+class _VendorSheet extends StatefulWidget {
+  final ProcurementEnquiryCubit cubit;
+  final ValueNotifier<Set<String>> selectedVendors;
+  final int selectedMaterialCount;
+  final ValueChanged<String> onSearch;
+  final VoidCallback onSend;
+  final void Function(Iterable<String> ids, bool add) onToggle;
+
+  const _VendorSheet({
+    required this.cubit,
+    required this.selectedVendors,
+    required this.selectedMaterialCount,
+    required this.onSearch,
+    required this.onSend,
+    required this.onToggle,
+  });
+
+  @override
+  State<_VendorSheet> createState() => _VendorSheetState();
+}
+
+class _VendorSheetState extends State<_VendorSheet> {
+  final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Widget _centeredNoData(String message) => LayoutBuilder(
+    builder:
+        (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: noDataWidget(iconSize: 120, message: message)),
+          ),
+        ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height * 0.85;
+
+    return Padding(
+      // Lift the sheet above the keyboard while searching.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SizedBox(
+        height: height,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Drag handle
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 6),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: _C.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+
+            // Title + close
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Vendors for ${widget.selectedMaterialCount} material(s)',
+                      style: AppTextStyle.ts14SB(color: _C.text),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: _C.textMuted),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+
+            // Body
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: BlocBuilder<
+                  ProcurementEnquiryCubit,
+                  ProcurementEnquiryState
+                >(
+                  bloc: widget.cubit,
+                  builder: (context, enquiryState) {
+                    final vendors = enquiryState.vendorList;
+                    final isLoading = enquiryState.isLoading ?? false;
+
+                    return ValueListenableBuilder<Set<String>>(
+                      valueListenable: widget.selectedVendors,
+                      builder: (context, selected, _) {
+                        final allSelected =
+                            vendors.isNotEmpty &&
+                            vendors.every(
+                              (v) => selected.contains(v.vendorId.toString()),
+                            );
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 8),
+                            _SectionHeader(
+                              title: 'Select Vendor',
+                              value: allSelected,
+                              selectedCount: selected.length,
+                              onChanged:
+                                  (v) => widget.onToggle(
+                                    vendors.map((e) => e.vendorId.toString()),
+                                    v == true,
+                                  ),
+                            ),
+                            const SizedBox(height: 12),
+                            SearchWidget(
+                              hintText:
+                                  'Search vendor by name, company or mobile number',
+                              textController: _searchController,
+                              onSubmit: widget.onSearch,
+                            ),
+                            const SizedBox(height: 12),
+                            Expanded(
+                              child:
+                                  isLoading
+                                      ? Center(child: loader())
+                                      : vendors.isEmpty
+                                      ? _centeredNoData(
+                                        'No vendors available for selected materials.',
+                                      )
+                                      : ListView.separated(
+                                        controller: _scrollController,
+                                        padding: const EdgeInsets.only(
+                                          bottom: 12,
+                                        ),
+                                        itemCount: vendors.length,
+                                        separatorBuilder:
+                                            (_, __) =>
+                                                const SizedBox(height: 10),
+                                        itemBuilder: (context, index) {
+                                          final v = vendors[index];
+                                          final id = v.vendorId.toString();
+                                          return _VendorCard(
+                                            key: ValueKey(v.vendorId),
+                                            vendor: v,
+                                            selected: selected.contains(id),
+                                            onSelected:
+                                                (val) => widget.onToggle([
+                                                  id,
+                                                ], val == true),
+                                          );
+                                        },
+                                      ),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            // ============ Sticky Send button ============
+            SafeArea(
+              top: false,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                decoration: const BoxDecoration(
+                  color: _C.white,
+                  border: Border(top: BorderSide(color: _C.border)),
+                ),
+                child: ValueListenableBuilder<Set<String>>(
+                  valueListenable: widget.selectedVendors,
+                  builder: (context, selected, _) {
+                    final canSend =
+                        widget.selectedMaterialCount > 0 && selected.isNotEmpty;
+                    return FilledButton(
+                      onPressed: canSend ? widget.onSend : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _C.primary,
+                        disabledBackgroundColor: _C.primary.withValues(
+                          alpha: 0.4,
+                        ),
+                        foregroundColor: _C.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        'Send Enquiry',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -458,11 +554,13 @@ class _MaterialCard extends StatelessWidget {
   final MaterialRequisitionDetailModel item;
   final bool selected;
   final ValueChanged<bool?> onChanged;
+  final VoidCallback onViewVendor;
 
   const _MaterialCard({
     required this.item,
     required this.selected,
     required this.onChanged,
+    required this.onViewVendor,
   });
 
   bool get _isDirect => item.materialRequisitionType == 'Direct';
@@ -542,6 +640,30 @@ class _MaterialCard extends StatelessWidget {
                         titleTextStyle: AppTextStyle.ts12M(color: _C.textMuted),
                         value: formatDateTimeAsDDMMMYYYY(item.requiredDate),
                       ),
+
+                      // "View Vendor" only appears for selected materials
+                      if (selected) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              CustomButton(
+                                onPressed: onViewVendor,
+                                text: 'View Vendor',
+                                backgroundColor: _C.white,
+                                textColor: _C.primary,
+                                borderColor: _C.primary,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -599,6 +721,7 @@ class _VendorCard extends StatelessWidget {
                       label: vendor.ownershipType,
                       background: _C.tealBg,
                       foreground: _C.teal,
+                      textStyle: AppTextStyle.ts12M(color: _C.teal),
                     ),
                   ],
                 ),
@@ -608,6 +731,7 @@ class _VendorCard extends StatelessWidget {
                 label: vendor.vendorBusinessType,
                 background: _C.greyChip,
                 foreground: _C.textMuted,
+                textStyle: AppTextStyle.ts12M(color: _C.textMuted),
               ),
             ],
           ),
