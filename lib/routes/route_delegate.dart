@@ -40,6 +40,8 @@ import 'package:k3h_erp_app/features/masters/compliance_master/notice_section_ma
 import 'package:k3h_erp_app/features/masters/compliance_master/notice_section_master/presentation/screen/notice_section_master_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/cubit/procurement_enquiry_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/pages/quotation_details_screen.dart';
 import 'package:k3h_erp_app/features/project_document/drawing_document/data/model/drawing_document.model.dart';
 import 'package:k3h_erp_app/features/project_document/drawing_document/data/model/inventory_drawing_document.model.dart';
 import 'package:k3h_erp_app/features/project_document/drawing_document/presentation/cubit/drawing_document_cubit.dart';
@@ -6808,6 +6810,7 @@ final GoRouter goRouter = GoRouter(
                 BlocProvider(create: (context) => GrnCubit()),
                 BlocProvider(create: (context) => InvoiceCubit()),
                 BlocProvider(create: (context) => ProcurementEnquiryCubit()),
+                BlocProvider(create: (context) => QuotationCubit()),
                 BlocProvider(create: (context) => MaterialRequisitionCubit()),
               ],
               child: child,
@@ -6888,6 +6891,21 @@ final GoRouter goRouter = GoRouter(
             GoRoute(
               name: AppRoutes.viewMaterialRequisition,
               path: AppRoutes.viewMaterialRequisition,
+              routes: [
+                GoRoute(
+                  name: AppRoutes.quotationDetails,
+                  path: AppRoutes.quotationDetails,
+                  builder: (context, state) {
+                    final e = state.extra as Map<String, dynamic>;
+                    return QuotationDetailScreen(
+                      vendorId: e['vendorId'],
+                      materialRequisitionId: e['materialRequisitionId'],
+                      uniqueKey: e['uniqueKey'],
+                      projectId: e['projectId'],
+                    );
+                  },
+                ),
+              ],
               builder: (context, state) {
                 final queryParameterMaterialRequisitionId =
                     state.uri.queryParameters['materialRequisitionId'];

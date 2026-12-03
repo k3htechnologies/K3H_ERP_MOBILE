@@ -438,6 +438,7 @@ class MaterialRequisitionDetailModel {
   };
 }
 
+
 class MaterialRequisitionInvoiceModel {
   int materialRequisitionInvoiceId;
   String? uniquekey;
@@ -466,12 +467,31 @@ class MaterialRequisitionInvoiceModel {
   int materialRequisitionGRNId;
   bool isApproval;
 
+  // Debit Note
+  String debitNoteNumber;
+  DateTime? debitNoteDate;
+  double debitNoteAmount;
+  String debitNoteURL;
+
+  // Credit Note
+  String creditNoteNumber;
+  DateTime? creditNoteDate;
+  double creditNoteAmount;
+  String creditNoteURL;
+
+  // Retention
+  double retentionAmount;
+
+  // Vendor
   String vendorId;
   String vendorName;
   String vendorCompanyName;
   String vendorMobileNumber;
   String vendorMobileNumberCountryCode;
   String vendorGSTNumber;
+
+  // PO
+  String poSystemGeneratedCode;
 
   int clientRegistrationId;
 
@@ -503,13 +523,30 @@ class MaterialRequisitionInvoiceModel {
     required this.invoiceStatus,
     required this.materialRequisitionGRNId,
     required this.isApproval,
+
+    required this.debitNoteNumber,
+    required this.debitNoteDate,
+    required this.debitNoteAmount,
+    required this.debitNoteURL,
+
+    required this.creditNoteNumber,
+    required this.creditNoteDate,
+    required this.creditNoteAmount,
+    required this.creditNoteURL,
+
+    required this.retentionAmount,
+
     required this.vendorId,
     required this.vendorName,
     required this.vendorCompanyName,
     required this.vendorMobileNumber,
     required this.vendorMobileNumberCountryCode,
     required this.vendorGSTNumber,
+
+    required this.poSystemGeneratedCode,
+
     required this.clientRegistrationId,
+
     required this.createdById,
     required this.createdBy,
     required this.createdDate,
@@ -532,7 +569,6 @@ class MaterialRequisitionInvoiceModel {
     materialRequisitionId: parseValue<int>(json, "MaterialRequisitionId"),
 
     invoiceNumber: parseValue<String>(json, "InvoiceNumber"),
-
     invoiceDate:
         json["InvoiceDate"] == null
             ? null
@@ -565,13 +601,34 @@ class MaterialRequisitionInvoiceModel {
             : parseValue<DateTime>(json, "InvoiceDueDate"),
 
     remarks: parseValue<String>(json, "Remarks"),
-
     invoiceStatus: parseValue<String>(json, "ApprovalStatus"),
 
     materialRequisitionGRNId: parseValue<int>(json, "MaterialRequisitionGRNId"),
 
     isApproval: parseValue<bool>(json, "IsApproval"),
 
+    // Debit Note
+    debitNoteNumber: parseValue<String>(json, "DebitNoteNumber"),
+    debitNoteDate:
+        json["DebitNoteDate"] == null
+            ? null
+            : parseValue<DateTime>(json, "DebitNoteDate"),
+    debitNoteAmount: parseValue<double>(json, "DebitNoteAmount"),
+    debitNoteURL: parseValue<String>(json, "DebitNoteURL"),
+
+    // Credit Note
+    creditNoteNumber: parseValue<String>(json, "CreditNoteNumber"),
+    creditNoteDate:
+        json["CreditNoteDate"] == null
+            ? null
+            : parseValue<DateTime>(json, "CreditNoteDate"),
+    creditNoteAmount: parseValue<double>(json, "CreditNoteAmount"),
+    creditNoteURL: parseValue<String>(json, "CreditNoteURL"),
+
+    // Retention
+    retentionAmount: parseValue<double>(json, "RetentionAmount"),
+
+    // Vendor
     vendorId: parseValue<String>(json, "VendorId"),
     vendorName: parseValue<String>(json, "VendorName"),
     vendorCompanyName: parseValue<String>(json, "VendorCompanyName"),
@@ -581,6 +638,9 @@ class MaterialRequisitionInvoiceModel {
       "VendorMobileNumberCountryCode",
     ),
     vendorGSTNumber: parseValue<String>(json, "VendorGSTNumber"),
+
+    // PO
+    poSystemGeneratedCode: parseValue<String>(json, "POSystemGeneratedCode"),
 
     clientRegistrationId: parseValue<int>(json, "ClientRegistrationId"),
 
@@ -602,6 +662,7 @@ class MaterialRequisitionInvoiceModel {
     "Uniquekey": uniquekey,
     "ProjectId": projectId,
     "MaterialRequisitionId": materialRequisitionId,
+
     "InvoiceNumber": invoiceNumber,
     "InvoiceDate": invoiceDate?.toIso8601String(),
 
@@ -623,6 +684,22 @@ class MaterialRequisitionInvoiceModel {
     "MaterialRequisitionGRNId": materialRequisitionGRNId,
     "IsApproval": isApproval,
 
+    // Debit Note
+    "DebitNoteNumber": debitNoteNumber,
+    "DebitNoteDate": debitNoteDate?.toIso8601String(),
+    "DebitNoteAmount": debitNoteAmount,
+    "DebitNoteURL": debitNoteURL,
+
+    // Credit Note
+    "CreditNoteNumber": creditNoteNumber,
+    "CreditNoteDate": creditNoteDate?.toIso8601String(),
+    "CreditNoteAmount": creditNoteAmount,
+    "CreditNoteURL": creditNoteURL,
+
+    // Retention
+    "RetentionAmount": retentionAmount,
+
+    // Vendor
     "VendorId": vendorId,
     "VendorName": vendorName,
     "VendorCompanyName": vendorCompanyName,
@@ -630,11 +707,15 @@ class MaterialRequisitionInvoiceModel {
     "VendorMobileNumberCountryCode": vendorMobileNumberCountryCode,
     "VendorGSTNumber": vendorGSTNumber,
 
+    // PO
+    "POSystemGeneratedCode": poSystemGeneratedCode,
+
     "ClientRegistrationId": clientRegistrationId,
 
     "CreatedById": createdById,
     "CreatedBy": createdBy,
     "CreatedDate": createdDate.toIso8601String(),
+
     "ModifiedById": modifiedById,
     "ModifiedBy": modifiedBy,
     "ModifiedDate": modifiedDate?.toIso8601String(),

@@ -447,12 +447,12 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     _saveMaterial(
       _buildMaterial(
         type: _direct,
-        materialMasterId: 0, // MAP ACTUAL ID WHEN AVAILABLE
+        materialMasterId: 0,
         materialCode: '',
         materialName: item.level4MaterialName,
         subMaterialName: item.level4Name,
         subMaterialMasterId: item.levelId4,
-        uomMasterId: 0, // MAP ACTUAL ID WHEN AVAILABLE
+        uomMasterId: 0,
         uomCode: item.level4SubMaterialUomCode,
         uom: item.level4SubMaterialUom,
         requiredDate: _directDate.value,

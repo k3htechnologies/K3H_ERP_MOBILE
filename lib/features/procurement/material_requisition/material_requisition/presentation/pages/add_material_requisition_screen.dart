@@ -52,11 +52,8 @@ class _AddMaterialRequisitionScreenState
   );
   final ValueNotifier<ProjectSetupStatusModel?> _projectSetupStatus =
       ValueNotifier(null);
-
-  //EDIT MODE
   bool get _isEditMode => widget.materialRequisitionModel != null;
 
-  /// Record fetched from API (edit mode only)
   MaterialRequisitionModel? _details;
 
   MultiFilePickerModel selectedDocuments = MultiFilePickerModel(
@@ -79,8 +76,7 @@ class _AddMaterialRequisitionScreenState
 
   void _prefill() {
     if (!_isEditMode) return;
-    final initial = widget.materialRequisitionModel!; // only used for the ids
-
+    final initial = widget.materialRequisitionModel!;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final model = await _materialRequisitionCubit.getMaterialRequisitionById(
         context,
@@ -106,8 +102,6 @@ class _AddMaterialRequisitionScreenState
         orElse: () => {'zAttributesId': model.projectId, 'DisplayName': ''},
       );
 
-      // Set last: the form section only builds once this is complete,
-      // so the file picker sees the prefilled initialFileList.
       _projectSetupStatus.value = await _materialRequisitionCubit
           .fetchProjectSetupStatus(
             context: context,
@@ -290,7 +284,6 @@ class _AddMaterialRequisitionScreenState
                                           horizontal: 10,
                                           vertical: 4,
                                         ),
-                                        // margin: EdgeInsets.only(left: 20),
                                         decoration: BoxDecoration(
                                           color: AppColor.lightBlueBg2,
                                           border: Border.all(
@@ -525,7 +518,6 @@ class _AddMaterialRequisitionScreenState
                                 },
                               ),
 
-                              /// Remark
                               CustomTextField(
                                 title: "Remark",
                                 hint: "Enter Remark",

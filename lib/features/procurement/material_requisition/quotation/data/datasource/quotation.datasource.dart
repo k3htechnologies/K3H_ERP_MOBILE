@@ -1,4 +1,5 @@
 import 'package:k3h_erp_app/core/error_handler.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/data/model/quotation.model.dart';
 import 'package:k3h_erp_app/service/base_client.dart';
 
 abstract interface class QuotationDatasource {
@@ -7,8 +8,9 @@ abstract interface class QuotationDatasource {
     required int materialRequisitionId,
     required String uniquekey,
   });
-  Future<Map<String, dynamic>> apiCallAddVendorForQuotation({
-    required Map<String, dynamic> body,
+  Future<Map<String, dynamic>> apiCallAddUpdateMaterialRequisitionQuotation({
+    required List<Map<String, dynamic>> fileList,
+    required Map<String, String> body,
   });
 }
 
@@ -22,17 +24,15 @@ class QuotationDatasourceImpl implements QuotationDatasource {
   }) async {
     try {
       String pullSelectedVendorForQuotationUrl =
-          "MaterialRequisitionForEnquiry/PullSelectedVendorForEnquiry?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId";
+          "MaterialRequisitionQuotation/PullSelectedVendorForQuotation?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId";
 
       var networkResponse = await baseClient.getRequestWithAuthentication(
         pullSelectedVendorForQuotationUrl,
       );
       return {
-        // 'data': List<RequisitionVendorModel>.from(
-        //   networkResponse["data"].map(
-        //     (e) => RequisitionVendorModel.fromJson(e),
-        //   ),
-        // ),
+        'data': List<VendorQuotationModel>.from(
+          networkResponse["data"].map((e) => VendorQuotationModel.fromJson(e)),
+        ),
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (e) {
@@ -41,17 +41,20 @@ class QuotationDatasourceImpl implements QuotationDatasource {
   }
 
   @override
-  Future<Map<String, dynamic>> apiCallAddVendorForQuotation({
-    required Map<String, dynamic> body,
+  Future<Map<String, dynamic>> apiCallAddUpdateMaterialRequisitionQuotation({
+    required Map<String, String> body,
+    required List<Map<String, dynamic>> fileList,
   }) async {
     try {
       String addVendorForQuotationUrl =
-          "MaterialRequisitionForEnquiry/AddVendorForEnquiry";
+          "MaterialRequisitionQuotation/AddUpdateMaterialRequisitionQuotation";
 
-      var networkResponse = await baseClient.postRequestWithAuthentication(
-        addVendorForQuotationUrl,
-        body,
-      );
+      var networkResponse = await baseClient
+          .multipartRequestWithAuthenticationBytes(
+            addVendorForQuotationUrl,
+            fileList,
+            body,
+          );
       return networkResponse;
     } catch (e) {
       throw Exception(ErrorHandler.getErrorMessage(e));
