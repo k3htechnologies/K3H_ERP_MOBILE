@@ -687,3 +687,4 @@ const taxTrackerGovernmentComplianceValues = [
   'PT (Profession Tax)',
   'Other',
 ];
+const clientLoanReportStatusValues = ['Active', 'Closed'];

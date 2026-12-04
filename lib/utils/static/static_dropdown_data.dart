@@ -369,3 +369,7 @@ final List<Map<String, dynamic>> taxTrackerAuthorityType = createAttributeList(
 
 final List<Map<String, dynamic>> taxTrackerGovernmentComplianceList =
     createAttributeList(taxTrackerGovernmentComplianceValues);
+
+final List<Map<String, dynamic>> clientLoanReportStatus = createAttributeList(
+  clientLoanReportStatusValues,
+);

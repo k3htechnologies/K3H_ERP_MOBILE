@@ -8,6 +8,13 @@ final class ClientLoanReportState extends BaseState {
   final String currentSortColumn;
   final String currentSortDirection;
   final String filterByApplicantName;
+  final String filterByApplicantMobileNumber;
+  final String filterBuildingNumberC;
+  final String filterWing;
+  final String filterFloor;
+  final String filterUnitNumber;
+  final int filterAgreementValue;
+  final String filterStatus;
   const ClientLoanReportState({
     super.isLoading,
     required this.clientLoanReportList,
@@ -17,6 +24,13 @@ final class ClientLoanReportState extends BaseState {
     required this.currentSortColumn,
     required this.currentSortDirection,
     required this.filterByApplicantName,
+    required this.filterByApplicantMobileNumber,
+    required this.filterBuildingNumberC,
+    required this.filterWing,
+    required this.filterFloor,
+    required this.filterUnitNumber,
+    required this.filterAgreementValue,
+    required this.filterStatus,
   });
 
   factory ClientLoanReportState.initial() => ClientLoanReportState(
@@ -28,6 +42,13 @@ final class ClientLoanReportState extends BaseState {
     currentSortColumn: '',
     currentSortDirection: '',
     filterByApplicantName: '',
+    filterByApplicantMobileNumber: '',
+    filterBuildingNumberC: '',
+    filterWing: '',
+    filterFloor: '',
+    filterUnitNumber: '',
+    filterAgreementValue: 0,
+    filterStatus: '',
   );
   ClientLoanReportState copyWith({
     bool? isLoading,
@@ -38,6 +59,13 @@ final class ClientLoanReportState extends BaseState {
     String? currentSortColumn,
     String? currentSortDirection,
     String? filterByApplicantName,
+    String? filterByApplicantMobileNumber,
+    String? filterBuildingNumberC,
+    String? filterWing,
+    String? filterFloor,
+    String? filterUnitNumber,
+    int? filterAgreementValue,
+    String? filterStatus,
   }) {
     return ClientLoanReportState(
       isLoading: isLoading ?? this.isLoading,
@@ -49,6 +77,15 @@ final class ClientLoanReportState extends BaseState {
       currentSortDirection: currentSortDirection ?? this.currentSortDirection,
       filterByApplicantName:
           filterByApplicantName ?? this.filterByApplicantName,
+      filterByApplicantMobileNumber:
+          filterByApplicantMobileNumber ?? this.filterByApplicantMobileNumber,
+      filterBuildingNumberC:
+          filterBuildingNumberC ?? this.filterBuildingNumberC,
+      filterWing: filterWing ?? this.filterWing,
+      filterFloor: filterFloor ?? this.filterFloor,
+      filterUnitNumber: filterUnitNumber ?? this.filterUnitNumber,
+      filterAgreementValue: filterAgreementValue ?? this.filterAgreementValue,
+      filterStatus: filterStatus ?? this.filterStatus,
     );
   }
 
@@ -62,5 +99,12 @@ final class ClientLoanReportState extends BaseState {
     currentSortColumn,
     currentSortDirection,
     filterByApplicantName,
+    filterByApplicantMobileNumber,
+    filterBuildingNumberC,
+    filterWing,
+    filterFloor,
+    filterUnitNumber,
+    filterAgreementValue,
+    filterStatus,
   ];
 }
