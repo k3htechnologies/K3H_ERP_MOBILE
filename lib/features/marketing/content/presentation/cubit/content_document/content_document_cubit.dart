@@ -221,7 +221,7 @@ class ContentDocumentCubit extends Cubit<ContentDocumentState> {
         return false;
       },
       (response) {
-        showSuccessMessage(context);
+        showSuccessMessage(context, subTitle: response["message"]);
         if (index != null) {
           final updatedList = List<ContentDocumentModel>.from(
             state.marketingContentDocumentList,
@@ -258,30 +258,6 @@ class ContentDocumentCubit extends Cubit<ContentDocumentState> {
     int marketingContentFolderId,
   ) async {
     emit(state.copyWith(searchText: value, marketingContentDocumentList: []));
-    await getContentDocumentList(
-      context,
-      1,
-      10,
-      projectId,
-      marketingContentFolderId,
-    );
-  }
-
-  // SORT CONTENT DOCUMENT
-  Future sortContentDocument(
-    BuildContext context,
-    String value,
-    String direction,
-    int projectId,
-    int marketingContentFolderId,
-  ) async {
-    emit(
-      state.copyWith(
-        currentSortColumn: value,
-        currentSortDirection: direction,
-        marketingContentDocumentList: [],
-      ),
-    );
     await getContentDocumentList(
       context,
       1,

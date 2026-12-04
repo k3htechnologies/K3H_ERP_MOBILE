@@ -143,7 +143,7 @@ class ContentFolderCubit extends Cubit<ContentFolderState> {
         return;
       },
       (response) {
-        showSuccessMessage(context);
+        showSuccessMessage(context, subTitle: response['message']);
         if (index != null) {
           final updatedList = List<ContentFolderModel>.from(
             state.marketingContentFolderList,
@@ -186,7 +186,8 @@ class ContentFolderCubit extends Cubit<ContentFolderState> {
         ];
 
         emit(state.copyWith(marketingContentFolderList: list));
-        showSuccessMessage(context);
+        showSuccessMessage(context, subTitle: response['message']);
+        getMarketingFolderList(context, 1, projectId);
       },
     );
   }

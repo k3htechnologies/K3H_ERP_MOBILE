@@ -8213,14 +8213,45 @@ final GoRouter goRouter = GoRouter(
               name: AppRoutes.viewTaxTrackerMain,
               path: AppRoutes.viewTaxTrackerMain,
               builder: (context, state) {
-                return const ViewTaxTrackerMainScreen();
+                final taxTrackerId =
+                    int.tryParse(
+                      state.uri.queryParameters['taxTrackerId'] ?? '',
+                    ) ??
+                    0;
+
+                final queryParameterTaxTracker =
+                    state.uri.queryParameters['taxTrackerModel'];
+
+                final TaxTrackerModel? taxTracker =
+                    queryParameterTaxTracker != null
+                        ? TaxTrackerModel.fromJson(
+                          jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeComponent(queryParameterTaxTracker),
+                            ),
+                          ),
+                        )
+                        : null;
+
+                return ViewTaxTrackerMainScreen(
+                  taxTrackerId: taxTrackerId,
+                  taxTrackerModel: taxTracker,
+                );
               },
             ),
             GoRoute(
               name: AppRoutes.viewTaxTracker,
               path: AppRoutes.viewTaxTracker,
               builder: (context, state) {
-                return const ViewTaxTrackerScreen();
+                final extra = state.extra as Map<String, dynamic>;
+
+                return ViewTaxTrackerScreen(
+                  taxTrackerModel: extra['taxTrackerModel'] as TaxTrackerModel?,
+                  taxTrackerDocumentDetailsList:
+                      extra['taxTrackerDocumentDetails']
+                          as List<TaxTrackerDocumentDetails>,
+                  cycle: extra['cycle'] as NoticeCycle,
+                );
               },
             ),
           ],

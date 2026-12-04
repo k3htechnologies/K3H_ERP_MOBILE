@@ -112,7 +112,9 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
         "NoticeStatus": state.filterCallStatus,
       },
     );
-
+    debugPrint(
+      'Fetching page=$pageNumber, currentList=${state.taxTrackerList.length}',
+    );
     result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
@@ -338,6 +340,46 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
         }
 
         showSuccessMessage(context, subTitle: response['message']);
+      },
+    );
+  }
+
+  Future getTaxTrackerListById(
+    BuildContext context,
+    int pageNumber, {
+    int? taxTrackerId,
+  }) async {
+    emit(state.copyWith(isLoading: true));
+
+    var result = await _taxTrackerRepository.getTaxTrackerList(
+      pageSize: 10,
+      pageNumber: pageNumber,
+      queryParams: {
+        "TaxTrackerId": taxTrackerId,
+        "NoticeType": state.searchText,
+        "SortBy": "${state.currentSortColumn} ${state.currentSortDirection}",
+        "Authority": state.filterByAuthority,
+        "FinancialYear": state.filterByFinancialYear,
+        "CompanyId": state.filterByCompany,
+        "GovernmentCompliance": state.filterByGovernmentCompliance,
+        "FromNoticeDate": state.filterByFromDate.apiDate,
+        "ToNoticeDate": state.filterByToDate.apiDate,
+        "NoticeStatus": state.filterCallStatus,
+      },
+    );
+    debugPrint(
+      'Fetching page=$pageNumber, currentList=${state.taxTrackerList.length}',
+    );
+    result.fold(
+      (failure) {
+        emit(state.copyWith(isLoading: false));
+        showErrorMessage(context, "Error", failure.message);
+      },
+      (response) {
+        final List<TaxTrackerModel> newList =
+            response['data'] as List<TaxTrackerModel>;
+
+        emit(state.copyWith(taxTrackerDetailsList: newList, isLoading: false));
       },
     );
   }

@@ -8,6 +8,7 @@ import 'package:k3h_erp_app/core/models/project.model.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/marketing/content/data/model/content_document.model.dart';
 import 'package:k3h_erp_app/features/marketing/content/presentation/cubit/content_document/content_document_cubit.dart';
+import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
@@ -58,12 +59,17 @@ class _ContentDocumentScreenState extends State<ContentDocumentScreen> {
   late ScrollController scrollController;
   Timer? _debounce;
 
+  late AuthorizationModel _routeAuthorizationModel;
+
   @override
   void initState() {
     super.initState();
     _initializeTextControllers();
     _project = getProject();
     _contentDocumentCubit = BlocProvider.of<ContentDocumentCubit>(context);
+    _routeAuthorizationModel =
+        Authorization.routeAuthorizationMap[AppRoutes.content] ??
+        AuthorizationModel();
     _onScroll();
     _contentDocumentCubit.getContentDocumentList(
       context,
@@ -166,23 +172,9 @@ class _ContentDocumentScreenState extends State<ContentDocumentScreen> {
                 return null;
               },
             ),
-            CustomTextField(
-              textController: _marketingRemarkC,
-              title: 'Remark',
-              minLines: 3,
-              maxLines: 10,
-              isRequired: true,
-              hint: "Enter remark",
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return "Remark is required.";
-                }
-                return null;
-              },
-            ),
             CustomMultiFilePicker(
               initialFileList: marketingContentAttachment.fileNameList,
-              title: "Attachment",
+              title: "Files",
               isRequired: true,
               onFilePickedCallback: (bytes, fileName) {
                 marketingContentAttachment.fileBytesList = bytes;
@@ -195,7 +187,22 @@ class _ContentDocumentScreenState extends State<ContentDocumentScreen> {
               },
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return "Attachment is required.";
+                  return "File is required.";
+                }
+                return null;
+              },
+            ),
+
+            CustomTextField(
+              textController: _marketingRemarkC,
+              title: 'Remark',
+              minLines: 3,
+              maxLines: 10,
+              isRequired: true,
+              hint: "Enter remark",
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return "Remark is required.";
                 }
                 return null;
               },
@@ -248,8 +255,8 @@ class _ContentDocumentScreenState extends State<ContentDocumentScreen> {
   ) async {
     var result = await DialogHelper.deleteDialog(
       context,
-      'You are about to delete a document?',
-      'Deleting this document will permanently remove its contents.',
+      'You are about to delete a Content Document ?',
+      'Deleting this Content Document will permanently remove all associated data.',
     );
     if (result && context.mounted) {
       _contentDocumentCubit.deleteMarketingContent(
@@ -281,7 +288,7 @@ class _ContentDocumentScreenState extends State<ContentDocumentScreen> {
         },
         textController: _searchC,
         showMenuIcon: false,
-        authorization: AuthorizationModel(isAction: true),
+        authorization: _routeAuthorizationModel,
         onAddCallback: () async {
           await _showPopUpToAddUpdateContentDocument();
         },
@@ -386,6 +393,8 @@ class _ContentDocumentScreenState extends State<ContentDocumentScreen> {
                                         ),
                                       ),
                                       CustomIconButton.edit(
+                                        isDisabled:
+                                            !_routeAuthorizationModel.isAction,
                                         onPressed: () {
                                           _showPopUpToAddUpdateContentDocument(
                                             contentDocumentModel: files,
@@ -394,6 +403,8 @@ class _ContentDocumentScreenState extends State<ContentDocumentScreen> {
                                         },
                                       ),
                                       CustomIconButton.delete(
+                                        isDisabled:
+                                            !_routeAuthorizationModel.isAction,
                                         onPressed: () {
                                           _showPopupToDeleteDocument(
                                             context,

@@ -555,7 +555,17 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
                     headerBackgroundColor: Color(0xFFF3F7FF),
                     title: GestureDetector(
                       onTap: () {
-                        goRouter.pushNamed(AppRoutes.viewTaxTrackerMain);
+                        goRouter.pushNamed(
+                          AppRoutes.viewTaxTrackerMain,
+                          queryParameters: {
+                            "taxTrackerId": taxTracker.taxTrackerId.toString(),
+                            "taxTrackerModel": Uri.encodeQueryComponent(
+                              EncryptionManager.encryptData(
+                                jsonEncode(taxTracker.toJson()),
+                              ),
+                            ),
+                          },
+                        );
                       },
                       child: Text(
                         taxTracker.noticeType,

@@ -16,6 +16,7 @@ class TaxTrackerState extends BaseState {
   final DateTime? filterByFromDate;
   final DateTime? filterByToDate;
   final String filterCallStatus;
+  final List<TaxTrackerModel> taxTrackerDetailsList;
   const TaxTrackerState({
     super.isLoading,
     required this.taxTrackerList,
@@ -33,6 +34,7 @@ class TaxTrackerState extends BaseState {
     required this.filterByFromDate,
     required this.filterByToDate,
     required this.filterCallStatus,
+    required this.taxTrackerDetailsList,
   });
 
   factory TaxTrackerState.initial() => TaxTrackerState(
@@ -52,6 +54,7 @@ class TaxTrackerState extends BaseState {
     filterByFromDate: null,
     filterByToDate: null,
     filterCallStatus: '',
+    taxTrackerDetailsList: [],
   );
   static const _noChange = Object();
   TaxTrackerState copyWith({
@@ -71,6 +74,7 @@ class TaxTrackerState extends BaseState {
     Object? filterByFromDate = _noChange,
     Object? filterByToDate = _noChange,
     String? filterCallStatus,
+    List<TaxTrackerModel>? taxTrackerDetailsList,
   }) {
     return TaxTrackerState(
       isLoading: isLoading ?? this.isLoading,
@@ -98,6 +102,8 @@ class TaxTrackerState extends BaseState {
               ? this.filterByToDate
               : filterByToDate as DateTime?,
       filterCallStatus: filterCallStatus ?? this.filterCallStatus,
+      taxTrackerDetailsList:
+          taxTrackerDetailsList ?? this.taxTrackerDetailsList,
     );
   }
 
@@ -119,5 +125,6 @@ class TaxTrackerState extends BaseState {
     filterByFromDate,
     filterByToDate,
     filterCallStatus,
+    taxTrackerDetailsList,
   ];
 }

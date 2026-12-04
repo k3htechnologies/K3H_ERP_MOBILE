@@ -19,6 +19,7 @@ import 'package:k3h_erp_app/utils/functions/utility_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
+import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
@@ -49,10 +50,15 @@ class _ContentScreenState extends State<ContentScreen> {
   // FILTER COUNT
   final ValueNotifier<int> _filterCount = ValueNotifier(0);
 
+  late AuthorizationModel _routeAuthorizationModel;
+
   @override
   void initState() {
     super.initState();
     _marketingCubit = BlocProvider.of<ContentFolderCubit>(context);
+    _routeAuthorizationModel =
+        Authorization.routeAuthorizationMap[AppRoutes.content] ??
+        AuthorizationModel();
     _initialiseTextController();
     _project = getProject();
     _onScroll();
@@ -118,7 +124,7 @@ class _ContentScreenState extends State<ContentScreen> {
     }
     await DialogHelper.showCustomBottomSheet(
       context,
-      contentModel != null ? "Update Content" : "Add Content",
+      contentModel != null ? "Update Content Name" : "Add Content Name",
       contentWidget: Form(
         key: _formKey,
         child: Column(
@@ -127,7 +133,7 @@ class _ContentScreenState extends State<ContentScreen> {
             CustomTextField(
               title: 'Content Name',
               isRequired: true,
-              hint: "Enter content name",
+              hint: "Enter Content Name",
               textController: _folderNameC,
               inputFormatterList: [LengthLimitingTextInputFormatter(100)],
               validator: (string) {
@@ -186,8 +192,8 @@ class _ContentScreenState extends State<ContentScreen> {
   ) async {
     var result = await DialogHelper.deleteDialog(
       context,
-      'You are about to delete a Content Document ?',
-      'Deleting this Content Document will permanently remove all associated data.',
+      'You are about to delete a Marketing Content Folder ?',
+      'Deleting this Marketing Content Folder will permanently remove all associated data.',
     );
     if (result && context.mounted) {
       _marketingCubit.deleteContentFolder(
@@ -345,223 +351,241 @@ class _ContentScreenState extends State<ContentScreen> {
           state,
         );
       },
-      child: Scaffold(
-        appBar: CustomAppBar(
-          screenTitle: 'Content',
-          authorization: AuthorizationModel(isAction: true),
-          textController: _searchC,
-          searchHintText: "Search by Content Name",
-          onSearchSubmit: (value) {
-            _marketingCubit.searchContentFolder(
-              context,
-              value,
-              _project.projectId,
-            );
-          },
-          onProjectChangeCallback: (value) {
-            _project = value;
-            _searchC.clear();
-            _filterByContentNameC.clear();
-            _marketingCubit.searchContentFolder(
-              context,
-              "",
-              _project.projectId,
-            );
-            _marketingCubit.getMarketingFolderList(
-              context,
-              1,
-              _project.projectId,
-            );
-          },
-          isFilterOn: true,
-          onFilterTap: () {
-            _showBottomSheetToFilterContentAllocation(context);
-          },
-          filterCountNotifier: _filterCount,
-          extraHeight: 20,
-          secondaryBuilder:
-              (_) => BlocBuilder<ContentFolderCubit, ContentFolderState>(
+      child: BlocBuilder<ContentFolderCubit, ContentFolderState>(
+        builder: (context, state) {
+          return Scaffold(
+            appBar: CustomAppBar(
+              screenTitle: 'Content',
+              authorization: _routeAuthorizationModel,
+              textController: _searchC,
+              searchHintText: "Search by Content Name",
+              onSearchSubmit: (value) {
+                _marketingCubit.searchContentFolder(
+                  context,
+                  value,
+                  _project.projectId,
+                );
+              },
+              onProjectChangeCallback: (value) {
+                _project = value;
+                _searchC.clear();
+                _filterByContentNameC.clear();
+                _marketingCubit.searchContentFolder(
+                  context,
+                  "",
+                  _project.projectId,
+                );
+                _marketingCubit.getMarketingFolderList(
+                  context,
+                  1,
+                  _project.projectId,
+                );
+              },
+              isFilterOn: true,
+              onFilterTap: () {
+                _showBottomSheetToFilterContentAllocation(context);
+              },
+              filterCountNotifier: _filterCount,
+              onAddCallback: () {
+                _showDialogToAddUpdateContentFolder(
+                  context: context,
+                  state: state,
+                );
+              },
+            ),
+            body: RefreshIndicator(
+              onRefresh: () async {
+                _searchC.clear();
+                _marketingCubit.searchContentFolder(
+                  context,
+                  "",
+                  _project.projectId,
+                );
+              },
+              child: BlocBuilder<ContentFolderCubit, ContentFolderState>(
                 builder: (context, state) {
-                  final list = state.marketingContentFolderList;
-                  if (list.isNotEmpty) {
-                    return CustomButton(
-                      text: "Add",
-                      onPressed: () {
-                        _showDialogToAddUpdateContentFolder(
-                          context: context,
-                          state: state,
-                        );
-                      },
-                      backgroundColor: AppColor.primary,
-                      leading: Icon(Icons.add, size: 16, color: AppColor.white),
+                  if ((state.isLoading ?? false) &&
+                      state.marketingContentFolderList.isEmpty) {
+                    return Center(child: loader());
+                  }
+                  if (state.marketingContentFolderList.isEmpty) {
+                    return Center(
+                      child: noDataWidget(message: "No Content Folder Found"),
                     );
                   }
-
-                  return const SizedBox.shrink();
-                },
-              ),
-        ),
-        body: RefreshIndicator(
-          onRefresh: () async {
-            _searchC.clear();
-            _marketingCubit.searchContentFolder(
-              context,
-              "",
-              _project.projectId,
-            );
-          },
-          child: BlocBuilder<ContentFolderCubit, ContentFolderState>(
-            builder: (context, state) {
-              if ((state.isLoading ?? false) &&
-                  state.marketingContentFolderList.isEmpty) {
-                return Center(child: loader());
-              }
-              if (state.marketingContentFolderList.isEmpty) {
-                return Center(
-                  child: noDataWidget(message: "No Content Folder Found"),
-                );
-              }
-              return ListView.builder(
-                controller: scrollController,
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                shrinkWrap: true,
-                itemCount:
-                    _marketingCubit.state.marketingContentFolderList.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == state.marketingContentFolderList.length) {
-                    return state.marketingContentFolderList.length <
-                            state.totalNumberOfRecord
-                        ? Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                        : const SizedBox.shrink();
-                  }
-                  var folder =
-                      _marketingCubit.state.marketingContentFolderList[index];
-                  return Container(
-                    padding: EdgeInsets.all(16),
-                    margin: EdgeInsets.only(bottom: 10),
-                    decoration: commonCardDecoration(),
-                    child: Column(
-                      children: [
-                        Row(
-                          spacing: 10,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () async {
-                                  await goRouter.pushNamed(
-                                    AppRoutes.contentDocument,
-                                    queryParameters: {
-                                      "marketingContentFolderId":
-                                          Uri.encodeQueryComponent(
-                                            EncryptionManager.encryptData(
-                                              jsonEncode(
-                                                state
-                                                    .marketingContentFolderList[index]
-                                                    .marketingContentFolderId,
-                                              ),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: showSiteSelectedWidget(),
+                      ),
+                      Expanded(
+                        child: ListView.builder(
+                          controller: scrollController,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          shrinkWrap: true,
+                          itemCount:
+                              _marketingCubit
+                                  .state
+                                  .marketingContentFolderList
+                                  .length +
+                              1,
+                          itemBuilder: (context, index) {
+                            if (index ==
+                                state.marketingContentFolderList.length) {
+                              return state.marketingContentFolderList.length <
+                                      state.totalNumberOfRecord
+                                  ? Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Center(
+                                      child: CircularProgressIndicator(),
+                                    ),
+                                  )
+                                  : const SizedBox.shrink();
+                            }
+                            var folder =
+                                _marketingCubit
+                                    .state
+                                    .marketingContentFolderList[index];
+                            return Container(
+                              padding: EdgeInsets.all(16),
+                              margin: EdgeInsets.only(bottom: 10),
+                              decoration: commonCardDecoration(),
+                              child: Column(
+                                children: [
+                                  Row(
+                                    spacing: 10,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: GestureDetector(
+                                          onTap: () async {
+                                            await goRouter.pushNamed(
+                                              AppRoutes.contentDocument,
+                                              queryParameters: {
+                                                "marketingContentFolderId":
+                                                    Uri.encodeQueryComponent(
+                                                      EncryptionManager.encryptData(
+                                                        jsonEncode(
+                                                          state
+                                                              .marketingContentFolderList[index]
+                                                              .marketingContentFolderId,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                "marketingContentFolderName":
+                                                    folder
+                                                        .marketingContentFolderName,
+                                              },
+                                            );
+                                          },
+                                          child: Text(
+                                            folder.marketingContentFolderName,
+                                            style: AppTextStyle.ts14M(
+                                              color: AppColor.primary,
                                             ),
                                           ),
-                                      "marketingContentFolderName":
-                                          folder.marketingContentFolderName,
-                                    },
-                                  );
-
-                                  // If document was added/deleted, refresh the folder list
-                                  if (context.mounted) {
-                                    _marketingCubit.getMarketingFolderList(
-                                      context,
-                                      1,
-                                      _project.projectId,
-                                    );
-                                  }
-                                },
-                                child: Text(
-                                  folder.marketingContentFolderName,
-                                  style: AppTextStyle.ts14M(
-                                    color: AppColor.primary,
+                                        ),
+                                      ),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        children: [
+                                          if (folder.numberOfMarketingContent >
+                                              0) ...{
+                                            CustomIconButton(
+                                              isDisable:
+                                                  !_routeAuthorizationModel
+                                                      .isAction,
+                                              onPressed: () {
+                                                _marketingCubit.exportZip(
+                                                  context,
+                                                  _project.projectId,
+                                                  folder
+                                                      .marketingContentFolderId,
+                                                  folder
+                                                      .marketingContentFolderName
+                                                      .toString(),
+                                                  1,
+                                                );
+                                              },
+                                              icon: Icon(
+                                                Icons.file_download_outlined,
+                                                size: 16,
+                                                color:
+                                                    !_routeAuthorizationModel
+                                                            .isAction
+                                                        ? AppColor.grey
+                                                        : AppColor.primary,
+                                              ),
+                                            ),
+                                          } else ...{
+                                            CustomIconButton.delete(
+                                              isDisabled:
+                                                  !_routeAuthorizationModel
+                                                      .isAction,
+                                              onPressed: () {
+                                                _showPopupToDeleteContentFolder(
+                                                  context,
+                                                  state
+                                                      .marketingContentFolderList[index],
+                                                );
+                                              },
+                                            ),
+                                          },
+                                          horizontalSpacing(),
+                                          CustomIconButton.edit(
+                                            isDisabled:
+                                                !_routeAuthorizationModel
+                                                    .isAction,
+                                            onPressed: () {
+                                              _showDialogToAddUpdateContentFolder(
+                                                context: context,
+                                                contentModel: folder,
+                                                state: state,
+                                                index: index,
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ),
-                            ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (folder.numberOfMarketingContent > 0) ...{
-                                  CustomIconButton(
-                                    onPressed: () {
-                                      _marketingCubit.exportZip(
-                                        context,
-                                        _project.projectId,
-                                        folder.marketingContentFolderId,
-                                        folder.marketingContentFolderName
+                                  verticalSpacing(),
+                                  buildRowTitleValue(
+                                    title: "Document Count",
+                                    value:
+                                        folder.numberOfMarketingContent
                                             .toString(),
-                                        1,
-                                      );
-                                    },
-                                    icon: Icon(
-                                      Icons.file_download_outlined,
-                                      size: 16,
-                                      color: AppColor.primary,
-                                    ),
                                   ),
-                                } else ...{
-                                  CustomIconButton.delete(
-                                    onPressed: () {
-                                      _showPopupToDeleteContentFolder(
-                                        context,
-                                        state.marketingContentFolderList[index],
-                                      );
-                                    },
+                                  buildRowTitleValue(
+                                    title: "Last Modified By",
+                                    value: folder.modifiedBy,
+                                    singleLine: false,
                                   ),
-                                },
-                                horizontalSpacing(),
-                                CustomIconButton.edit(
-                                  onPressed: () {
-                                    _showDialogToAddUpdateContentFolder(
-                                      context: context,
-                                      contentModel: folder,
-                                      state: state,
-                                      index: index,
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
+                                  buildRowTitleValue(
+                                    title: "Last Modified Date",
+                                    value: formatDate(folder.modifiedDate),
+                                    singleLine: false,
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
-                        verticalSpacing(),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  "Document Count : ",
-                                  style: AppTextStyle.ts14R(
-                                    color: AppColor.grey,
-                                  ),
-                                ),
-                                Text(
-                                  folder.numberOfMarketingContent.toString(),
-                                  style: AppTextStyle.ts14M(),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   );
                 },
-              );
-            },
-          ),
-        ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

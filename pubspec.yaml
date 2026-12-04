@@ -82,6 +82,8 @@ dependencies:
   pretty_dio_logger: ^1.4.0
   # ANDROID CALL STATE (telephony state only – no call log access)
   call_state_listener: ^1.0.0
+  # FOR CALL LOGS
+  call_log: ^6.0.1
   # Runtime permission for READ_PHONE_STATE (required to detect call start/end)
   permission_handler: ^11.3.1
   # BACKGROUND SCHEDULING (Android WorkManager)
