@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:k3h_erp_app/core/models/file_picker.model.dart';
@@ -15,29 +16,29 @@ import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/input_validator.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
+import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
+import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/custom_multi_file_picker.dart';
 import 'package:k3h_erp_app/widgets/expansion_tile/custom_expansion_tile.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
-import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 const Color _navy = Color(0xFF0F2747);
 const Color _orange = Color(0xFFF08A24);
 const Color _teal = Color(0xFF0E9F8E);
 const Color _mint = Color(0xFFEAF8F1);
 
-/// Screen mode in one object so a single notification rebuilds everything.
-/// [session] is bumped on every mode change so tiles/pickers get fresh controllers.
+const _decimalKeyboard = TextInputType.numberWithOptions(decimal: true);
+
+String _pct(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 2);
+
+// SESSION CHANGES ON EVERY MODE CHANGE SO TILES AND PICKERS GET FRESH CONTROLLERS
 class _Mode {
   final bool editing;
   final int session;
   const _Mode(this.editing, this.session);
 }
 
-/// Vendor quotation detail.
-/// Default = read-only labels. "Edit" switches to text fields and shows
-/// Cancel / Save at the bottom. Save -> back to labels. Cancel -> discard.
-///
-/// No setState: mode lives in [_mode], live totals refresh through [_revision].
+// _mode REBUILDS THE LIST. _revision REBUILDS ONLY THE COMPUTED NUMBERS (NOT THE FIELDS)
 class QuotationDetailScreen extends StatefulWidget {
   final int vendorId;
   final int materialRequisitionId;
@@ -67,15 +68,10 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   );
 
   final ValueNotifier<_Mode> _mode = ValueNotifier(const _Mode(false, 0));
-
-  /// Bumped whenever a field changes, so totals everywhere recompute.
   final ValueNotifier<int> _revision = ValueNotifier(0);
+  final Set<String> _expanded = {};
 
-  /// Which line tiles are open, so they stay open when the mode changes.
-  final Set<int> _expanded = {};
-
-  /// JSON copy of the terms taken when Edit starts. Fields are edited in place
-  /// on the model, so Cancel restores from this.
+  // JSON COPY TAKEN WHEN EDIT STARTS. CANCEL RESTORES FROM IT
   String? _snapshot;
 
   @override
@@ -86,7 +82,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
 
   @override
   void dispose() {
-    // Leaving the screen while editing = discard unsaved changes.
     if (_mode.value.editing) _restoreSnapshot();
     _mode.dispose();
     _revision.dispose();
@@ -101,14 +96,41 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   MaterialRequisitionQuotationTermsModel? _termsOf(QuotationState s) =>
       _vendorOf(s)?.materialRequisitionQuotationTermsData.firstOrNull;
 
-  void _onFieldChanged() => _revision.value++; // totals are getters
+  // CANCEL REPLACES THE MODEL, SO ALWAYS READ THE CURRENT ONE
+  MaterialRequisitionQuotationTermsModel? _currentTerms() =>
+      _termsOf(_cubit.state);
+
+  Widget _live(
+    Widget Function(MaterialRequisitionQuotationTermsModel terms) build,
+  ) {
+    return ListenableBuilder(
+      listenable: _revision,
+      builder: (context, _) {
+        final t = _currentTerms();
+        return t == null ? const SizedBox.shrink() : build(t);
+      },
+    );
+  }
+
+  // DEFER THE BUMP IF A FIELD CALLBACK FIRES MID-FRAME
+  void _onFieldChanged() {
+    if (!mounted) return;
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    final inFrame =
+        phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.transientCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks;
+    if (inFrame) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _revision.value++;
+      });
+    } else {
+      _revision.value++;
+    }
+  }
 
   void _setMode({required bool editing}) =>
       _mode.value = _Mode(editing, _mode.value.session + 1);
-
-  // --------------------------------------------------------------------------
-  // Edit / Cancel / Save
-  // --------------------------------------------------------------------------
 
   void _startEdit(MaterialRequisitionQuotationTermsModel terms) {
     _snapshot = jsonEncode(terms.toJson());
@@ -122,7 +144,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
             ? ''
             : terms.expectedPaymentInDays.toString();
 
-    // Show the already-uploaded quotation (if any) in the picker.
     _quotationFile.fileNameList =
         terms.quotationUrl.trim().isEmpty ? [] : terms.quotationUrl.split(',');
     _quotationFile.fileBytesList = [];
@@ -137,7 +158,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     _setMode(editing: false);
   }
 
-  /// Puts the pre-edit values back into the model (in place, no emit needed).
   void _restoreSnapshot() {
     final snap = _snapshot;
     if (snap == null) return;
@@ -150,24 +170,31 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         MaterialRequisitionQuotationTermsModel.fromJson(jsonDecode(snap));
   }
 
-  Future<void> _onSave(MaterialRequisitionQuotationTermsModel terms) async {
+  Future<void> _onSave() async {
+    final terms = _currentTerms();
+    if (terms == null) return;
+    if (terms.grandTotal <= 0) {
+      showErrorMessage(
+        context,
+        "Error",
+        "Please add a price for atleast one quotation item.",
+      );
+      return;
+    }
     final ok = await _cubit.addUpdateSelectedVendorQuotation(
       context: context,
       terms: terms,
       file: _quotationFile,
       materialRequisitionId: widget.materialRequisitionId,
-      uniqueKey: widget.uniqueKey,
+      uniqueKey: terms.uniquekey,
       projectId: widget.projectId,
+      vendorId: _vendorOf(_cubit.state)?.vendorId ?? 0,
     );
     if (ok && mounted) {
-      _snapshot = null; // saved: nothing to restore
-      _setMode(editing: false); // card turns back into labels
+      _snapshot = null;
+      _setMode(editing: false);
     }
   }
-
-  // --------------------------------------------------------------------------
-  // Build
-  // --------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -179,78 +206,79 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       body: BlocBuilder<QuotationCubit, QuotationState>(
         builder: (context, state) {
           final vendor = _vendorOf(state);
-          final terms = _termsOf(state);
-          if (vendor == null || terms == null) {
+          final firstTerms = _termsOf(state);
+          if (vendor == null || firstTerms == null) {
             return const Center(child: Text('No quotation found'));
           }
+
+          // GST STARTING WITH 27 = MAHARASHTRA = IGST READ-ONLY
+          final igstEditable = !vendor.gstNumber.trim().startsWith('27');
 
           return Column(
             children: [
               Expanded(
-                // rebuilds on mode change and on every field change
                 child: ListenableBuilder(
-                  listenable: Listenable.merge([_mode, _revision]),
+                  listenable: _mode,
                   builder: (context, _) {
                     final mode = _mode.value;
+                    final terms = _currentTerms() ?? firstTerms;
                     return ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       children: [
-                        _headerCard(vendor, terms, mode),
-                        _sectionHeader(
-                          'Materials',
-                          AppColor.primary,
-                          trailing: terms.materialsTotal.toIndianCurrency(),
+                        _live((t) => _headerCard(vendor, t, mode)),
+                        _live(
+                          (t) => _sectionHeader(
+                            'Materials',
+                            AppColor.primary,
+                            t.materialsTotal.toIndianCurrency(),
+                          ),
                         ),
                         for (final line in terms.materialLines)
-                          _lineTile(line, mode),
+                          _lineTile(line, mode, igstEditable),
                         if (terms.serviceLines.isNotEmpty) ...[
-                          _sectionHeader(
-                            'Services',
-                            AppColor.purple700,
-                            trailing: terms.servicesTotal.toIndianCurrency(),
+                          _live(
+                            (t) => _sectionHeader(
+                              'Services',
+                              AppColor.purple700,
+                              t.servicesTotal.toIndianCurrency(),
+                            ),
                           ),
                           for (final line in terms.serviceLines)
-                            _lineTile(line, mode),
+                            _lineTile(line, mode, igstEditable),
                         ],
-                        _sectionHeader(
-                          'Other Details',
-                          AppColor.grey,
-                          trailing: '-',
-                        ),
+                        _sectionHeader('Other Details', AppColor.grey, '-'),
                         _otherDetails(terms, mode),
+                        if (mode.editing)
+                          _live((t) => _totalSummary(t, pinned: false)),
                       ],
                     );
                   },
                 ),
               ),
-              // Cancel / Save only while editing
               ValueListenableBuilder<_Mode>(
                 valueListenable: _mode,
                 builder: (context, mode, _) {
-                  if (!mode.editing) return _totalSummary(terms);
+                  if (!mode.editing) return _live((t) => _totalSummary(t));
                   return SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        spacing: 10,
-                        children: [
-                          Expanded(
-                            child: CustomButton(
-                              backgroundColor: AppColor.grey30,
-                              text: "Cancel",
-                              textColor: AppColor.grey,
-                              onPressed: state.isSaving ? () {} : _cancelEdit,
-                            ),
+                    minimum: const EdgeInsets.all(16),
+                    child: Row(
+                      spacing: 10,
+                      children: [
+                        Expanded(
+                          child: CustomButton(
+                            backgroundColor: AppColor.grey30,
+                            text: "Cancel",
+                            textColor: AppColor.grey,
+                            onPressed: state.isSaving ? () {} : _cancelEdit,
                           ),
-                          Expanded(
-                            child: CustomButton(
-                              text: "Save",
-                              onPressed:
-                                  state.isSaving ? () {} : () => _onSave(terms),
-                            ),
+                        ),
+                        Expanded(
+                          child: CustomButton(
+                            text: "Save",
+                            onPressed: state.isSaving ? () {} : _onSave,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -262,27 +290,29 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     );
   }
 
-  Widget _lineTile(MaterialRequisitionQuotationModel line, _Mode mode) {
-    final id = line.materialRequisitionQuotationId;
+  Widget _lineTile(
+    MaterialRequisitionQuotationModel line,
+    _Mode mode,
+    bool igstEditable,
+  ) {
+    // QUOTATION ID IS 0 FOR UNSAVED LINES, SO ADD DETAIL ID AND POSITION TO MAKE THE KEY UNIQUE
+    final pos =
+        _currentTerms()?.materialRequisitionQuotationData.indexOf(line) ?? -1;
+    final id =
+        '${line.materialRequisitionDetailId}_${line.materialRequisitionQuotationId}_$pos';
     return QuotationLineTile(
-      key: ValueKey('${id}_${mode.session}'),
+      key: ValueKey('tile_${id}_${mode.session}'),
       line: line,
       editable: mode.editing,
+      igstEditable: igstEditable,
+      revision: _revision,
       onChanged: _onFieldChanged,
       initiallyExpanded: _expanded.contains(id),
       onExpansionChanged: (open) {
-        if (open) {
-          _expanded.add(id);
-        } else {
-          _expanded.remove(id);
-        }
+        open ? _expanded.add(id) : _expanded.remove(id);
       },
     );
   }
-
-  // --------------------------------------------------------------------------
-  // Header card: name + copy, "Quotation : eye", Edit, two grey stat boxes
-  // --------------------------------------------------------------------------
 
   Widget _headerCard(
     VendorQuotationModel vendor,
@@ -296,25 +326,26 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       decoration: commonCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
                   children: [
                     Row(
+                      spacing: 6,
                       children: [
                         Flexible(
                           child: Text(
                             vendor.vendorName,
                             style: AppTextStyle.ts14M(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 6),
                         InkWell(
                           onTap:
                               () => copy(
@@ -330,7 +361,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
                     Text(
                       vendor.companyName,
                       style: AppTextStyle.ts12M(color: AppColor.grey),
@@ -338,34 +368,33 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                   ],
                 ),
               ),
-              Text(
-                'Quotation :',
-                style: AppTextStyle.ts12M(color: AppColor.grey),
-              ),
-              const SizedBox(width: 6),
-              InkWell(
-                onTap:
+              if (!mode.editing)
+                CustomIconButton.edit(onPressed: () => _startEdit(terms)),
+            ],
+          ),
+          if (!mode.editing)
+            buildRowTitleValue(
+              title: 'Quotation',
+              value: terms.quotationUrl,
+              fixesWidth: 80,
+              titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
+              customValueWidget: CustomIconButton(
+                backgroundColor: AppColor.white,
+                onPressed:
                     hasFile
                         ? () => showFilePreviewDialog(
                           context,
                           title: "Quotation Document",
                           terms.quotationUrl.split(','),
                         )
-                        : null,
-                child: Icon(
+                        : () {},
+                icon: Icon(
                   Icons.visibility_outlined,
                   size: 18,
                   color: hasFile ? AppColor.primary : AppColor.grey2,
                 ),
               ),
-              // Edit is hidden while editing (Cancel / Save take over)
-              if (!mode.editing) ...[
-                const SizedBox(width: 10),
-                CustomButton(text: "Edit", onPressed: () => _startEdit(terms)),
-              ],
-            ],
-          ),
-          verticalSpacing(height: 10),
+            ),
           _statBox([
             ('GST Number', vendor.gstNumber, null),
             (
@@ -374,7 +403,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
               AppColor.primary,
             ),
           ]),
-          verticalSpacing(height: 8),
           _statBox([
             ('Base Amount', terms.baseTotal.toIndianCurrency(), null),
             ('Total Tax', terms.taxTotal.toIndianCurrency(), _orange),
@@ -400,9 +428,9 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
                 children: [
                   Text(title, style: AppTextStyle.ts12M(color: AppColor.grey)),
-                  const SizedBox(height: 4),
                   Text(
                     value,
                     style: AppTextStyle.ts14SB(color: color ?? AppColor.black),
@@ -415,64 +443,68 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     );
   }
 
-  Widget _sectionHeader(String title, Color color, {String? trailing}) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 8),
+  Widget _sectionHeader(String title, Color color, String trailing) {
+    return Container(
+      margin: const EdgeInsets.only(top: 16, bottom: 8),
       child: Row(
+        spacing: 8,
         children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
+          Icon(Icons.circle, size: 8, color: color),
           Text(title, style: AppTextStyle.ts12SB(color: color)),
-          const SizedBox(width: 8),
           Expanded(child: Divider(color: color.withValues(alpha: 0.25))),
-          if (trailing != null) ...[
-            const SizedBox(width: 8),
-            Text(trailing, style: AppTextStyle.ts12M(color: AppColor.grey)),
-          ],
+          Text(trailing, style: AppTextStyle.ts12M(color: AppColor.grey)),
         ],
       ),
     );
   }
 
-  // --------------------------------------------------------------------------
-  // Other details: plain fields + picker (edit) / two coloured label rows (view)
-  // --------------------------------------------------------------------------
+  Widget _daysField(
+    String label,
+    TextEditingController controller,
+    ValueChanged<int> onChanged,
+  ) {
+    return CustomTextField(
+      textController: controller,
+      title: label,
+      hint: 'Enter Days',
+      isRequired: true,
+      keyboardType: TextInputType.number,
+      inputFormatterList: InputValidator.digit(5),
+      onChangeFunction: (s) => onChanged(int.tryParse(s) ?? 0),
+    );
+  }
 
   Widget _otherDetails(
     MaterialRequisitionQuotationTermsModel terms,
     _Mode mode,
   ) {
-    Widget labelRow(String title, String value, Color bg) => Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(title, style: AppTextStyle.ts12M()),
-          Text(value, style: AppTextStyle.ts14SB()),
-        ],
-      ),
-    );
-
     if (!mode.editing) {
+      Widget labelRow(String title, int days, Color bg) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(title, style: AppTextStyle.ts12M()),
+            Text('$days', style: AppTextStyle.ts14SB()),
+          ],
+        ),
+      );
+
       return Column(
         children: [
           labelRow(
             'Expected Delivery (Days)',
-            '${terms.expectedDeliveryInDays}',
+            terms.expectedDeliveryInDays,
             _mint,
           ),
           labelRow(
             'Expected Payment (Days)',
-            '${terms.expectedPaymentInDays}',
+            terms.expectedPaymentInDays,
             AppColor.lightGrey,
           ),
         ],
@@ -485,27 +517,17 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _NumField(
-            label: 'Expected Delivery (Days)',
-            hint: 'Enter Days',
-            isRequired: true,
-            controller: _deliveryCtrl,
-            keyboardType: TextInputType.number,
-            inputFormatter: InputValidator.digit(5),
-            onChanged: (v) => terms.expectedDeliveryInDays = v.toInt(),
-          ),
-          _NumField(
-            label: 'Expected Payment (Days)',
-            hint: 'Enter Days',
-            isRequired: true,
-            controller: _paymentCtrl,
-            keyboardType: TextInputType.number,
-            inputFormatter: InputValidator.digit(5),
-            onChanged: (v) => terms.expectedPaymentInDays = v.toInt(),
-          ),
+          _daysField('Expected Delivery (Days)', _deliveryCtrl, (v) {
+            final t = _currentTerms();
+            if (t != null) t.expectedDeliveryInDays = v;
+          }),
+          _daysField('Expected Payment (Days)', _paymentCtrl, (v) {
+            final t = _currentTerms();
+            if (t != null) t.expectedPaymentInDays = v;
+          }),
           CustomMultiFilePicker(
             key: ValueKey('picker_${mode.session}'),
-            title: "Upload Quotation",
+            title: "Quotation",
             filePickType: FilePickType.image,
             isRequired: true,
             initialFileList: _quotationFile.fileNameList,
@@ -525,14 +547,13 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     );
   }
 
-  // --------------------------------------------------------------------------
-  // Total summary
-  // --------------------------------------------------------------------------
-
-  Widget _totalSummary(MaterialRequisitionQuotationTermsModel terms) {
+  // pinned = TRUE: BOTTOM BAR (VIEW MODE). FALSE: INSIDE THE LIST (EDIT MODE)
+  Widget _totalSummary(
+    MaterialRequisitionQuotationTermsModel terms, {
+    bool pinned = true,
+  }) {
     final rate =
         terms.baseTotal == 0 ? 0.0 : terms.taxTotal * 100 / terms.baseTotal;
-    final rateText = rate.toStringAsFixed(rate % 1 == 0 ? 0 : 2);
 
     Widget row(
       String title,
@@ -541,16 +562,16 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       Color? valueColor,
       bool bold = false,
     }) {
-      return Padding(
+      return Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.end, // value sits on the last line
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: 8,
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
                 children: [
                   Text(
                     title,
@@ -559,19 +580,16 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                             ? AppTextStyle.ts14SB()
                             : AppTextStyle.ts14M(color: AppColor.grey),
                   ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
+                  if (subtitle != null)
                     Text(
                       subtitle,
                       style: AppTextStyle.ts12M(
                         color: AppColor.grey.withValues(alpha: 0.7),
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
-            const SizedBox(width: 8),
             Text(
               value,
               style: AppTextStyle.ts14SB(color: valueColor ?? AppColor.black),
@@ -587,60 +605,58 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       color: AppColor.grey2.withValues(alpha: 0.8),
     );
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Container(
-        decoration: commonCardDecoration(),
-        clipBehavior: Clip.antiAlias, // rounds the navy header's top corners
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              color: _navy,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: Text(
-                'Total Summary',
-                style: AppTextStyle.ts14M(color: AppColor.white),
-              ),
+    return Container(
+      margin:
+          pinned
+              ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
+              : const EdgeInsets.only(top: 16),
+      decoration: commonCardDecoration(),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            color: _navy,
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              'Total Summary',
+              style: AppTextStyle.ts14M(color: AppColor.white),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                children: [
-                  row('Base Amount', terms.baseTotal.toIndianCurrency()),
-                  divider,
-                  row(
-                    'Total Tax',
-                    terms.taxTotal.toIndianCurrency(),
-                    subtitle: '$rateText% combined (CGST+SGST+UGST+IGST)',
-                    valueColor: _orange,
-                  ),
-                  divider,
-                  row(
-                    'Grand Total',
-                    terms.grandTotal.toIndianCurrency(),
-                    valueColor: _teal,
-                    bold: true,
-                  ),
-                ],
-              ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                row('Base Amount', terms.baseTotal.toIndianCurrency()),
+                divider,
+                row(
+                  'Total Tax',
+                  terms.taxTotal.toIndianCurrency(),
+                  subtitle: '${_pct(rate)}% combined (CGST+SGST+IGST)',
+                  valueColor: _orange,
+                ),
+                divider,
+                row(
+                  'Grand Total',
+                  terms.grandTotal.toIndianCurrency(),
+                  valueColor: _teal,
+                  bold: true,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// ============================================================================
-// Line tile: CustomExpandableCard with fields (editable) or labels.
-// Stateful only to own its text controllers; it never calls setState.
-// The parent rebuilds it (via _revision) whenever a value changes.
-// ============================================================================
-
+// TILE OWNS ITS TEXT CONTROLLERS AND NEVER CALLS setState
 class QuotationLineTile extends StatefulWidget {
   final MaterialRequisitionQuotationModel line;
   final bool editable;
+  final bool igstEditable;
+  final Listenable revision;
   final VoidCallback onChanged;
   final bool initiallyExpanded;
   final ValueChanged<bool> onExpansionChanged;
@@ -649,6 +665,8 @@ class QuotationLineTile extends StatefulWidget {
     super.key,
     required this.line,
     required this.editable,
+    required this.igstEditable,
+    required this.revision,
     required this.onChanged,
     required this.initiallyExpanded,
     required this.onExpansionChanged,
@@ -661,66 +679,139 @@ class QuotationLineTile extends StatefulWidget {
 class _QuotationLineTileState extends State<QuotationLineTile> {
   late final _rate = _c(widget.line.materialPerUnit);
   late final _install = _c(widget.line.installation);
-  late final _amount = _c(widget.line.amount); // logistics lines
+  late final _amount = _c(widget.line.amount);
   late final _sgst = _c(widget.line.sgst);
   late final _cgst = _c(widget.line.cgst);
-  late final _ugst = _c(widget.line.ugst);
-  late final _igst = _c(widget.line.tgst); // IGST is stored in tgst
+  late final _igst = _c(widget.line.ugst); // IGST IS STORED IN ugst
+
+  // GST IS EDITABLE ONLY AFTER THE BASE AMOUNT IS ENTERED
+  late final ValueNotifier<bool> _gstEnabled = ValueNotifier(
+    _computeGstEnabled(),
+  );
+
+  // STOPS SGST/CGST/IGST CLEARING AND MIRRORING FROM RE-TRIGGERING EACH OTHER
+  bool _mirroring = false;
+
+  bool _computeGstEnabled() {
+    final l = widget.line;
+    return l.isLogistics
+        ? l.amount > 0
+        : (l.materialPerUnit > 0 || l.installation > 0);
+  }
+
+  void _syncGstEnabled() {
+    final on = _computeGstEnabled();
+    if (on == _gstEnabled.value) return;
+    if (!on) _clearGst();
+    _gstEnabled.value = on;
+  }
+
+  void _wipe(List<TextEditingController> controllers) {
+    _mirroring = true;
+    try {
+      for (final c in controllers) {
+        c.value = TextEditingValue.empty;
+      }
+    } finally {
+      _mirroring = false;
+    }
+  }
+
+  void _clearGst() {
+    final l = widget.line;
+    l.sgst = 0;
+    l.cgst = 0;
+    l.ugst = 0;
+    _wipe([_sgst, _cgst, _igst]);
+  }
+
+  // IGST AND CGST/SGST ARE MUTUALLY EXCLUSIVE
+  void _clearIgst() {
+    if (widget.line.ugst == 0) return;
+    widget.line.ugst = 0;
+    _wipe([_igst]);
+  }
+
+  void _clearSgstCgst() {
+    final l = widget.line;
+    if (l.sgst == 0 && l.cgst == 0) return;
+    l.sgst = 0;
+    l.cgst = 0;
+    _wipe([_sgst, _cgst]);
+  }
+
+  void _mirror(TextEditingController from, TextEditingController to) {
+    if (_mirroring) return;
+    _mirroring = true;
+    try {
+      if (to.text != from.text) to.value = from.value;
+    } finally {
+      _mirroring = false;
+    }
+  }
 
   TextEditingController _c(double v) =>
       TextEditingController(text: v == 0 ? '' : v.toString());
 
   @override
   void dispose() {
-    for (final c in [_rate, _install, _amount, _sgst, _cgst, _ugst, _igst]) {
+    for (final c in [_rate, _install, _amount, _sgst, _cgst, _igst]) {
       c.dispose();
     }
+    _gstEnabled.dispose();
     super.dispose();
   }
 
+  Widget _live(Widget Function() build) => ListenableBuilder(
+    listenable: widget.revision,
+    builder: (context, _) => build(),
+  );
+
   Widget _f(
     String label,
-    String hint,
     TextEditingController c,
     void Function(double) set, {
-    required TextInputType keyboardType,
-    required List<TextInputFormatter>? inputFormatter,
+    List<TextInputFormatter>? formatter,
+    bool readOnly = false,
   }) {
-    return _NumField(
-      label: label,
-      hint: hint,
-      controller: c,
-      keyboardType: keyboardType,
-      inputFormatter: inputFormatter,
-      onChanged: (v) {
-        set(v);
-        widget.onChanged(); // parent bumps _revision -> everything recomputes
+    return CustomTextField(
+      textController: c,
+      title: label,
+      hint: 'Enter $label',
+      readOnly: readOnly,
+      keyboardType: _decimalKeyboard,
+      inputFormatterList:
+          formatter ??
+          InputValidator.digitWithDecimal(maxDigitsBeforeDecimal: 16),
+      onChangeFunction: (s) {
+        set(double.tryParse(s) ?? 0);
+        _syncGstEnabled();
+        widget.onChanged();
       },
     );
   }
 
-  /// Read-only box that looks like a disabled field (edit mode).
   Widget _readOnly(String label, String value) => CustomTextField(
     textController: TextEditingController(text: value),
     title: label,
+    hint: '0',
     readOnly: true,
   );
 
-  /// Label above value (view mode).
   Widget _labelValue(String label, String value) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 4,
     children: [
       Text(label, style: AppTextStyle.ts12M(color: AppColor.grey)),
-      const SizedBox(height: 4),
       Text(value, style: AppTextStyle.ts14M()),
     ],
   );
 
   Widget _taxChip(String name, double pct) => Expanded(
     child: Column(
+      spacing: 4,
       children: [
         Text(name, style: AppTextStyle.ts10M(color: AppColor.grey)),
-        const SizedBox(height: 4),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           decoration: BoxDecoration(
@@ -731,7 +822,7 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
-            '${pct.toStringAsFixed(pct % 1 == 0 ? 0 : 2)}%',
+            '${_pct(pct)}%',
             style: AppTextStyle.ts12SB(color: AppColor.orange),
           ),
         ),
@@ -739,20 +830,17 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
     ),
   );
 
-  Widget _grid2(Widget a, Widget b) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+  Widget _grid2(Widget a, Widget b) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: a),
-        const SizedBox(width: 12),
-        Expanded(child: b),
-      ],
+      spacing: 12,
+      children: [Expanded(child: a), Expanded(child: b)],
     ),
   );
 
-  Widget _taxTitle() => Padding(
-    padding: const EdgeInsets.only(top: 4, bottom: 8),
+  Widget _taxTitle() => Container(
+    margin: const EdgeInsets.only(top: 4, bottom: 8),
     child: Text(
       'Tax Breakdown',
       style: AppTextStyle.ts12M(color: AppColor.grey),
@@ -765,20 +853,11 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
     final title =
         l.isLogistics
             ? l.materialName
-            : l.level1Name.isNotEmpty
-            ? l.level1Name
-            : l.materialName;
-    final subtitle =
-        l.isLogistics
-            ? ''
             : l.materialRequisitionType == 'Direct'
             ? l.level4Name
             : l.subMaterialName;
     final qtyUnit =
         '${l.materialQuantity.toStringAsFixed(l.materialQuantity % 1 == 0 ? 0 : 2)} ${l.uomCode}';
-    final combinedPct = l.computeTaxPercent.toStringAsFixed(
-      l.computeTaxPercent % 1 == 0 ? 0 : 2,
-    );
 
     return CustomExpandableCard(
       initiallyExpanded: widget.initiallyExpanded,
@@ -786,6 +865,7 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: EdgeInsets.zero,
       headerPadding: const EdgeInsets.all(12),
+      bodyPadding: EdgeInsets.zero,
       decoration: BoxDecoration(
         color: AppColor.white,
         border: Border.all(color: AppColor.grey2.withValues(alpha: 0.6)),
@@ -794,272 +874,183 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
       header: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppTextStyle.ts14M()),
-                if (subtitle.isNotEmpty)
-                  Text(
-                    subtitle,
-                    style: AppTextStyle.ts12M(color: AppColor.grey),
-                  ),
-              ],
+          Expanded(child: Text(title, style: AppTextStyle.ts14M())),
+          _live(
+            () => Text(
+              l.computeGrandTotal.toIndianCurrency(),
+              style: AppTextStyle.ts12SB(),
             ),
-          ),
-          Text(
-            l.computeGrandTotal.toIndianCurrency(),
-            style: AppTextStyle.ts12SB(),
           ),
         ],
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.editable) ...[
-                  // ---- edit: Quantity | Unit Price, Base Amt | Installation ----
-                  if (l.isLogistics)
-                    _f(
-                      'Amount',
-                      'Enter Amount',
-                      _amount,
-                      (v) => l.amount = v,
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatter: InputValidator.digitWithDecimal(
-                        maxDigitsBeforeDecimal: 16,
-                      ),
-                    )
-                  else ...[
-                    _grid2(
-                      _readOnly('Quantity', qtyUnit),
-                      _f(
-                        'Unit Price',
-                        'Enter Unit Price',
-                        _rate,
-                        (v) => l.materialPerUnit = v,
-                        keyboardType: TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatter: InputValidator.digitWithDecimal(
-                          maxDigitsBeforeDecimal: 16,
-                        ),
-                      ),
-                    ),
-                    _grid2(
-                      _readOnly(
-                        'Base Amt',
-                        l.computeAmountInstallation.toIndianCurrency(),
-                      ),
-                      _f(
-                        'Installation',
-                        'Enter Installation',
-                        _install,
-                        (v) => l.installation = v,
-                        keyboardType: TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatter: InputValidator.digitWithDecimal(
-                          maxDigitsBeforeDecimal: 16,
-                        ),
-                      ),
-                    ),
-                  ],
-                  _taxTitle(),
-                  _grid2(
-                    _f(
-                      'SGST (%)',
-                      'Enter SGST',
-                      _sgst,
-                      (v) => l.sgst = v,
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatter: InputValidator.percentage(),
-                    ),
-                    _f(
-                      'CGST (%)',
-                      'Enter CGST',
-                      _cgst,
-                      (v) => l.cgst = v,
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatter: InputValidator.percentage(),
-                    ),
-                  ),
-                  _grid2(
-                    _f(
-                      'UGST (%)',
-                      'Enter UGST',
-                      _ugst,
-                      (v) => l.ugst = v,
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatter: InputValidator.percentage(),
-                    ),
-                    _f(
-                      'IGST (%)',
-                      'Enter IGST',
-                      _igst,
-                      (v) => l.tgst = v,
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatter: InputValidator.percentage(),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Combined Tax',
-                          style: AppTextStyle.ts12M(color: AppColor.grey),
-                        ),
-                        Text(
-                          '${l.computeTaxAmount.toIndianCurrency()} ($combinedPct%)',
-                          style: AppTextStyle.ts12SB(color: _orange),
-                        ),
-                      ],
-                    ),
-                  ),
-                ] else ...[
-                  // ---- view: labels above values, tax chips, orange banner ----
-                  Divider(color: AppColor.dividerColor, height: 1),
-                  verticalSpacing(height: 8),
-                  if (l.isLogistics)
-                    _labelValue('Amount', l.amount.toIndianCurrency())
-                  else ...[
-                    _grid2(
-                      _labelValue('Quantity', qtyUnit),
-                      _labelValue(
-                        'Unit Price',
-                        l.materialPerUnit.toIndianCurrency(),
-                      ),
-                    ),
-                    _grid2(
-                      _labelValue(
-                        'Base Amt',
-                        l.computeAmountInstallation.toIndianCurrency(),
-                      ),
-                      _labelValue(
-                        'Installation',
-                        l.installation.toIndianCurrency(),
-                      ),
-                    ),
-                  ],
-                  verticalSpacing(height: 8),
-                  Divider(color: AppColor.dividerColor, height: 1),
-                  verticalSpacing(height: 8),
-                  _taxTitle(),
-                  verticalSpacing(height: 8),
-                  Row(
-                    children: [
-                      _taxChip('CGST', l.cgst),
-                      _taxChip('SGST', l.sgst),
-                      _taxChip('UGST', l.ugst),
-                      _taxChip('IGST', l.tgst),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColor.rustOrange.withValues(alpha: 0.05),
-                      border: Border.all(
-                        color: AppColor.rustOrange.withValues(alpha: 0.2),
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'Tax: ${l.computeTaxAmount.toIndianCurrency()} ($combinedPct% combined)',
-                      style: AppTextStyle.ts12M(color: AppColor.rustOrange),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            width: double.infinity,
+            child:
+                widget.editable ? _editBody(l, qtyUnit) : _viewBody(l, qtyUnit),
           ),
-          const SizedBox(height: 10),
-          _totalAmtFooter(l),
+          _live(() => _totalAmtFooter(l)),
         ],
       ),
+    );
+  }
+
+  Widget _editBody(MaterialRequisitionQuotationModel l, String qtyUnit) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (l.isLogistics)
+          _f('Amount', _amount, (v) => l.amount = v)
+        else ...[
+          _grid2(
+            _readOnly('Quantity', qtyUnit),
+            _f('Unit Price', _rate, (v) => l.materialPerUnit = v),
+          ),
+          _grid2(
+            _live(
+              () => _readOnly(
+                'Base Amt',
+                l.computeAmountInstallation.toIndianCurrency(),
+              ),
+            ),
+            _f('Installation', _install, (v) => l.installation = v),
+          ),
+        ],
+        _taxTitle(),
+        ValueListenableBuilder<bool>(
+          valueListenable: _gstEnabled,
+          builder: (context, enabled, _) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _grid2(
+                  _f(
+                    'SGST (%)',
+                    _sgst,
+                    (v) {
+                      l.sgst = v;
+                      l.cgst = v;
+                      _mirror(_sgst, _cgst);
+                      if (v > 0) _clearIgst();
+                    },
+                    readOnly: !enabled,
+                    formatter: InputValidator.percentage(),
+                  ),
+                  _f(
+                    'CGST (%)',
+                    _cgst,
+                    (v) {
+                      l.cgst = v;
+                      l.sgst = v;
+                      _mirror(_cgst, _sgst);
+                      if (v > 0) _clearIgst();
+                    },
+                    readOnly: !enabled,
+                    formatter: InputValidator.percentage(),
+                  ),
+                ),
+                _f(
+                  'IGST (%)',
+                  _igst,
+                  (v) {
+                    l.ugst = v;
+                    if (v > 0) _clearSgstCgst();
+                  },
+                  readOnly: !enabled || !widget.igstEditable,
+                  formatter: InputValidator.percentage(),
+                ),
+              ],
+            );
+          },
+        ),
+        _live(
+          () => Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Combined Tax',
+                style: AppTextStyle.ts12M(color: AppColor.grey),
+              ),
+              Text(
+                '${l.computeTaxAmount.toIndianCurrency()} (${_pct(l.computeTaxPercent)}%)',
+                style: AppTextStyle.ts12SB(color: _orange),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _viewBody(MaterialRequisitionQuotationModel l, String qtyUnit) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Divider(color: AppColor.dividerColor, height: 1),
+        if (l.isLogistics)
+          _labelValue('Amount', l.amount.toIndianCurrency())
+        else ...[
+          _grid2(
+            _labelValue('Quantity', qtyUnit),
+            _labelValue('Unit Price', l.materialPerUnit.toIndianCurrency()),
+          ),
+          _grid2(
+            _labelValue(
+              'Base Amt',
+              l.computeAmountInstallation.toIndianCurrency(),
+            ),
+            _labelValue('Installation', l.installation.toIndianCurrency()),
+          ),
+        ],
+        Divider(color: AppColor.dividerColor, height: 1),
+        _taxTitle(),
+        Row(
+          children: [
+            _taxChip('CGST', l.cgst),
+            _taxChip('SGST', l.sgst),
+            _taxChip('IGST', l.ugst),
+          ],
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColor.rustOrange.withValues(alpha: 0.05),
+            border: Border.all(
+              color: AppColor.rustOrange.withValues(alpha: 0.2),
+            ),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            'Tax: ${l.computeTaxAmount.toIndianCurrency()} (${_pct(l.computeTaxPercent)}% combined)',
+            style: AppTextStyle.ts12M(color: AppColor.rustOrange),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _totalAmtFooter(MaterialRequisitionQuotationModel l) {
-    return ClipRRect(
-      // card radius (10) minus its 1px border, so the corners match
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(9)),
-      child: Column(
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: const BoxDecoration(
+        color: _mint,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(9)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Container(height: 1, color: _teal.withValues(alpha: 0.25)),
-          Container(
-            width: double.infinity,
-            color: _mint,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Total Amt', style: AppTextStyle.ts14M(color: _teal)),
-                Text(
-                  l.computeGrandTotal.toIndianCurrency(),
-                  style: AppTextStyle.ts14SB(color: _teal),
-                ),
-              ],
-            ),
+          Text('Total Amt', style: AppTextStyle.ts14M(color: _teal)),
+          Text(
+            l.computeGrandTotal.toIndianCurrency(),
+            style: AppTextStyle.ts14SB(color: _teal),
           ),
         ],
       ),
-    );
-  }
-}
-
-// ============================================================================
-// Numeric field built on the app's CustomTextField
-// ============================================================================
-
-class _NumField extends StatelessWidget {
-  final String label;
-  final String hint;
-  final TextEditingController controller;
-  final ValueChanged<double> onChanged;
-  final bool isRequired;
-  final TextInputType keyboardType;
-  final List<TextInputFormatter>? inputFormatter;
-
-  const _NumField({
-    required this.label,
-    required this.controller,
-    required this.onChanged,
-    String? hint,
-    this.isRequired = false,
-    required this.keyboardType,
-    required this.inputFormatter,
-  }) : hint = hint ?? 'Enter $label';
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomTextField(
-      textController: controller,
-      onChangeFunction: (s) => onChanged(double.tryParse(s) ?? 0),
-      title: label,
-      hint: hint,
-      isRequired: isRequired,
-      keyboardType: keyboardType,
-      inputFormatterList: inputFormatter,
     );
   }
 }

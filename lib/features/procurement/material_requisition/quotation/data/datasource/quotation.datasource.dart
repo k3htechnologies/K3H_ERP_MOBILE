@@ -55,7 +55,13 @@ class QuotationDatasourceImpl implements QuotationDatasource {
             fileList,
             body,
           );
-      return networkResponse;
+      return {
+        'data': List<MaterialRequisitionQuotationTermsModel>.from(
+          networkResponse["data"].map(
+            (e) => MaterialRequisitionQuotationTermsModel.fromJson(e),
+          ),
+        ),
+      };
     } catch (e) {
       throw Exception(ErrorHandler.getErrorMessage(e));
     }

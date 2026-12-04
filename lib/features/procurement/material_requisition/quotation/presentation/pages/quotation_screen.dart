@@ -57,6 +57,9 @@ class _QuotationScreenState extends State<QuotationScreen> {
         Expanded(
           child: BlocBuilder<QuotationCubit, QuotationState>(
             builder: (context, state) {
+              if (state.isLoading ?? false) {
+                return loader();
+              }
               return ListView.separated(
                 shrinkWrap: true,
                 itemCount: state.vendorQuotationList.length,
@@ -95,32 +98,33 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         GestureDetector(
-                                          onTap:
-                                              () => goRouter.pushNamed(
-                                                AppRoutes.quotationDetails,
-                                                extra: {
-                                                  'vendorId':
-                                                      vendorQuotation.vendorId,
-                                                  'materialRequisitionId':
-                                                      _materialRequisitionCubit
-                                                          .state
-                                                          .materialRequisitionOverview
-                                                          ?.materialRequisitionId ??
-                                                      0,
-                                                  'uniqueKey':
-                                                      _materialRequisitionCubit
-                                                          .state
-                                                          .materialRequisitionOverview
-                                                          ?.uniquekey ??
-                                                      '',
-                                                  'projectId':
-                                                      _materialRequisitionCubit
-                                                          .state
-                                                          .materialRequisitionOverview
-                                                          ?.projectId ??
-                                                      0,
-                                                },
-                                              ),
+                                          onTap: () {
+                                            _quotationCubit.selectVendor(
+                                              vendorQuotation,
+                                            );
+                                            goRouter.pushNamed(
+                                              AppRoutes.quotationDetails,
+                                              extra: {
+                                                'vendorId':
+                                                    vendorQuotation.vendorId,
+                                                'materialRequisitionId':
+                                                    _materialRequisitionCubit
+                                                        .state
+                                                        .materialRequisitionOverview
+                                                        ?.materialRequisitionId ??
+                                                    0,
+                                                'uniqueKey':
+                                                    vendorQuotation.uniquekey,
+                                                'projectId':
+                                                    _materialRequisitionCubit
+                                                        .state
+                                                        .materialRequisitionOverview
+                                                        ?.projectId ??
+                                                    0,
+                                              },
+                                            );
+                                            _quotationCubit.clearSelection();
+                                          },
                                           child: Text(
                                             vendorQuotation.vendorName,
                                             style: AppTextStyle.ts14M(

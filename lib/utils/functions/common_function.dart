@@ -108,6 +108,19 @@ T parseValue<T>(Map<String, dynamic> json, String key) {
   }
 }
 
+List<T> parseList<T>(
+  Map<String, dynamic> json,
+  String key,
+  T Function(Map<String, dynamic>) fromJson,
+) {
+  final value = json[key];
+  if (value is! List) return <T>[];
+  return value
+      .whereType<Map>()
+      .map((e) => fromJson(Map<String, dynamic>.from(e)))
+      .toList();
+}
+
 // LOCATION PERMISSION
 Future<void> handleLocationPermission() async {
   bool serviceEnabled = await Geolocator.isLocationServiceEnabled();

@@ -7,7 +7,6 @@ import 'package:k3h_erp_app/di/app_dependencies.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/data/model/quotation.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/data/repository/quotation.repository.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_state.dart';
-import 'package:k3h_erp_app/features/vendor_management/data/model/vendor.model.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
@@ -95,6 +94,7 @@ class QuotationCubit extends Cubit<QuotationState> {
     required int materialRequisitionId,
     required String uniqueKey,
     required int projectId,
+    required int vendorId,
   }) async {
     DialogHelper.showProcessingOverlay(context);
 
@@ -104,28 +104,32 @@ class QuotationCubit extends Cubit<QuotationState> {
 
     final quotationRows =
         terms.materialRequisitionQuotationData.map((row) {
+          final isLogisticsRow = row.materialRequisitionDetailId == 0;
+
+          final logisticsName =
+              (row.logistics.isNotEmpty && row.logistics != '0')
+                  ? row.logistics
+                  : row.materialName;
+
           return {
             ...row.toJson(),
-            'Logistics':
-                row.materialRequisitionDetailId == 0
-                    ? row.logistics
-                    : row.materialName,
-            'Amount': row.amount,
+            'Logistics': isLogisticsRow ? logisticsName : row.materialName,
+            'Amount':
+                isLogisticsRow ? row.amount : row.computeAmountInstallation,
             'Installation': row.installation,
             'CGST': row.cgst,
             'SGST': row.sgst,
-            'UGST': row.ugst,
-            'TGST': row.tgst,
+            'UGST': 0.0,
+            'TGST': row.ugst,
           };
         }).toList();
-
     final body = <String, String>{
       'MaterialRequisitionId': materialRequisitionId.toString(),
-      'Uniquekey': uniqueKey,
+      'Uniquekey': terms.uniquekey,
       'MaterialRequisitionQuotationTermsId':
           terms.materialRequisitionQuotationTermsId.toString(),
       'ProjectId': projectId.toString(),
-      'VendorId': terms.vendorId.toString(),
+      'VendorId': vendorId.toString(),
       'ExpectedDeliveryInDays': terms.expectedDeliveryInDays.toString(),
       'ExpectedPaymentInDays': terms.expectedPaymentInDays.toString(),
       'Total': terms.grandTotal.toString(),
@@ -133,7 +137,6 @@ class QuotationCubit extends Cubit<QuotationState> {
       'RemoveQuotationURL': file.deletedFileList,
     };
 
-    // Prepare quotation files
     final List<Map<String, dynamic>> fileList = [];
 
     for (int i = 0; i < file.fileNameList.length; i++) {
@@ -164,8 +167,31 @@ class QuotationCubit extends Cubit<QuotationState> {
         return false;
       },
       (success) async {
-        emit(state.copyWith(isSaving: false));
+        if (isClosed) return false;
+
+        final savedTermsList =
+            success['data'] as List<MaterialRequisitionQuotationTermsModel>;
+
+        if (savedTermsList.isEmpty) {
+          emit(state.copyWith(isSaving: false));
+          return false;
+        }
+
+        final savedTerms = savedTermsList.first;
+
+        final updatedList =
+            state.vendorQuotationList.map((vendor) {
+              if (vendor.vendorId != savedTerms.vendorId) return vendor;
+              if (vendor.materialRequisitionQuotationTermsData.isEmpty) {
+                vendor.materialRequisitionQuotationTermsData.add(savedTerms);
+              } else {
+                vendor.materialRequisitionQuotationTermsData[0] = savedTerms;
+              }
+              return vendor;
+            }).toList();
+
         goRouter.pop();
+        emit(state.copyWith(isSaving: false, vendorQuotationList: updatedList));
         return true;
       },
     );

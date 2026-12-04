@@ -8,6 +8,7 @@ class CustomExpandableCard extends StatefulWidget {
   final Widget body;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? headerPadding;
+  final EdgeInsetsGeometry? bodyPadding;
   final EdgeInsetsGeometry? margin;
   final bool initiallyExpanded;
   final ValueChanged<bool>? onExpansionChanged;
@@ -19,6 +20,7 @@ class CustomExpandableCard extends StatefulWidget {
     required this.body,
     this.padding,
     this.headerPadding,
+    this.bodyPadding,
     this.margin,
     this.initiallyExpanded = false,
     this.onExpansionChanged,
@@ -89,7 +91,7 @@ class _CustomExpandableCardState extends State<CustomExpandableCard>
               alignment: Alignment.topCenter,
               heightFactor: _expanded ? 1 : 0,
               child: Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: widget.bodyPadding ?? const EdgeInsets.only(top: 12),
                 child: widget.body,
               ),
             ),

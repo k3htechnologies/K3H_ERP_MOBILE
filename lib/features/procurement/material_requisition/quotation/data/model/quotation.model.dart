@@ -160,20 +160,20 @@ class VendorQuotationModel {
       "VendorFinalizationApproval",
     ),
     materialRequisitionQuotationTermsData:
-        List<MaterialRequisitionQuotationTermsModel>.from(
-          json["MaterialRequisitionQuotationTermsData"].map(
-            (x) => MaterialRequisitionQuotationTermsModel.fromJson(x),
-          ),
+        parseList<MaterialRequisitionQuotationTermsModel>(
+          json,
+          "MaterialRequisitionQuotationTermsData",
+          MaterialRequisitionQuotationTermsModel.fromJson,
         ),
-    submaterialList: List<SubMaterialMasterModel>.from(
-      json["SubMaterialMasterData"].map(
-        (x) => SubMaterialMasterModel.fromJson(x),
-      ),
+    submaterialList: parseList<SubMaterialMasterModel>(
+      json,
+      "SubMaterialMasterData",
+      SubMaterialMasterModel.fromJson,
     ),
-    specificationMasterData: List<SpecificationMasterModel>.from(
-      json["SpecificationMasterData"].map(
-        (x) => SpecificationMasterModel.fromJson(x),
-      ),
+    specificationMasterData: parseList<SpecificationMasterModel>(
+      json,
+      "SpecificationMasterData",
+      SpecificationMasterModel.fromJson,
     ),
     magicLinkUrl: parseValue<String>(json, "MagicLinkURL"),
     projectName: parseValue<String>(json, "ProjectName"),
@@ -225,15 +225,11 @@ class VendorQuotationModel {
     "IsApproval": isApproval,
     "IsFinalized": isFinalized,
     "VendorFinalizationApproval": vendorFinalizationApproval,
-    "MaterialRequisitionQuotationTermsData": List<dynamic>.from(
-      materialRequisitionQuotationTermsData.map((x) => x.toJson()),
-    ),
-    "SubMaterialMasterData": List<SubMaterialMasterModel>.from(
-      submaterialList.map((x) => x),
-    ),
-    "SpecificationMasterData": List<SpecificationMasterModel>.from(
-      specificationMasterData.map((x) => x),
-    ),
+    "MaterialRequisitionQuotationTermsData":
+        materialRequisitionQuotationTermsData.map((x) => x.toJson()).toList(),
+    "SubMaterialMasterData": submaterialList.map((x) => x.toJson()).toList(),
+    "SpecificationMasterData":
+        specificationMasterData.map((x) => x.toJson()).toList(),
     "MagicLinkURL": magicLinkUrl,
     "ProjectName": projectName,
     "ProjectLocation": projectLocation,
@@ -241,9 +237,7 @@ class VendorQuotationModel {
         materialRequisitionSystemGeneratedCode,
   };
 
-  // ---------------------------------------------------------------------------
   // Vendor-level totals (sum of all its quotation terms entries)
-  // ---------------------------------------------------------------------------
 
   /// Subtotal before tax.
   double get baseTotal => round2(
@@ -344,9 +338,7 @@ class MaterialRequisitionQuotationTermsModel {
     "EmailId": emailId,
   };
 
-  // ---------------------------------------------------------------------------
   // Quotation-level totals (sum of its lines)
-  // ---------------------------------------------------------------------------
 
   /// Subtotal before tax.
   double get baseTotal => round2(
@@ -416,7 +408,6 @@ class MaterialRequisitionQuotationModel {
   double cgst;
   double sgst;
   double ugst;
-  double tgst;
   String approvalStatus;
   bool isFinalized;
   bool isFinalizedByOtherVendor;
@@ -450,7 +441,6 @@ class MaterialRequisitionQuotationModel {
     required this.cgst,
     required this.sgst,
     required this.ugst,
-    required this.tgst,
     required this.approvalStatus,
     required this.isFinalized,
     required this.isFinalizedByOtherVendor,
@@ -499,7 +489,6 @@ class MaterialRequisitionQuotationModel {
     cgst: parseValue<double>(json, "CGST"),
     sgst: parseValue<double>(json, "SGST"),
     ugst: parseValue<double>(json, "UGST"),
-    tgst: parseValue<double>(json, "TGST"),
     approvalStatus: parseValue<String>(json, "ApprovalStatus"),
     isFinalized: parseValue<bool>(json, "IsFinalized"),
     isFinalizedByOtherVendor: parseValue<bool>(
@@ -537,15 +526,12 @@ class MaterialRequisitionQuotationModel {
     "CGST": cgst,
     "SGST": sgst,
     "UGST": ugst,
-    "TGST": tgst,
     "ApprovalStatus": approvalStatus,
     "IsFinalized": isFinalized,
     "IsFinalizedByOtherVendor": isFinalizedByOtherVendor,
   };
 
-  // ---------------------------------------------------------------------------
   // Line-level calculations
-  // ---------------------------------------------------------------------------
 
   bool get isLogistics {
     return materialRequisitionDetailId == 0;
@@ -561,8 +547,8 @@ class MaterialRequisitionQuotationModel {
           ? round2(amount)
           : round2(materialQuantity * (materialPerUnit + installation));
 
-  /// Total GST % (CGST + SGST + UGST + TGST).
-  double get computeTaxPercent => cgst + sgst + ugst + tgst;
+  /// Total GST % (CGST + SGST + UGST ).
+  double get computeTaxPercent => cgst + sgst + ugst;
 
   /// Tax in rupees, rounded per line.
   double get computeTaxAmount =>
