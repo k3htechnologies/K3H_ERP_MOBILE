@@ -103,4 +103,5 @@ class AppColor {
 
   // MOBILE SPECIFIC
   static const Color greyBackground = Color(0xFFF5F4F9); // DARK SLATE GRAY
+  static const Color lightGreenBg2 = Color(0xFFEAF8F1);
 }

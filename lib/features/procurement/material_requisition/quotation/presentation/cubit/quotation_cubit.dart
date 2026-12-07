@@ -98,7 +98,7 @@ class QuotationCubit extends Cubit<QuotationState> {
   }) async {
     DialogHelper.showProcessingOverlay(context);
 
-    emit(state.copyWith(isSaving: true));
+    emit(state.copyWith(isLoading: true));
 
     terms.total = terms.grandTotal;
 
@@ -158,7 +158,7 @@ class QuotationCubit extends Cubit<QuotationState> {
 
     return result.fold(
       (failure) async {
-        emit(state.copyWith(isSaving: false));
+        emit(state.copyWith(isLoading: false));
 
         if (context.mounted) {
           showErrorMessage(context, "Error", failure.message);
@@ -173,7 +173,6 @@ class QuotationCubit extends Cubit<QuotationState> {
             success['data'] as List<MaterialRequisitionQuotationTermsModel>;
 
         if (savedTermsList.isEmpty) {
-          emit(state.copyWith(isSaving: false));
           return false;
         }
 
@@ -191,7 +190,9 @@ class QuotationCubit extends Cubit<QuotationState> {
             }).toList();
 
         goRouter.pop();
-        emit(state.copyWith(isSaving: false, vendorQuotationList: updatedList));
+        emit(
+          state.copyWith(isLoading: false, vendorQuotationList: updatedList),
+        );
         return true;
       },
     );

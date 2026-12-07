@@ -5,7 +5,8 @@ import 'package:k3h_erp_app/utils/app_assets.dart';
 
 class CustomIconButton extends StatelessWidget {
   final VoidCallback onPressed;
-  final Widget icon; // <--- changed
+  final Widget icon;
+  final EdgeInsets? padding;
   final Color? backgroundColor;
   final double? size;
   final bool isDisable;
@@ -13,10 +14,11 @@ class CustomIconButton extends StatelessWidget {
   const CustomIconButton({
     super.key,
     required this.onPressed,
-    required this.icon, // <--- widget now
+    required this.icon,
     this.backgroundColor = AppColor.lightBlue,
     this.size = 16,
     this.isDisable = false,
+    this.padding,
   });
 
   // === Named Constructor for Edit Icon Button ===
@@ -102,7 +104,7 @@ class CustomIconButton extends StatelessWidget {
           color: isDisable ? AppColor.lightGreyBackground : backgroundColor,
           borderRadius: BorderRadius.circular(8),
         ),
-        padding: const EdgeInsets.all(6),
+        padding: padding ?? const EdgeInsets.all(6),
         child: SizedBox(
           height: size,
           width: size,

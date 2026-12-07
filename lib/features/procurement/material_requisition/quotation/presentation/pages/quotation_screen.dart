@@ -3,11 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_state.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/pages/quotation_details_screen.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
+import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
@@ -67,6 +69,15 @@ class _QuotationScreenState extends State<QuotationScreen> {
                     (context, index) => verticalSpacing(height: 12),
                 itemBuilder: (context, index) {
                   final vendorQuotation = state.vendorQuotationList[index];
+                  final quotationUrl =
+                      vendorQuotation
+                              .materialRequisitionQuotationTermsData
+                              .isEmpty
+                          ? ''
+                          : vendorQuotation
+                              .materialRequisitionQuotationTermsData
+                              .first
+                              .quotationUrl;
                   return Container(
                     padding: const EdgeInsets.symmetric(
                       vertical: 12,
@@ -165,20 +176,43 @@ class _QuotationScreenState extends State<QuotationScreen> {
                             ),
                           ],
                         ),
-                        infoCard(
-                          bgColor: AppColor.lightGreyBackground,
-                          borderColor: AppColor.grey2,
-                          [
-                            {
-                              "title": "GST Number",
-                              "value": vendorQuotation.gstNumber,
-                            },
-                            {
-                              "title": "Grand Total",
-                              "value":
-                                  vendorQuotation.grandTotal.toIndianCurrency(),
-                            },
-                          ],
+                        verticalSpacing(height: 15),
+                        statBox([
+                          ('GST Number', vendorQuotation.gstNumber, null),
+                          (
+                            'Grand Total',
+                            vendorQuotation.grandTotal.toIndianCurrency(),
+                            AppColor.primary,
+                          ),
+                        ]),
+                        verticalSpacing(height: 5),
+                        buildRowTitleValue(
+                          title: 'Quotation',
+                          value: quotationUrl,
+                          fixesWidth: 80,
+                          titleTextStyle: AppTextStyle.ts12M(
+                            color: AppColor.grey,
+                          ),
+                          customValueWidget: CustomIconButton(
+                            padding: EdgeInsets.only(top: 2, right: 10),
+                            backgroundColor: AppColor.white,
+                            onPressed:
+                                quotationUrl.isNotEmpty
+                                    ? () => showFilePreviewDialog(
+                                      context,
+                                      title: "Quotation Document",
+                                      quotationUrl.split(','),
+                                    )
+                                    : () {},
+                            icon: Icon(
+                              Icons.visibility_outlined,
+                              size: 18,
+                              color:
+                                  quotationUrl.isNotEmpty
+                                      ? AppColor.primary
+                                      : AppColor.grey2,
+                            ),
+                          ),
                         ),
                       ],
                     ),

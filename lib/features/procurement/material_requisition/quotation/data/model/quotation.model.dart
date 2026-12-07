@@ -2,9 +2,9 @@ import 'package:k3h_erp_app/features/masters/procurement_master/sub_material_mas
 import 'package:k3h_erp_app/features/masters/specification_and_budget/specification_master/data/model/specification_master.model.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 
-const double _epsilon = 2.220446049250313e-16; // same as JS Number.EPSILON
+const double _epsilon = 2.220446049250313e-16;
 
-/// Rounds to 2 decimal places (paise).
+/// ROUNDS TO 2 DECIMAL PLACES (PAISE).
 double round2(double value) => ((value + _epsilon) * 100).round() / 100;
 
 class VendorQuotationModel {
@@ -237,19 +237,14 @@ class VendorQuotationModel {
         materialRequisitionSystemGeneratedCode,
   };
 
-  // Vendor-level totals (sum of all its quotation terms entries)
-
-  /// Subtotal before tax.
   double get baseTotal => round2(
     materialRequisitionQuotationTermsData.fold(0.0, (s, t) => s + t.baseTotal),
   );
 
-  /// Total GST.
   double get taxTotal => round2(
     materialRequisitionQuotationTermsData.fold(0.0, (s, t) => s + t.taxTotal),
   );
 
-  /// Final amount (base + tax).
   double get grandTotal => round2(
     materialRequisitionQuotationTermsData.fold(0.0, (s, t) => s + t.grandTotal),
   );
@@ -338,9 +333,6 @@ class MaterialRequisitionQuotationTermsModel {
     "EmailId": emailId,
   };
 
-  // Quotation-level totals (sum of its lines)
-
-  /// Subtotal before tax.
   double get baseTotal => round2(
     materialRequisitionQuotationData.fold(
       0.0,
@@ -348,7 +340,6 @@ class MaterialRequisitionQuotationTermsModel {
     ),
   );
 
-  /// Total GST.
   double get taxTotal => round2(
     materialRequisitionQuotationData.fold(
       0.0,
@@ -356,7 +347,6 @@ class MaterialRequisitionQuotationTermsModel {
     ),
   );
 
-  /// Final amount (base + tax).
   double get grandTotal => round2(
     materialRequisitionQuotationData.fold(
       0.0,
@@ -375,7 +365,7 @@ class MaterialRequisitionQuotationTermsModel {
   double get servicesTotal =>
       round2(serviceLines.fold(0.0, (s, r) => s + r.computeGrandTotal));
 
-  /// A stored quotation URL means it was submitted. Change this if your API has a status field.
+  /// A STORED QUOTATION URL MEANS IT WAS SUBMITTED. CHANGE THIS IF YOUR API HAS A STATUS FIELD.
   bool get isSubmitted => quotationUrl.trim().isNotEmpty;
 }
 
@@ -531,30 +521,26 @@ class MaterialRequisitionQuotationModel {
     "IsFinalizedByOtherVendor": isFinalizedByOtherVendor,
   };
 
-  // Line-level calculations
-
   bool get isLogistics {
     return materialRequisitionDetailId == 0;
   }
 
-  /// Supply amount: Qty x Unit Price (logistics: flat Amount).
+  /// SUPPLY AMOUNT: QTY X UNIT PRICE (LOGISTICS: FLAT AMOUNT).
   double get computeAmount =>
       isLogistics ? round2(amount) : round2(materialQuantity * materialPerUnit);
 
-  /// Supply + installation: Qty x (Unit Price + Installation) (logistics: flat Amount).
+  /// SUPPLY + INSTALLATION: QTY X (UNIT PRICE + INSTALLATION) (LOGISTICS: FLAT AMOUNT).
   double get computeAmountInstallation =>
       isLogistics
           ? round2(amount)
           : round2(materialQuantity * (materialPerUnit + installation));
 
-  /// Total GST % (CGST + SGST + UGST ).
   double get computeTaxPercent => cgst + sgst + ugst;
 
-  /// Tax in rupees, rounded per line.
+  /// TAX IN RUPEES, ROUNDED PER LINE.
   double get computeTaxAmount =>
       round2(computeAmountInstallation * computeTaxPercent / 100);
 
-  /// Line total = taxable amount + tax.
   double get computeGrandTotal =>
       round2(computeAmountInstallation + computeTaxAmount);
 }
