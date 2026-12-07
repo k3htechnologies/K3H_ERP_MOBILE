@@ -226,8 +226,8 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
 
   Widget _materialCard(MaterialRequisitionDetailModel item, bool selected) {
     final isDirect = item.materialRequisitionType == 'Direct';
-    final category = isDirect ? item.level1Name : item.materialName;
-    final name = isDirect ? item.level4Name : item.subMaterialName;
+    final category = isDirect ? item.level4Name : item.materialName;
+    final name = isDirect ? '' : item.subMaterialName;
     final uom = isDirect ? item.level4SubMaterialUomCode : item.uomCode;
     final qty = '${item.materialQuantity.addCommas()} $uom';
     final id = _idOf(item);
@@ -300,11 +300,13 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        name,
-                        style: AppTextStyle.ts12M(color: AppColor.black),
-                      ),
+                      if (name.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          name,
+                          style: AppTextStyle.ts12M(color: AppColor.black),
+                        ),
+                      ],
                       buildRowTitleValue(
                         title: "Required Date",
                         fixesWidth: 110,

@@ -80,7 +80,6 @@ class _AddMaterialRequisitionScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final model = await _materialRequisitionCubit.getMaterialRequisitionById(
         context,
-        1,
         initial.projectId,
         initial.materialRequisitionId,
       );

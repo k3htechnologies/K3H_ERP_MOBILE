@@ -6955,13 +6955,7 @@ final GoRouter goRouter = GoRouter(
                 return MaterialRequisitonScreen();
               },
             ),
-            GoRoute(
-              path: AppRoutes.finalizeVendorGetQuotation,
-              name: AppRoutes.finalizeVendorGetQuotation,
-              builder: (context, state) {
-                return MaterialRequisitonScreen();
-              },
-            ),
+            
             GoRoute(
               path: AppRoutes.finalizeEditVendor,
               name: AppRoutes.finalizeEditVendor,

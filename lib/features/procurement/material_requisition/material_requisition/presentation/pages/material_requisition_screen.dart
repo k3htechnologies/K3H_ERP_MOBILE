@@ -64,7 +64,8 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
     _materialRequisitionCubit = context.read<MaterialRequisitionCubit>();
     _utilsCubit = context.read<UtilsCubit>();
     _routeAuthorizationModel =
-        Authorization.routeAuthorizationMap[AppRoutes.materialRequisition]!;
+        Authorization.routeAuthorizationMap[AppRoutes.getMaterialRequisition] ??
+        AuthorizationModel();
     _materialRequisitionCubit.getMaterialRequisitionList(context, 1);
     _onScroll();
     _initializeTextEditingController();
@@ -549,6 +550,8 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                               spacing: 10,
                               children: [
                                 CustomIconButton.edit(
+                                  isDisabled:
+                                      !_routeAuthorizationModel.isAction,
                                   onPressed: () async {
                                     await _materialRequisitionCubit
                                         .clearMaterialList();
@@ -569,6 +572,8 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                   },
                                 ),
                                 CustomIconButton.delete(
+                                  isDisabled:
+                                      !_routeAuthorizationModel.isAction,
                                   onPressed: () {
                                     _showPopupToDeleteMaterialRequisition(
                                       context: context,
@@ -661,7 +666,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
 
                         Divider(height: 1, color: AppColor.lightGrey),
                         buildRowTitleValue(
-                          
                           title: "Total Invoices",
                           value: materialRequisition.totalInvoice.addCommas(),
                           fixesWidth: 110,

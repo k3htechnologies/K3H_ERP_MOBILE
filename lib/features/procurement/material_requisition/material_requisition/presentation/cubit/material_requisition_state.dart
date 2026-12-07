@@ -7,7 +7,6 @@ final class MaterialRequisitionState extends BaseState {
   final String searchText;
   final int currentPage;
   final MaterialRequisitionModel? materialRequisitionOverview;
-  final FinalizeVendorForComparisonModel? finalizedVendor;
   final String filterByMaterialRequisitionStage;
   final String filterByMaterialRequisitionStatus;
   final DateTime? filterByFromDate;
@@ -23,7 +22,6 @@ final class MaterialRequisitionState extends BaseState {
     required this.searchText,
     required this.materialList,
     required this.materialRequisitionOverview,
-    required this.finalizedVendor,
     required this.filterByMaterialRequisitionStage,
     required this.filterByMaterialRequisitionStatus,
     required this.filterByFromDate,
@@ -41,7 +39,6 @@ final class MaterialRequisitionState extends BaseState {
       currentPage: 1,
       searchText: "",
       materialRequisitionOverview: null,
-      finalizedVendor: null,
       filterByMaterialRequisitionStage: "",
       filterByMaterialRequisitionStatus: "",
       filterByFromDate: null,
@@ -69,8 +66,6 @@ final class MaterialRequisitionState extends BaseState {
 
     Object? filterByFromDate = _noChange,
     Object? filterByToDate = _noChange,
-
-    Object? finalizedVendor = _noChange,
   }) {
     return MaterialRequisitionState(
       isLoading: isLoading ?? this.isLoading,
@@ -83,11 +78,6 @@ final class MaterialRequisitionState extends BaseState {
 
       materialRequisitionOverview:
           materialRequisitionOverview ?? this.materialRequisitionOverview,
-
-      finalizedVendor:
-          finalizedVendor == _noChange
-              ? this.finalizedVendor
-              : finalizedVendor as FinalizeVendorForComparisonModel?,
 
       filterByMaterialRequisitionStage:
           filterByMaterialRequisitionStage == _noChange
@@ -122,7 +112,6 @@ final class MaterialRequisitionState extends BaseState {
     currentPage,
     searchText,
     materialRequisitionOverview,
-    finalizedVendor,
     filterByMaterialRequisitionStage,
     filterByMaterialRequisitionStatus,
     filterByFromDate,

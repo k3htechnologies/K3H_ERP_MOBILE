@@ -606,6 +606,7 @@ Widget statBox(List<(String, String, Color?)> items) {
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 10,
       children: [
         for (final (title, value, color) in items)
           Expanded(

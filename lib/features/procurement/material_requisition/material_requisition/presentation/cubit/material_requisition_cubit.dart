@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:k3h_erp_app/core/base_state.dart';
 import 'package:k3h_erp_app/core/models/file_picker.model.dart';
 import 'package:k3h_erp_app/di/app_dependencies.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/finalize_vendor_for_compare.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/repository/finalize_vendor.repository.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/repository/invoice.repository.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
@@ -144,49 +143,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
             materialRequisitionOverview: materialRequisitionDetails,
           ),
         );
-      },
-    );
-  }
-
-  Future<FinalizeVendorForComparisonModel?> getFinalizedVendor(
-    BuildContext context,
-    int projectId,
-    int materialRequisitionId,
-    String uniquekey,
-  ) async {
-    emit(state.copyWith(isLoading: true, finalizedVendor: null));
-
-    var result = await finalizeVendorRepository.getSelectedVendorForCompare(
-      projectId: projectId,
-      materialRequisitionId: materialRequisitionId,
-      uniquekey: uniquekey,
-    );
-
-    return result.fold(
-      (failure) {
-        emit(state.copyWith(isLoading: false));
-        return null;
-      },
-      (response) {
-        final List<FinalizeVendorForComparisonModel> requisitionVendorList =
-            response['data'] as List<FinalizeVendorForComparisonModel>;
-        final finalizedVendorList =
-            requisitionVendorList
-                .where((vendor) => vendor.isFinalized == true)
-                .toList();
-
-        emit(
-          state.copyWith(
-            isLoading: false,
-            finalizedVendor:
-                finalizedVendorList.isNotEmpty
-                    ? finalizedVendorList.first
-                    : null,
-          ),
-        );
-        return finalizedVendorList.isNotEmpty
-            ? finalizedVendorList.first
-            : null;
       },
     );
   }
@@ -436,120 +392,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     emit(state.copyWith(materialList: existingMaterialList));
   }
 
-  Future copyMaterialRequisition({
-    required BuildContext context,
-    required int materialRequisitionId,
-    required String uniqueKey,
-    required int projectId,
-    required String remarks,
-    required List<MaterialRequisitionDetailModel> materialRequisitionDetailJSON,
-  }) async {
-    DialogHelper.showProcessingOverlay(context);
-    Map<String, String> requestBody = {
-      "MaterialRequisitionId": materialRequisitionId.toString(),
-      "ProjectId": projectId.toString(),
-      "Remarks": remarks,
-      "Uniquekey": uniqueKey,
-      "IsCopy": "1",
-      "IsSplit": "0",
-      // NEED TO BE COMPLETED
-      "MaterialRequisitionDetailJSON": jsonEncode(
-        materialRequisitionDetailJSON
-            .map(
-              (e) => {
-                'MaterialRequisitionDetailId': e.materialRequisitionDetailId,
-                'SubMaterialMasterId': e.subMaterialMasterId,
-                'MaterialQuantity': e.materialQuantity,
-                'UomMasterId': e.uomMasterId,
-                'RequiredDate': e.requiredDate.toIso8601String(),
-                "Remark": e.remark,
-              },
-            )
-            .toList(),
-      ),
-    };
-
-    var updateResult = await _materialRequisitionRepository
-        .addUpdateMaterialRequisition(body: requestBody, fileList: []);
-    goRouter.pop();
-    updateResult.fold(
-      (failure) async {
-        showErrorMessage(context, 'Error', failure.message);
-        return;
-      },
-      (response) {
-        goRouter.pop();
-        showSuccessMessage(context, subTitle: response['message']);
-        getMaterialRequisitionList(context, 1);
-      },
-    );
-  }
-
-  Future splitMaterialRequisition({
-    required BuildContext context,
-    required int materialRequisitionId,
-    required String uniqueKey,
-    required int projectId,
-    required String remarks,
-    required Set<int> selectedIds,
-    required List<MaterialRequisitionDetailModel> materialRequisitionDetailJSON,
-  }) async {
-    if (selectedIds.isEmpty) {
-      showErrorMessage(
-        context,
-        "Validation",
-        "Please select at least one item",
-      );
-      return;
-    }
-
-    DialogHelper.showProcessingOverlay(context);
-
-    final selectedList =
-        materialRequisitionDetailJSON
-            .where((e) => selectedIds.contains(e.materialRequisitionDetailId))
-            .map(
-              (e) => {
-                'MaterialRequisitionDetailId': e.materialRequisitionDetailId,
-                'SubMaterialMasterId': e.subMaterialMasterId,
-                'MaterialQuantity': e.materialQuantity,
-                'UomMasterId': e.uomMasterId,
-                'RequiredDate': e.requiredDate.toIso8601String(),
-              },
-            )
-            .toList();
-
-    final selectedMaterials = jsonEncode(selectedList);
-
-    final Map<String, String> requestBody = {
-      "MaterialRequisitionId": materialRequisitionId.toString(),
-      "ProjectId": projectId.toString(),
-      "Remarks": remarks,
-      "Uniquekey": uniqueKey,
-      "IsSplit": "1",
-      "IsCopy": "0",
-      "MaterialRequisitionDetailJSON": selectedMaterials,
-    };
-
-    final result = await _materialRequisitionRepository
-        .addUpdateMaterialRequisition(body: requestBody, fileList: []);
-
-    // close loader
-    goRouter.pop();
-    result.fold(
-      (failure) {
-        showErrorMessage(context, 'Error', failure.message);
-        goRouter.pop();
-      },
-      (response) {
-        goRouter.pop();
-        goRouter.pop();
-        showSuccessMessage(context, subTitle: response['message']);
-        getMaterialRequisitionList(context, 1);
-      },
-    );
-  }
-
   int updateFilterCount(MaterialRequisitionState state) {
     final hasSort =
         state.currentSortColumn == "SystemGeneratedCode" &&
@@ -596,7 +438,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
   // Needed for Overview
   Future<MaterialRequisitionModel?> getMaterialRequisitionById(
     BuildContext context,
-    int pageNumber,
     int projectId,
     int materialRequisitionId,
   ) async {

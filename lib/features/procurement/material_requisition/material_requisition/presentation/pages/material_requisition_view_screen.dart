@@ -8,8 +8,8 @@ import 'package:k3h_erp_app/core/cubit/utils_cubit.dart';
 import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expandable_text_column.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/presentation/pages/finalize_vendor_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/pages/procurement_enquiry_screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/finalize_vendor_for_compare.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
@@ -25,7 +25,6 @@ import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart
 import 'package:k3h_erp_app/widgets/approve_reject_widget.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
-import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/chip_style_tab_bar.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/section_card.dart';
@@ -57,11 +56,11 @@ class _MaterialRequisitionViewScreenState
   late MaterialRequisitionCubit _materialRequisitionCubit;
 
   final Set<int> selectedVendorIndex = {};
-  FinalizeVendorForComparisonModel? selectedVendor;
   ValueNotifier<Set<int>> selectedIdsForSplit = ValueNotifier(<int>{});
   ValueNotifier<List<InvoiceModel>> invoiceList = ValueNotifier([]);
   ValueNotifier<bool> isSplit = ValueNotifier(false);
-  late AuthorizationModel _finalizedVendorAuthorizationModel,
+  late AuthorizationModel _enquiryAuthorizationModel,
+      _finalizedVendorAuthorizationModel,
       _purchaseOrderAuthorizationModel,
       _addInvoiceAuthorizationModel,
       _makePaymentAuthorizationModel;
@@ -71,7 +70,7 @@ class _MaterialRequisitionViewScreenState
     return [
       MaterialRequisitionTab.details,
       if (showTabs) ...[
-        MaterialRequisitionTab.enquiry,
+        if (_enquiryAuthorizationModel.isView) MaterialRequisitionTab.enquiry,
         MaterialRequisitionTab.quotation,
         if (_finalizedVendorAuthorizationModel.isView)
           MaterialRequisitionTab.finalizeVendor,
@@ -95,6 +94,9 @@ class _MaterialRequisitionViewScreenState
   }
 
   void _initAuth() {
+    _enquiryAuthorizationModel =
+        Authorization.routeAuthorizationMap[AppRoutes.getEnquiry] ??
+        AuthorizationModel();
     _finalizedVendorAuthorizationModel =
         Authorization.routeAuthorizationMap[AppRoutes.finalizedVendor] ??
         AuthorizationModel();
@@ -131,14 +133,6 @@ class _MaterialRequisitionViewScreenState
     isSplit.dispose();
     super.dispose();
   }
-
-  double get totalQuantity =>
-      _materialRequisitionCubit
-          .state
-          .materialRequisitionOverview
-          ?.materialRequisitionDetailData
-          .fold<double>(0.0, (p, e) => p + e.materialQuantity) ??
-      0.0;
 
   Future<void> _showPopupToCloseMaterialRequisition(
     BuildContext context,
@@ -284,91 +278,6 @@ class _MaterialRequisitionViewScreenState
     Future.delayed(const Duration(milliseconds: 500), remarkController.dispose);
   }
 
-  void splitMaterialRequisition({
-    required List<MaterialRequisitionDetailModel>? materialList,
-    required MaterialRequisitionModel? materialRequisition,
-  }) {
-    if (isSplit.value && selectedIdsForSplit.value.isNotEmpty) {
-      final selectedMaterials =
-          materialList!
-              .where(
-                (e) => selectedIdsForSplit.value.contains(
-                  e.materialRequisitionDetailId,
-                ),
-              )
-              .toList();
-
-      final scrollController = ScrollController();
-
-      DialogHelper.showCustomDialogue(
-        context,
-        title: "Split Material Entry",
-        childContent: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (selectedMaterials.isNotEmpty)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: 200.h),
-                child: Scrollbar(
-                  controller: scrollController,
-                  thumbVisibility: true,
-                  radius: Radius.circular(10.r),
-                  thickness: 3.w,
-                  child: ListView.separated(
-                    controller: scrollController,
-                    shrinkWrap: true,
-                    itemCount: selectedMaterials.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final material = selectedMaterials[index];
-
-                      return Row(
-                        children: [
-                          CustomCheckBox(isSelected: true),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              material.subMaterialName,
-                              style: AppTextStyle.ts12M(),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-            const SizedBox(height: 12),
-
-            CustomButton(
-              text: "Move To New Entry",
-              onPressed: () {
-                _materialRequisitionCubit.splitMaterialRequisition(
-                  context: context,
-                  materialRequisitionId: 0,
-                  uniqueKey: widget.uniquekey,
-                  projectId: widget.projectId,
-                  remarks: materialRequisition?.remarks ?? "",
-                  selectedIds: selectedIdsForSplit.value,
-                  materialRequisitionDetailJSON: materialList,
-                );
-
-                isSplit.value = false;
-                selectedIdsForSplit.value = {};
-              },
-            ),
-          ],
-        ),
-      );
-    } else {
-      isSplit.value = !isSplit.value;
-    }
-  }
-
-  static const Color primaryColor = Color(0xFF1764FF);
-  static const Color borderColor = Color(0xFFE8EDF4);
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -391,78 +300,77 @@ class _MaterialRequisitionViewScreenState
                   spacing: 12,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 12,
-                        children: [
-                          RichText(
-                            text: TextSpan(
+                    if (overview != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 12,
+                          children: [
+                            RichText(
+                              text: TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: overview.systemGeneratedCode,
+                                    style: AppTextStyle.ts14M(
+                                      color: AppColor.black,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: " > ",
+                                    style: AppTextStyle.ts14M(
+                                      color: AppColor.black,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: overview.projectName,
+                                    style: AppTextStyle.ts14M(
+                                      color: AppColor.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Row(
+                              spacing: 10,
+                              mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                TextSpan(
-                                  text: overview?.systemGeneratedCode ?? '',
-                                  style: AppTextStyle.ts14M(
-                                    color: AppColor.black,
+                                CustomButton(
+                                  borderColor: AppColor.darkGreen10.withValues(
+                                    alpha: 0.1,
                                   ),
+                                  backgroundColor: AppColor.darkGreen10
+                                      .withValues(alpha: 0.1),
+                                  textColor: AppColor.darkGreen10,
+                                  text: 'Completed',
+                                  onPressed: () {
+                                    _showPopupToCloseMaterialRequisition(
+                                      context,
+                                      overview,
+                                      "Complete",
+                                    );
+                                  },
                                 ),
-                                TextSpan(
-                                  text: " > ",
-                                  style: AppTextStyle.ts14M(
-                                    color: AppColor.black,
+                                CustomButton(
+                                  backgroundColor: AppColor.lightRed.withValues(
+                                    alpha: 0.5,
                                   ),
-                                ),
-                                TextSpan(
-                                  text: overview?.projectName ?? '',
-                                  style: AppTextStyle.ts14M(
-                                    color: AppColor.grey,
-                                  ),
+                                  borderColor: AppColor.lightRed,
+                                  textColor: AppColor.red,
+                                  text: 'Close Requisition',
+                                  onPressed: () {
+                                    _showPopupToCloseMaterialRequisition(
+                                      context,
+                                      overview,
+                                      "Close",
+                                    );
+                                  },
                                 ),
                               ],
                             ),
-                          ),
-                          Row(
-                            spacing: 10,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              CustomButton(
-                                borderColor: AppColor.darkGreen10.withValues(
-                                  alpha: 0.1,
-                                ),
-                                backgroundColor: AppColor.darkGreen10
-                                    .withValues(alpha: 0.1),
-                                textColor: AppColor.darkGreen10,
-                                text: 'Completed',
-                                onPressed: () {
-                                  if (overview == null) return;
-                                  _showPopupToCloseMaterialRequisition(
-                                    context,
-                                    overview,
-                                    "Complete",
-                                  );
-                                },
-                              ),
-                              CustomButton(
-                                backgroundColor: AppColor.lightRed.withValues(
-                                  alpha: 0.5,
-                                ),
-                                borderColor: AppColor.lightRed,
-                                textColor: AppColor.red,
-                                text: 'Close Requisition',
-                                onPressed: () {
-                                  if (overview == null) return;
-                                  _showPopupToCloseMaterialRequisition(
-                                    context,
-                                    overview,
-                                    "Close",
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
                     IgnorePointer(
                       ignoring: (state.isLoading ?? false) && overview == null,
                       child: ChipStyleTabBar(
@@ -477,6 +385,7 @@ class _MaterialRequisitionViewScreenState
                         padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: TabBarView(
                           controller: controller,
+                          physics: NeverScrollableScrollPhysics(),
                           children:
                               tabs
                                   .map(
@@ -487,6 +396,8 @@ class _MaterialRequisitionViewScreenState
                                         ProcurementEnquiryScreen(),
                                       MaterialRequisitionTab.quotation =>
                                         QuotationScreen(),
+                                      MaterialRequisitionTab.finalizeVendor =>
+                                        FinalizeVendorScreen(),
                                       _ => _overView(overview),
                                     },
                                   )
@@ -1005,12 +916,15 @@ class _MaterialRequisitionViewScreenState
                                     child: Text(
                                       invoice.vendorName,
                                       style: AppTextStyle.ts12M(
-                                        color: primaryColor,
+                                        color: AppColor.primary,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(height: 10),
-                                  const Divider(color: borderColor, height: 1),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 1,
+                                  ),
 
                                   // INVOICE INFORMATION
                                   buildRowTitleValue(
@@ -1018,7 +932,10 @@ class _MaterialRequisitionViewScreenState
                                     title: 'Invoice Number',
                                     value: invoice.invoiceNumber,
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
 
                                   buildRowTitleValue(
                                     singleLine: false,
@@ -1031,7 +948,7 @@ class _MaterialRequisitionViewScreenState
                                         size: 18,
                                         color:
                                             invoice.uploadInvoiceURL.isNotEmpty
-                                                ? primaryColor
+                                                ? AppColor.primary
                                                 : AppColor.grey2,
                                       ),
                                       onPressed: () {
@@ -1047,7 +964,10 @@ class _MaterialRequisitionViewScreenState
                                       },
                                     ),
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
 
                                   buildRowTitleValue(
                                     singleLine: false,
@@ -1062,7 +982,7 @@ class _MaterialRequisitionViewScreenState
                                             invoice
                                                     .performaInvoiceURL
                                                     .isNotEmpty
-                                                ? primaryColor
+                                                ? AppColor.primary
                                                 : AppColor.grey2,
                                       ),
                                       onPressed: () {
@@ -1078,7 +998,10 @@ class _MaterialRequisitionViewScreenState
                                       },
                                     ),
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
 
                                   buildRowTitleValue(
                                     singleLine: false,
@@ -1087,7 +1010,10 @@ class _MaterialRequisitionViewScreenState
                                         invoice.invoiceAmount
                                             .toIndianCurrency(),
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
 
                                   buildRowTitleValue(
                                     singleLine: false,
@@ -1096,7 +1022,10 @@ class _MaterialRequisitionViewScreenState
                                         invoice.invoiceAmountPaidTillDate
                                             .toIndianCurrency(),
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
 
                                   buildRowTitleValue(
                                     singleLine: false,
@@ -1105,7 +1034,10 @@ class _MaterialRequisitionViewScreenState
                                         invoice.invoiceTDSPaidTillDate
                                             .toIndianCurrency(),
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
 
                                   buildRowTitleValue(
                                     singleLine: false,
@@ -1122,7 +1054,10 @@ class _MaterialRequisitionViewScreenState
                                       title: "Debit Note Document",
                                     ),
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
                                   buildRowTitleValue(
                                     singleLine: false,
                                     title: 'Credit Note',
@@ -1138,7 +1073,10 @@ class _MaterialRequisitionViewScreenState
                                       title: "Credit Note Document",
                                     ),
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
                                   buildRowTitleValue(
                                     singleLine: false,
                                     title: 'Retention',
@@ -1146,7 +1084,10 @@ class _MaterialRequisitionViewScreenState
                                         invoice.invoiceTDSPaidTillDate
                                             .toIndianCurrency(),
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
                                   buildRowTitleValue(
                                     singleLine: false,
                                     title: 'Payable',
@@ -1154,7 +1095,10 @@ class _MaterialRequisitionViewScreenState
                                         invoice.invoiceTDSPaidTillDate
                                             .toIndianCurrency(),
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
                                   buildRowTitleValue(
                                     singleLine: false,
                                     title: 'Invoice Date',
@@ -1163,7 +1107,10 @@ class _MaterialRequisitionViewScreenState
                                             ? formatDate(invoice.invoiceDate)
                                             : "-",
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
 
                                   buildRowTitleValue(
                                     singleLine: false,
@@ -1173,7 +1120,10 @@ class _MaterialRequisitionViewScreenState
                                             ? formatDate(invoice.invoiceDueDate)
                                             : "-",
                                   ),
-                                  const Divider(color: borderColor, height: 10),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 10,
+                                  ),
                                   buildColumnTitleValue(
                                     title: "Invoice Status",
                                     removeExpanded: true,
@@ -1231,7 +1181,10 @@ class _MaterialRequisitionViewScreenState
                                   ),
 
                                   verticalSpacing(height: 12),
-                                  const Divider(color: borderColor, height: 1),
+                                  const Divider(
+                                    color: AppColor.dividerColor,
+                                    height: 1,
+                                  ),
                                   verticalSpacing(height: 8),
 
                                   ExpandableTextColumn(

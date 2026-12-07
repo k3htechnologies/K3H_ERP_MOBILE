@@ -1,249 +1,136 @@
-import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/finalize_vendor.model.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/finalize_vendor_for_compare.model.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/material_wise_quotation.model.dart';
 import 'package:k3h_erp_app/service/base_client.dart';
 import 'package:k3h_erp_app/service/exceptions.dart';
+import 'package:k3h_erp_app/utils/functions/common_function.dart';
 
 abstract interface class FinalizeVendorDatasource {
-  Future<Map<String, dynamic>> apicallPullVendorForEnquiry({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniquekey,
-  });
-  Future<Map<String, dynamic>> apiCallPullSelectedVendorForEnquiry({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniquekey,
-  });
-  Future<Map<String, dynamic>> apiCallAddVendorForEnquiry({
-    required Map<String, dynamic> body,
-  });
-
   Future<Map<String, dynamic>> apiCallAddFinalizedVendor({
     required Map<String, dynamic> body,
   });
 
-  Future<Map<String, dynamic>> apiCallToUpdateMaterialRequisitionQuotation({
-    required Map<String, dynamic> body,
+  Future<Map<String, dynamic>> apiCallPullMaterialWiseQuotation({
+    required int materialRequisitionId,
+    int? projectId,
+    String? uniquekey,
+    Map<String, dynamic>? queryParams,
   });
 
-  Future<Map<String, dynamic>> apiCallPullSelectedVendorForEnquiryForCompare({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniquekey,
-    Map<String, dynamic>? queryParams,
-  });
-  Future<Map<String, dynamic>> apicallPullFinalizeVendorForExport({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniqueKey,
-    Map<String, dynamic>? queryParams,
+  Future<Map<String, dynamic>> apiCallRevokeFinalizationVendor({
+    required Map<String, dynamic> body,
   });
 }
 
 class FinalizeVendorDatasourceImpl implements FinalizeVendorDatasource {
   final baseClient = BaseClient();
-  @override
-  Future<Map<String, dynamic>> apicallPullVendorForEnquiry({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniquekey,
-  }) async {
-    try {
-      String pullVendorForEnquiryUrl =
-          "MaterialRequisitionForEnquiry/PullVendorForEnquiry?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId";
 
-      var networkResponse = await baseClient.getRequestWithAuthentication(
-        pullVendorForEnquiryUrl,
-      );
-      return {
-        'data': List<RequisitionVendorModel>.from(
-          networkResponse["data"].map(
-            (e) => RequisitionVendorModel.fromJson(e),
-          ),
-        ),
-        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
-      };
-    } catch (error) {
-      rethrow;
-    }
-  }
-
-  @override
-  Future<Map<String, dynamic>> apiCallPullSelectedVendorForEnquiry({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniquekey,
-  }) async {
-    try {
-      String selectedVendorForEnquiryUrl =
-          'MaterialRequisitionForEnquiry/PullSelectedVendorForEnquiry?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId';
-      var networkResponse = await baseClient.getRequestWithAuthentication(
-        selectedVendorForEnquiryUrl,
-      );
-      return {
-        'data': List<RequisitionVendorModel>.from(
-          networkResponse["data"].map(
-            (e) => RequisitionVendorModel.fromJson(e),
-          ),
-        ),
-        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
-      };
-    } catch (error) {
-      rethrow;
-    }
-  }
-
-  @override
-  Future<Map<String, dynamic>> apiCallAddVendorForEnquiry({
-    required Map<String, dynamic> body,
-  }) async {
-    try {
-      String addVendorForEnquiryUrl =
-          "MaterialRequisitionForEnquiry/AddVendorForEnquiry";
-      var networkResponse = await baseClient.postRequestWithAuthentication(
-        addVendorForEnquiryUrl,
-        body,
-      );
-
-      return {
-        'data': List<RequisitionVendorModel>.from(
-          networkResponse["data"].map(
-            (e) => RequisitionVendorModel.fromJson(e),
-          ),
-        ),
-        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
-      };
-    } catch (error) {
-      rethrow;
-    }
-  }
-
+  // ADD FINALIZED VENDOR
   @override
   Future<Map<String, dynamic>> apiCallAddFinalizedVendor({
     required Map<String, dynamic> body,
   }) async {
+    String addFinalizedVendorUrl =
+        'MaterialRequisitionFinalizedVendor/AddFinalizedVendor';
+
     try {
-      String addFinalizedVendorUrl =
-          "MaterialRequisitionForEnquiry/AddFinalizedVendor";
       var networkResponse = await baseClient.postRequestWithAuthentication(
         addFinalizedVendorUrl,
         body,
       );
+
       return {
-        'data': List<RequisitionVendorModel>.from(
+        'message': networkResponse['message'],
+        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
+      };
+    } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apiCallAddFinalizedVendor(body: body);
+      }
+      rethrow;
+    }
+  }
+
+  // PULL MATERIAL WISE QUOTATION
+  @override
+  Future<Map<String, dynamic>> apiCallPullMaterialWiseQuotation({
+    required int materialRequisitionId,
+    int? projectId,
+    String? uniquekey,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    try {
+      String pullMaterialWiseQuotationUrl({
+        required int materialRequisitionId,
+        int? projectId,
+        String? uniquekey,
+        Map<String, dynamic>? queryParams,
+      }) {
+        String url =
+            'MaterialRequisitionFinalizedVendor/PullMaterialWiseQuotation'
+            '?MaterialRequisitionId=$materialRequisitionId';
+
+        if (projectId != null && projectId != 0) {
+          url += '&ProjectId=$projectId';
+        }
+
+        if (uniquekey != null && uniquekey.trim().isNotEmpty) {
+          url += '&Uniquekey=${Uri.encodeQueryComponent(uniquekey.trim())}';
+        }
+
+        url += queryParamsFormatter(queryParams: queryParams);
+        return url;
+      }
+
+      var networkResponse = await baseClient.getRequestWithAuthentication(
+        pullMaterialWiseQuotationUrl(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          uniquekey: uniquekey,
+          queryParams: queryParams,
+        ),
+      );
+
+      return {
+        'data': List<MaterialWiseQuotationModel>.from(
           networkResponse["data"].map(
-            (e) => RequisitionVendorModel.fromJson(e),
+            (e) => MaterialWiseQuotationModel.fromJson(e),
           ),
         ),
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apiCallPullMaterialWiseQuotation(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          uniquekey: uniquekey,
+          queryParams: queryParams,
+        );
+      }
       rethrow;
     }
   }
 
+  // REVOKE FINALIZATION VENDOR
   @override
-  Future<Map<String, dynamic>> apiCallToUpdateMaterialRequisitionQuotation({
+  Future<Map<String, dynamic>> apiCallRevokeFinalizationVendor({
     required Map<String, dynamic> body,
   }) async {
+    String revokeFinalizationVendorUrl =
+        'MaterialRequisitionFinalizedVendor/revokeFinalizationVendor';
+
     try {
-      String updateMaterialRequisitionQuotationUrl =
-          "MaterialRequisitionQuotation/AddUpdateMaterialRequisitionQuotation";
       var networkResponse = await baseClient.postRequestWithAuthentication(
-        updateMaterialRequisitionQuotationUrl,
+        revokeFinalizationVendorUrl,
         body,
       );
+
       return {
-        'data': List<MaterialRequisitionQuotationTerms>.from(
-          networkResponse["data"]
-              .map((e) => MaterialRequisitionQuotationTerms.fromJson(e))
-              .toList(),
-        ),
-        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
-      };
-    } catch (error) {
-      rethrow;
-    }
-  }
-
-  @override
-  Future<Map<String, dynamic>> apiCallPullSelectedVendorForEnquiryForCompare({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniquekey,
-    Map<String, dynamic>? queryParams,
-  }) async {
-    try {
-      String pullSelectedVendorForEnquiryForCompareUrl({
-        required int projectId,
-        required int materialRequisitionId,
-        required String uniquekey,
-        Map<String, dynamic>? queryParams,
-      }) {
-        String url =
-            'MaterialRequisitionForEnquiry/PullSelectedVendorForEnquiry?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId';
-        queryParams?.forEach((key, value) => url += "&$key=$value");
-        return url;
-      }
-
-      var networkResponse = await baseClient.getRequestWithAuthentication(
-        pullSelectedVendorForEnquiryForCompareUrl(
-          projectId: projectId,
-          materialRequisitionId: materialRequisitionId,
-          uniquekey: uniquekey,
-        ),
-      );
-      return {
-        'data': List<FinalizeVendorForComparisonModel>.from(
-          networkResponse["data"]
-              .map((e) => FinalizeVendorForComparisonModel.fromJson(e))
-              .toList(),
-        ),
-        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
-      };
-    } catch (error) {
-      rethrow;
-    }
-  }
-
-  @override
-  Future<Map<String, dynamic>> apicallPullFinalizeVendorForExport({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniqueKey,
-    Map<String, dynamic>? queryParams,
-  }) async {
-    String pullChannelPartnerExportUrl({
-      required int projectId,
-      required int materialRequisitionId,
-      required String uniqueKey,
-      Map<String, dynamic>? queryParams,
-    }) {
-      String url =
-          "MaterialRequisitionForEnquiry/PullSelectedVendorForEnquiry?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniqueKey&ProjectId=$projectId";
-      queryParams?.forEach((key, value) => url += "&$key=$value");
-      return url;
-    }
-
-    try {
-      var networkResponse = await baseClient.getRequestWithAuthentication(
-        pullChannelPartnerExportUrl(
-          projectId: projectId,
-          materialRequisitionId: materialRequisitionId,
-          uniqueKey: uniqueKey,
-        ),
-      );
-      return {
-        'data': networkResponse["data"],
+        'message': networkResponse['message'],
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (error) {
       if (error is TokenExpiredException) {
-        apicallPullFinalizeVendorForExport(
-          projectId: projectId,
-          materialRequisitionId: materialRequisitionId,
-          uniqueKey: uniqueKey,
-        );
+        return await apiCallRevokeFinalizationVendor(body: body);
       }
       rethrow;
     }

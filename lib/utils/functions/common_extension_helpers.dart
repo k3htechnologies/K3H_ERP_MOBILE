@@ -1,37 +1,9 @@
 import 'package:k3h_erp_app/features/crm/crm_pay_track/pay_track/data/model/pay_track.model.dart';
 import 'package:k3h_erp_app/features/crm/crm_pay_track/pay_track/data/model/pay_track_summary.model.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/finalize_vendor_for_compare.model.dart';
 import 'package:intl/intl.dart';
 
-extension MaterialItemExtension on MaterialRequisitionQuotationDatum {
-  double get amountValue {
-    if (amount > 0) return amount;
-    return materialQuantity * materialPerUnit;
-  }
 
-  double get taxPercent => cgst + sgst + ugst + tgst;
 
-  double get taxAmount => amountValue * taxPercent / 100;
-
-  double get grandTotal => amountValue + taxAmount;
-}
-
-extension FinalizeVendorExtension on FinalizeVendorForComparisonModel {
-  List<MaterialRequisitionQuotationDatum> get allItems =>
-      materialRequisitionQuotationTermsData
-          .expand((t) => t.materialRequisitionQuotationData)
-          .toList();
-
-  double get baseTotal => allItems.fold(0.0, (sum, e) => sum + e.amountValue);
-
-  double get taxTotal => allItems.fold(0.0, (sum, e) => sum + e.taxAmount);
-
-  double get grandTotal => allItems.fold(0.0, (sum, e) => sum + e.grandTotal);
-
-  double get paid => paidAmount ?? 0;
-
-  double get pendingAmount => grandTotal - paid;
-}
 
 extension IndianCurrencyExtension on num {
   String toIndianCurrency() {
