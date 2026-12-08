@@ -1,18 +1,27 @@
+// ignore_for_file: use_build_context_synchronously
+
+import 'dart:convert';
+
+import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
+import 'package:k3h_erp_app/core/cubit/utils_cubit.dart';
+import 'package:k3h_erp_app/core/encryption_manager.dart';
+import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/material_wise_quotation.model.dart';
-// TODO: adjust this path if your cubit lives elsewhere
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/presentation/cubit/finalize_vendor_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
+import 'package:k3h_erp_app/routes/app_routes.dart';
+import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
+import 'package:k3h_erp_app/widgets/approve_reject_widget.dart';
+import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
 import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class FinalizeVendorScreen extends StatefulWidget {
   const FinalizeVendorScreen({super.key});
@@ -22,256 +31,381 @@ class FinalizeVendorScreen extends StatefulWidget {
 }
 
 class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
+  static const String _approvalModule = 'FINALIZE VENDOR APPROVAL';
+
   late FinalizeVendorCubit _finalizeVendorCubit;
   late MaterialRequisitionCubit _materialRequisitionCubit;
+  late UtilsCubit _utilsCubit;
+  late AuthorizationModel _routeAuthorizationModel;
 
-  /// uniquekey -> selected vendorId
-  final Map<String, int> _selectedVendors = {};
+  final ValueNotifier<Map<int, int>> _selectedVendors = ValueNotifier({});
+  final ValueNotifier<bool> _isCompareMode = ValueNotifier(false);
+  final ValueNotifier<Set<int>> _compareSelected = ValueNotifier({});
+  final Map<int, ScrollController> _vendorScrollControllers = {};
 
-  /// Compare mode
-  bool _isCompareMode = false;
-  final Set<String> _compareSelected = {}; // material uniquekeys
+  int get _projectId =>
+      _materialRequisitionCubit.state.materialRequisitionOverview?.projectId ??
+      0;
 
-  bool get _hasVendorSelected => _selectedVendors.isNotEmpty;
-  bool get _canRunCompare => _isCompareMode && _compareSelected.isNotEmpty;
+  int get _requisitionId =>
+      _materialRequisitionCubit
+          .state
+          .materialRequisitionOverview
+          ?.materialRequisitionId ??
+      0;
+
+  String get _uniqueKey =>
+      _materialRequisitionCubit.state.materialRequisitionOverview?.uniquekey ??
+      '';
+
+  List<MaterialWiseQuotationModel> get _materials =>
+      _finalizeVendorCubit.state.materialWiseQuotationList;
+
+  bool get _isAllSelected =>
+      _compareSelected.value.isNotEmpty &&
+      _compareSelected.value.length == _materials.length;
 
   @override
   void initState() {
+    super.initState();
     _finalizeVendorCubit = context.read<FinalizeVendorCubit>();
     _materialRequisitionCubit = context.read<MaterialRequisitionCubit>();
+    _utilsCubit = context.read<UtilsCubit>();
+    _routeAuthorizationModel =
+        Authorization.routeAuthorizationMap[AppRoutes.finalizedVendor] ??
+        AuthorizationModel();
     _loadData();
-    super.initState();
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _vendorScrollControllers.values) {
+      controller.dispose();
+    }
+    _selectedVendors.dispose();
+    _isCompareMode.dispose();
+    _compareSelected.dispose();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
-    final overview =
-        _materialRequisitionCubit.state.materialRequisitionOverview;
-
     await _finalizeVendorCubit.getMaterialWiseQuotation(
       context: context,
-      materialRequisitionId: overview?.materialRequisitionId ?? 0,
-      projectId: overview?.projectId ?? 0,
-      uniquekey: overview?.uniquekey ?? '',
+      materialRequisitionId: _requisitionId,
+      projectId: _projectId,
+      uniquekey: _uniqueKey,
     );
 
     if (!mounted) return;
     _preselectFinalizedVendors();
   }
 
-  /// Pre-select vendors that are already finalized
   void _preselectFinalizedVendors() {
-    setState(() {
-      for (final item in _finalizeVendorCubit.state.materialWiseQuotationList) {
-        for (final vendor in item.materialWiseVendorQuotationData) {
-          if (vendor.isFinalized) {
-            _selectedVendors[item.uniquekey] = vendor.vendorId;
-          }
-        }
-      }
-    });
+    _selectedVendors.value = {
+      for (final item in _materials)
+        for (final vendor in item.materialWiseVendorQuotationData)
+          if (vendor.isFinalized)
+            item.materialRequisitionDetailId: vendor.vendorId,
+    };
   }
 
-  // ───────────────────────── COMPARE ─────────────────────────
+  bool get _isEditDisabled {
+    final overview =
+        _materialRequisitionCubit.state.materialRequisitionOverview;
+    // Check these two field names against your overview model
+    final status = overview?.materialRequisitionStatus.trim().toUpperCase();
+    final approval = overview?.approvalStatus.trim().toUpperCase();
 
-  void _onCompareTap() {
-    // 1st tap: enter compare mode (checkboxes + select all appear)
-    if (!_isCompareMode) {
-      setState(() => _isCompareMode = true);
-      return;
+    return status == 'CLOSED' ||
+        status == 'COMPLETED' ||
+        approval != 'APPROVED' ||
+        !_routeAuthorizationModel.isAction;
+  }
+
+  /// Vendor can change only if nothing is finalized or it is still pending
+  bool _canChangeVendor(MaterialWiseQuotationModel item) => item
+      .materialWiseVendorQuotationData
+      .where((v) => v.isFinalized)
+      .every((v) => v.approvalStatus.trim().toUpperCase() == 'PENDING');
+
+  bool _isMaterialApproved(MaterialWiseQuotationModel item) =>
+      item.materialWiseVendorQuotationData.any(
+        (v) =>
+            v.isFinalized &&
+            const [
+              'APPROVED',
+              'PARTIAL APPROVED',
+            ].contains(v.approvalStatus.trim().toUpperCase()),
+      );
+
+  bool _hasQuotedSelection(
+    List<MaterialWiseQuotationModel> list,
+    Map<int, int> selected,
+  ) => list.any(
+    (m) => m.materialWiseVendorQuotationData.any(
+      (v) =>
+          v.vendorId == selected[m.materialRequisitionDetailId] && v.amount > 0,
+    ),
+  );
+
+  void _toggleVendor(int detailId, int vendorId) {
+    final updated = Map<int, int>.of(_selectedVendors.value);
+    if (updated[detailId] == vendorId) {
+      updated.remove(detailId);
+    } else {
+      updated[detailId] = vendorId;
     }
-    // 2nd tap: run compare (only possible when something is selected)
-    if (_compareSelected.isEmpty) return;
-    _runCompare();
+    _selectedVendors.value = updated;
   }
 
-  void _exitCompareMode() {
-    setState(() {
-      _compareSelected.clear();
-      _isCompareMode = false;
-    });
+  void _toggleMaterial(int detailId) {
+    final updated = Set<int>.of(_compareSelected.value);
+    if (!updated.remove(detailId)) updated.add(detailId);
+    _compareSelected.value = updated;
   }
 
   void _toggleSelectAll() {
-    final allKeys =
-        _finalizeVendorCubit.state.materialWiseQuotationList
-            .map((e) => e.uniquekey)
-            .toSet();
-    setState(() {
-      if (_compareSelected.length == allKeys.length) {
-        _compareSelected.clear();
-      } else {
-        _compareSelected
-          ..clear()
-          ..addAll(allKeys);
-      }
-    });
+    _compareSelected.value =
+        _isAllSelected
+            ? {}
+            : _materials.map((e) => e.materialRequisitionDetailId).toSet();
   }
 
-  void _toggleMaterial(String uniquekey) {
-    setState(() {
-      if (!_compareSelected.remove(uniquekey)) {
-        _compareSelected.add(uniquekey);
-      }
-    });
+  void _exitCompareMode() {
+    _compareSelected.value = {};
+    _isCompareMode.value = false;
   }
 
-  Future<void> _runCompare() async {
-    final overview =
-        _materialRequisitionCubit.state.materialRequisitionOverview;
-
-    // TODO: adjust keys to match your API contract
-    final body = {
-      "MaterialRequisitionId": overview?.materialRequisitionId ?? 0,
-      "ProjectId": overview?.projectId ?? 0,
-      "Materials":
-          _finalizeVendorCubit.state.materialWiseQuotationList
-              .where((m) => _compareSelected.contains(m.uniquekey))
-              .map(
-                (m) => {
-                  "MaterialRequisitionDetailId": m.materialRequisitionDetailId,
-                  "Uniquekey": m.uniquekey,
-                },
-              )
-              .toList(),
-    };
-
-    // final success = await _finalizeVendorCubit.compareMaterials(
-    //   context: context,
-    //   body: body,
-    // );
-
-    final success = true;
-    if (!mounted || !success) return;
-    _exitCompareMode(); // deselect all + hide checkboxes
+  Future<void> _generateCompare() async {
+    await _finalizeVendorCubit.exportExcelPdf(
+      context: context,
+      materialRequisitionId: _requisitionId,
+      projectId: _projectId,
+      uniquekey: _uniqueKey,
+      materialRequisitionDetailId: _compareSelected.value.join(','),
+    );
   }
-
-  // ───────────────────────── FINALIZE ─────────────────────────
 
   Future<void> _onFinalize() async {
-    if (_selectedVendors.isEmpty) {
-      showErrorMessage(context, 'Error', 'Please select at least one vendor');
-      return;
+    final success = await _finalizeVendorCubit.addFinalizedVendor(
+      context: context,
+      materialRequisitionId: _requisitionId,
+      uniqueKey: _uniqueKey,
+      projectId: _projectId,
+      selectedVendors: _selectedVendors.value,
+    );
+
+    if (!mounted) return;
+    if (success) {
+      _materialRequisitionCubit.getMaterialRequisitionOverview(
+        context: context,
+        projectId: _projectId,
+        materialRequisitionId: _requisitionId,
+      );
     }
-
-    final overview =
-        _materialRequisitionCubit.state.materialRequisitionOverview;
-
-    // TODO: adjust keys to match your API contract
-    final body = {
-      "MaterialRequisitionId": overview?.materialRequisitionId ?? 0,
-      "ProjectId": overview?.projectId ?? 0,
-      "FinalizedVendors":
-          _finalizeVendorCubit.state.materialWiseQuotationList
-              .where((m) => _selectedVendors.containsKey(m.uniquekey))
-              .map(
-                (m) => {
-                  "MaterialRequisitionQuotationId":
-                      m.materialRequisitionQuotationId,
-                  "MaterialRequisitionQuotationTermsId":
-                      m.materialRequisitionQuotationTermsId,
-                  "MaterialRequisitionDetailId": m.materialRequisitionDetailId,
-                  "Uniquekey": m.uniquekey,
-                  "VendorId": _selectedVendors[m.uniquekey],
-                },
-              )
-              .toList(),
-    };
-
-    await _finalizeVendorCubit.addFinalizedVendor(context: context, body: body);
   }
 
-  // ───────────────────────── BUILD ─────────────────────────
+  Future<void> _submitApproval({
+    required MaterialWiseQuotationModel item,
+    required MaterialWiseVendorQuotationModel vendor,
+    required bool isApproved,
+    required String remark,
+  }) async {
+    final success = await _utilsCubit.updateModulesWorkflowApproval(
+      context: context,
+      moduleName: _approvalModule,
+      projectId: _projectId,
+      id: _requisitionId,
+      subId: item.materialRequisitionDetailId,
+      subSubId: vendor.vendorId,
+      isApproved: isApproved,
+      remark: remark.trim(),
+    );
+
+    if (!mounted || !success) return;
+    await _loadData();
+    _materialRequisitionCubit.getMaterialRequisitionOverview(
+      context: context,
+      projectId: _projectId,
+      materialRequisitionId: _requisitionId,
+    );
+  }
+
+  Future<void> _openApprovalHistory(
+    MaterialWiseQuotationModel item,
+    MaterialWiseVendorQuotationModel vendor,
+  ) async {
+    final history = await _utilsCubit.getApprovalLogHistory(
+      context: context,
+      projectId: _projectId,
+      id: _requisitionId,
+      subId: item.materialRequisitionDetailId,
+      subSubId: vendor.vendorId,
+      moduleName: _approvalModule,
+    );
+
+    if (!mounted) return;
+
+    String encode(String value) =>
+        Uri.encodeComponent(EncryptionManager.encryptData(value));
+
+    goRouter.pushNamed(
+      AppRoutes.approvalLogHistory,
+      queryParameters: {
+        'subTitle': encode(_vendorSubTitle(vendor)),
+        'title': encode('Finalize Vendor Log History'),
+        'approvalList': encode(
+          jsonEncode(history.map((e) => e.toJson()).toList()),
+        ),
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final compareActive = !_isCompareMode || _canRunCompare;
-
+    context.watch<MaterialRequisitionCubit>();
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Material Wise Vendor Finalization',
-                style: AppTextStyle.ts14M(color: AppColor.grey),
-              ),
-            ),
-            Row(
-              spacing: 10,
-              children: [
-                if (_isCompareMode) ...[
-                  CustomIconButton(
-                    icon: const Icon(
-                      Icons.close,
-                      size: 18,
-                      color: AppColor.primary,
-                    ),
-                    onPressed: _exitCompareMode,
-                  ),
-                  CustomIconButton(
-                    backgroundColor: AppColor.lightBlue,
-                    icon: const Icon(
-                      Icons.select_all,
-                      size: 18,
-                      color: AppColor.primary,
-                    ),
-                    onPressed: _toggleSelectAll,
-                  ),
-                ],
-                CustomIconButton(
-                  backgroundColor: AppColor.lightBlue,
-                  onPressed: compareActive ? _onCompareTap : () {},
-                  icon: Icon(
-                    Icons.balance_outlined,
-                    size: 18,
-                    color: compareActive ? AppColor.primary : AppColor.grey2,
-                  ),
-                ),
-                CustomIconButton(
-                  onPressed: _hasVendorSelected ? _onFinalize : () {},
-                  icon: Icon(
-                    LucideIcons.circleCheck,
-                    size: 18,
-                    color:
-                        _hasVendorSelected ? AppColor.primary : AppColor.grey2,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+        _buildHeader(),
+        verticalSpacing(height: 10),
+        _buildCompareBar(),
         verticalSpacing(height: 12),
-        Expanded(
-          child: BlocBuilder<FinalizeVendorCubit, FinalizeVendorState>(
-            builder: (context, state) {
-              if (state.isLoading ?? false) {
-                return loader();
-              }
-              return ListView.separated(
-                shrinkWrap: true,
-                itemCount: state.materialWiseQuotationList.length,
-                separatorBuilder:
-                    (context, index) => verticalSpacing(height: 12),
-                itemBuilder: (context, index) {
-                  final item = state.materialWiseQuotationList[index];
-                  return _buildMaterialCard(item);
-                },
-              );
-            },
-          ),
-        ),
+        Expanded(child: _buildMaterialList()),
       ],
     );
   }
 
+  Widget _buildHeader() {
+    return Row(
+      spacing: 10,
+      children: [
+        Expanded(
+          child: Text(
+            'Material Wise Vendor Finalization',
+            style: AppTextStyle.ts14M(color: AppColor.grey),
+          ),
+        ),
+        BlocBuilder<FinalizeVendorCubit, FinalizeVendorState>(
+          builder: (context, state) {
+            return ValueListenableBuilder<bool>(
+              valueListenable: _isCompareMode,
+              builder: (context, isCompare, _) {
+                final disable =
+                    isCompare || state.materialWiseQuotationList.isEmpty;
+                return CustomIconButton(
+                  backgroundColor: AppColor.lightBlue,
+                  onPressed:
+                      disable ? () {} : () => _isCompareMode.value = true,
+                  isDisable: disable,
+                  icon: Icon(
+                    Icons.balance_outlined,
+                    size: 18,
+                    color: disable ? AppColor.grey2 : AppColor.primary,
+                  ),
+                );
+              },
+            );
+          },
+        ),
+        _buildFinalizeButton(),
+      ],
+    );
+  }
+
+  Widget _buildFinalizeButton() {
+    return BlocBuilder<FinalizeVendorCubit, FinalizeVendorState>(
+      builder:
+          (context, state) => ValueListenableBuilder<Map<int, int>>(
+            valueListenable: _selectedVendors,
+            builder: (context, selected, _) {
+              final list = state.materialWiseQuotationList;
+              final canFinalize =
+                  !(state.isLoading ?? false) &&
+                  _hasQuotedSelection(list, selected) &&
+                  !list.every(_isMaterialApproved) &&
+                  !_isEditDisabled;
+
+              return CustomButton(
+                text: 'Finalize Vendor',
+                onPressed: canFinalize ? _onFinalize : () {},
+                textColor: AppColor.white,
+                backgroundColor: AppColor.green,
+                isDisable: !canFinalize || _isEditDisabled,
+              );
+            },
+          ),
+    );
+  }
+
+  Widget _buildCompareBar() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([_isCompareMode, _compareSelected]),
+      builder: (context, _) {
+        if (!_isCompareMode.value) return const SizedBox.shrink();
+        final count = _compareSelected.value.length;
+
+        return Row(
+          spacing: 10,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            CustomCheckBox(
+              isSelected: _isAllSelected,
+              title: 'Select All',
+              onChanged: (_) => _toggleSelectAll(),
+            ),
+            Row(
+              spacing: 10,
+              children: [
+                CustomButton.cancel(onPressed: _exitCompareMode),
+                CustomButton(
+                  text: 'Generate Compare${count == 0 ? '' : ' ($count)'}',
+                  onPressed: count > 0 ? _generateCompare : () {},
+                  isDisable: count == 0,
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildMaterialList() {
+    return BlocBuilder<FinalizeVendorCubit, FinalizeVendorState>(
+      builder: (context, state) {
+        if (state.isLoading ?? false) return loader();
+
+        return ListenableBuilder(
+          listenable: Listenable.merge([
+            _isCompareMode,
+            _compareSelected,
+            _selectedVendors,
+          ]),
+          builder:
+              (context, _) => ListView.separated(
+                itemCount: state.materialWiseQuotationList.length,
+                separatorBuilder: (_, __) => verticalSpacing(height: 12),
+                itemBuilder:
+                    (_, index) => _buildMaterialCard(
+                      state.materialWiseQuotationList[index],
+                    ),
+              ),
+        );
+      },
+    );
+  }
+
   Widget _buildMaterialCard(MaterialWiseQuotationModel item) {
-    final dateText =
-        item.requiredDate == null
-            ? '-'
-            : DateFormat('dd MMMM yyyy').format(item.requiredDate!);
-    final isDirect = item.materialRequisitionType == 'Direct';
-    final materialName = isDirect ? item.level4Name : item.materialName;
-    final subMaterialName = isDirect ? '' : item.subMaterialName;
+    final detailId = item.materialRequisitionDetailId;
+    final isDirect = item.materialRequisitionType.toUpperCase() == 'DIRECT';
+    final vendors = [
+      ...item.materialWiseVendorQuotationData.where((v) => v.isFinalized),
+      ...item.materialWiseVendorQuotationData.where((v) => !v.isFinalized),
+    ];
+    final controller = _vendorScrollControllers.putIfAbsent(
+      detailId,
+      ScrollController.new,
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
@@ -279,14 +413,13 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Material chip + compare checkbox
           Row(
             spacing: 10,
             children: [
-              if (_isCompareMode)
+              if (_isCompareMode.value)
                 CustomCheckBox(
-                  isSelected: _compareSelected.contains(item.uniquekey),
-                  onChanged: (_) => _toggleMaterial(item.uniquekey),
+                  isSelected: _compareSelected.value.contains(detailId),
+                  onChanged: (_) => _toggleMaterial(detailId),
                 ),
               Expanded(
                 child: Align(
@@ -301,7 +434,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
-                      materialName,
+                      isDirect ? item.level4Name : item.materialName,
                       style: AppTextStyle.ts12SB(color: AppColor.primary),
                     ),
                   ),
@@ -311,40 +444,42 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
           ),
           if (!isDirect) ...[
             verticalSpacing(height: 10),
-            Text(subMaterialName, style: AppTextStyle.ts14M()),
+            Text(item.subMaterialName, style: AppTextStyle.ts14M()),
           ],
           verticalSpacing(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _labelValue(
-                'Required Qty',
-                '${_formatQty(item.materialQuantity)} ${item.uomCode}',
+              buildColumnTitleValue(
+                titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
+                valueTextStyle: AppTextStyle.ts12SB(),
+                title: 'Required Qty',
+                value:
+                    '${item.materialQuantity.addCommas()} ${isDirect ? item.level4SubMaterialUomCode : item.uomCode}',
               ),
-              _labelValue('Required Date', dateText),
+              buildColumnTitleValue(
+                titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
+                valueTextStyle: AppTextStyle.ts12SB(),
+                title: 'Required Date',
+                value: formatDateTimeAsDDMMMYYYY(item.requiredDate),
+              ),
             ],
           ),
-          verticalSpacing(height: 10),
-          const Divider(height: 1, color: AppColor.dividerColor),
-          verticalSpacing(height: 12),
-
-          // Vendors: scrolls internally once taller than maxHeight
+          _divider(),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 300),
+            constraints: const BoxConstraints(maxHeight: 330),
             child: Scrollbar(
-              thumbVisibility: item.materialWiseVendorQuotationData.length > 2,
+              controller: controller,
+              thumbVisibility: vendors.length > 2,
               child: ListView.separated(
+                controller: controller,
                 shrinkWrap: true,
                 padding: const EdgeInsets.only(right: 10),
                 physics: const ClampingScrollPhysics(),
-                itemCount: item.materialWiseVendorQuotationData.length,
-                separatorBuilder:
-                    (context, index) => verticalSpacing(height: 10),
+                itemCount: vendors.length,
+                separatorBuilder: (_, __) => verticalSpacing(height: 10),
                 itemBuilder:
-                    (context, index) => _buildVendorCard(
-                      item,
-                      item.materialWiseVendorQuotationData[index],
-                    ),
+                    (_, index) => _buildVendorCard(item, vendors[index]),
               ),
             ),
           ),
@@ -357,14 +492,14 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
     MaterialWiseQuotationModel item,
     MaterialWiseVendorQuotationModel vendor,
   ) {
-    final isSelected = _selectedVendors[item.uniquekey] == vendor.vendorId;
+    final detailId = item.materialRequisitionDetailId;
+    final isQuoted = vendor.amount > 0;
+    final isSelected = _selectedVendors.value[detailId] == vendor.vendorId;
+    final canSelect = isQuoted && !_isEditDisabled && _canChangeVendor(item);
 
     return InkWell(
       borderRadius: BorderRadius.circular(10),
-      onTap:
-          () => setState(
-            () => _selectedVendors[item.uniquekey] = vendor.vendorId,
-          ),
+      onTap: canSelect ? () => _toggleVendor(detailId, vendor.vendorId) : null,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -378,119 +513,181 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                Icon(
-                  isSelected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 22,
-                  color: AppColor.primary,
+            _buildVendorTitle(vendor, isSelected, canSelect),
+            _divider(),
+            if (isQuoted) ...[
+              _buildQuoteDetails(vendor),
+              if (vendor.isFinalized) ...[
+                _divider(),
+                _buildApproval(item, vendor),
+              ],
+            ] else
+              DottedBorder(
+                options: RoundedRectDottedBorderOptions(
+                  color: AppColor.grey2,
+                  strokeWidth: 1,
+                  dashPattern: const [5, 4],
+                  radius: const Radius.circular(14),
                 ),
-                Expanded(
+                child: Container(
+                  width: double.infinity,
+                  height: 120,
+                  color: AppColor.lightGreyBackground,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 10,
                     children: [
+                      const Icon(Icons.block, color: AppColor.grey, size: 24),
                       Text(
-                        vendor.vendorName,
-                        style: AppTextStyle.ts14M(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Row(
-                        spacing: 4,
-                        children: [
-                          const Icon(
-                            Icons.business_outlined,
-                            size: 13,
-                            color: AppColor.grey,
-                          ),
-                          Expanded(
-                            child: Text(
-                              vendor.companyName,
-                              style: AppTextStyle.ts12M(color: AppColor.grey),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                        'Not Quoted',
+                        style: AppTextStyle.ts14M(color: AppColor.grey),
                       ),
                     ],
                   ),
                 ),
-                if (vendor.isFinalized)
-                  Text(
-                    'Finalized',
-                    style: AppTextStyle.ts12SB(color: AppColor.primary),
-                  ),
-              ],
-            ),
-            verticalSpacing(height: 6),
-            const Divider(height: 1, color: AppColor.dividerColor),
-            verticalSpacing(height: 6),
-            buildRowTitleValue(
-              title: 'Total Quote',
-              fixesWidth: 90,
-              titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
-              value: vendor.amount.toIndianCurrency(),
-              customValueWidget: RichText(
-                text: TextSpan(
-                  text: vendor.amount.toIndianCurrency(),
-                  style: AppTextStyle.ts14M(color: AppColor.primary),
-                  children: [
-                    TextSpan(
-                      text: ' Incl. GST',
-                      style: AppTextStyle.ts12M(color: AppColor.grey),
-                    ),
-                  ],
-                ),
               ),
-            ),
-            verticalSpacing(height: 6),
-            const Divider(height: 1, color: AppColor.dividerColor),
-            verticalSpacing(height: 6),
-            Row(
-              children: [
-                buildColumnTitleValue(
-                  titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
-                  title: 'Installation',
-                  value: vendor.installation.toIndianCurrency(),
-                ),
-                buildColumnTitleValue(
-                  titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
-                  title: 'Per Piece Amount',
-                  value: vendor.perPieceAmount.toIndianCurrency(),
-                ),
-              ],
-            ),
-            verticalSpacing(height: 6),
-            const Divider(height: 1, color: AppColor.dividerColor),
-            verticalSpacing(height: 6),
-            buildColumnTitleValue(
-              removeExpanded: true,
-              titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
-              title: 'Delivery Days',
-              value: vendor.expectedDeliveryInDays.addCommas(),
-            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _labelValue(String label, String value) {
-    return buildColumnTitleValue(
-      titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
-      valueTextStyle: AppTextStyle.ts12SB(),
-      title: label,
-      value: value,
+  Widget _buildVendorTitle(
+    MaterialWiseVendorQuotationModel vendor,
+    bool isSelected,
+    bool canSelect,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        if (vendor.amount > 0)
+          Icon(
+            isSelected
+                ? Icons.radio_button_checked
+                : Icons.radio_button_unchecked,
+            size: 22,
+            color: canSelect ? AppColor.primary : AppColor.grey2,
+          ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                vendor.vendorName,
+                style: AppTextStyle.ts14M(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Row(
+                spacing: 4,
+                children: [
+                  const Icon(
+                    Icons.business_outlined,
+                    size: 13,
+                    color: AppColor.grey,
+                  ),
+                  Expanded(
+                    child: Text(
+                      vendor.companyName,
+                      style: AppTextStyle.ts12M(color: AppColor.grey),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
-  String _formatQty(double value) =>
-      value == value.truncateToDouble()
-          ? value.toInt().toString()
-          : value.toString();
+  Widget _buildQuoteDetails(MaterialWiseVendorQuotationModel vendor) {
+    final titleStyle = AppTextStyle.ts12M(color: AppColor.grey);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        buildRowTitleValue(
+          title: 'Total Quote',
+          fixesWidth: 90,
+          titleTextStyle: titleStyle,
+          value: vendor.amount.toIndianCurrency(),
+          customValueWidget: RichText(
+            text: TextSpan(
+              text: vendor.amount.toIndianCurrency(),
+              style: AppTextStyle.ts14M(color: AppColor.primary),
+              children: [TextSpan(text: ' Incl. GST', style: titleStyle)],
+            ),
+          ),
+        ),
+        _divider(),
+        Row(
+          children: [
+            buildColumnTitleValue(
+              titleTextStyle: titleStyle,
+              title: 'Installation',
+              value: vendor.installation.toIndianCurrency(),
+            ),
+            buildColumnTitleValue(
+              titleTextStyle: titleStyle,
+              title: 'Per Piece Amount',
+              value: vendor.perPieceAmount.toIndianCurrency(),
+            ),
+          ],
+        ),
+        _divider(),
+        buildColumnTitleValue(
+          removeExpanded: true,
+          titleTextStyle: titleStyle,
+          title: 'Delivery Days',
+          value: vendor.expectedDeliveryInDays.addCommas(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildApproval(
+    MaterialWiseQuotationModel item,
+    MaterialWiseVendorQuotationModel vendor,
+  ) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {},
+      child: ApproveRejectWidget(
+        actionTitle: vendor.approvalStatus,
+        showApproval: vendor.isApproval,
+        popupTitle: 'Finalize Vendor',
+        subTitle: _vendorSubTitle(vendor),
+        onApprove:
+            (value) => _submitApproval(
+              item: item,
+              vendor: vendor,
+              isApproved: true,
+              remark: value,
+            ),
+        onReject:
+            (value) => _submitApproval(
+              item: item,
+              vendor: vendor,
+              isApproved: false,
+              remark: value,
+            ),
+        onThirdTap:
+            vendor.approvalStatus.trim().isEmpty
+                ? null
+                : () => _openApprovalHistory(item, vendor),
+      ),
+    );
+  }
+
+  String _vendorSubTitle(MaterialWiseVendorQuotationModel vendor) =>
+      '${vendor.vendorName}${vendor.amount > 0 ? ' > ${vendor.amount.toIndianCurrency()}' : ''}';
+
+  Widget _divider() => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 6),
+    child: Divider(height: 1, color: AppColor.dividerColor),
+  );
 }

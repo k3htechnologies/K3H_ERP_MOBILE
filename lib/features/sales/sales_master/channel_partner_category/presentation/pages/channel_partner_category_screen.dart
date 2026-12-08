@@ -364,9 +364,7 @@ class _ChannelPartnerCategoryScreenState
                 spacing: 10,
                 children: [
                   Expanded(
-                    child: CustomButton(
-                      text: "Cancel",
-                      backgroundColor: AppColor.grey,
+                    child: CustomButton.cancel(
                       onPressed: () {
                         _isEditMode.value = false;
                       },

@@ -66,8 +66,10 @@ class CustomButton extends StatelessWidget {
               isDisable
                   ? LinearGradient(
                     colors: [
-                      AppColor.grey2.withValues(alpha: 0.2),
-                      AppColor.grey2.withValues(alpha: 0.2),
+                      AppColor.grey2.withValues(alpha: 0.8),
+                      AppColor.grey2.withValues(alpha: 0.8),
+                      AppColor.grey2.withValues(alpha: 0.8),
+                      AppColor.grey2.withValues(alpha: 0.8),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -79,7 +81,7 @@ class CustomButton extends StatelessWidget {
               (gradient == null)
                   ? !isDisable
                       ? backgroundColor
-                      : AppColor.grey2.withValues(alpha: 0.2)
+                      : AppColor.grey2.withValues(alpha: 0.3)
                   : null,
 
           // FOR OUTLINE BUTTONS
@@ -259,4 +261,14 @@ class CustomButton extends StatelessWidget {
          elevation: 0,
          boxShadow: [],
        );
+
+  CustomButton.cancel({Key? key, required VoidCallback onPressed})
+    : this(
+        key: key,
+        onPressed: onPressed,
+        text: 'Cancel',
+        backgroundColor: AppColor.grey30,
+        textColor: AppColor.black.withValues(alpha: 0.6),
+        elevation: 0,
+      );
 }

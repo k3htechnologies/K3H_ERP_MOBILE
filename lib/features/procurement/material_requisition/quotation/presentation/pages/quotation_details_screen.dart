@@ -241,12 +241,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                       spacing: 10,
                       children: [
                         Expanded(
-                          child: CustomButton(
-                            backgroundColor: AppColor.grey30,
-                            text: "Cancel",
-                            textColor: AppColor.grey,
-                            onPressed: _cancelEdit,
-                          ),
+                          child: CustomButton.cancel(onPressed: _cancelEdit),
                         ),
                         Expanded(
                           child: CustomButton(text: "Save", onPressed: _onSave),

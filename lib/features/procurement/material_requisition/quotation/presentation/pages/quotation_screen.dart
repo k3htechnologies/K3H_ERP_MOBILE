@@ -65,6 +65,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
               return ListView.separated(
                 shrinkWrap: true,
                 itemCount: state.vendorQuotationList.length,
+                padding: EdgeInsets.only(bottom: 12),
                 separatorBuilder:
                     (context, index) => verticalSpacing(height: 12),
                 itemBuilder: (context, index) {

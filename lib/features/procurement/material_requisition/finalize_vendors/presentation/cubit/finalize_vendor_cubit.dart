@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:bloc/bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:k3h_erp_app/core/base_state.dart';
 import 'package:k3h_erp_app/di/app_dependencies.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/material_wise_quotation.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/repository/finalize_vendor.repository.dart';
+import 'package:k3h_erp_app/routes/route_delegate.dart';
+import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 
 part 'finalize_vendor_state.dart';
@@ -14,35 +18,73 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
   final FinalizeVendorRepository finalizeVendorRepository =
       serviceLocator<FinalizeVendorRepository>();
 
-  // ADD FINALIZED VENDOR
-  Future<void> addFinalizedVendor({
+  Future<bool> addFinalizedVendor({
     required BuildContext context,
-    required Map<String, dynamic> body,
+    required int materialRequisitionId,
+    required String uniqueKey,
+    required int projectId,
+    required Map<int, int> selectedVendors,
   }) async {
+    final details = [
+      for (final material in state.materialWiseQuotationList)
+        for (final vendor in material.materialWiseVendorQuotationData)
+          if (selectedVendors[material.materialRequisitionDetailId] ==
+                  vendor.vendorId &&
+              vendor.amount > 0)
+            {
+              'MaterialRequisitionDetailId':
+                  material.materialRequisitionDetailId,
+              'VendorId': vendor.vendorId,
+            },
+    ];
+
+    if (details.isEmpty) {
+      showErrorMessage(context, 'Error', 'Please select a quoted vendor');
+      return false;
+    }
+
+    final body = {
+      'MaterialRequisitionId': materialRequisitionId.toString(),
+      'Uniquekey': uniqueKey,
+      'ProjectId': projectId.toString(),
+      'MaterialRequisitionDetailIdWiseVendorIdJSON': jsonEncode(details),
+    };
+
     emit(state.copyWith(isLoading: true));
 
     final result = await finalizeVendorRepository.addFinalizedVendor(
       body: body,
     );
 
-    result.fold(
-      (failure) {
+    return await result.fold(
+      (failure) async {
         emit(state.copyWith(isLoading: false));
-        showErrorMessage(context, 'Error', failure.message);
+        if (context.mounted) {
+          showErrorMessage(context, 'Error', failure.message);
+        }
+        return false;
       },
-      (response) {
+      (response) async {
         emit(state.copyWith(isLoading: false));
+        if (!context.mounted) return true;
         showSuccessMessage(context);
+
+        await getMaterialWiseQuotation(
+          context: context,
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          uniquekey: uniqueKey,
+        );
+        return true;
       },
     );
   }
 
-  // PULL MATERIAL WISE QUOTATION
   Future<void> getMaterialWiseQuotation({
     required BuildContext context,
     required int materialRequisitionId,
-    int? projectId,
-    String? uniquekey,
+    required int projectId,
+    required String uniquekey,
   }) async {
     emit(state.copyWith(isLoading: true));
 
@@ -67,25 +109,35 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
     );
   }
 
-  // REVOKE FINALIZATION VENDOR
-  Future<void> revokeFinalizationVendor({
+  Future exportExcelPdf({
     required BuildContext context,
-    required Map<String, dynamic> body,
+    required int materialRequisitionId,
+    required int projectId,
+    required String uniquekey,
+    required String materialRequisitionDetailId,
   }) async {
-    emit(state.copyWith(isLoading: true));
-
-    final result = await finalizeVendorRepository.revokeFinalizationVendor(
-      body: body,
-    );
-
+    DialogHelper.showProcessingOverlay(context);
+    var result = await finalizeVendorRepository
+        .getSelectedVendorForQuotationForExport(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          uniquekey: uniquekey,
+          queryParams: {
+            "ExportType": "VENDOR COMPARISON CHART",
+            "MaterialRequisitionDetailId": materialRequisitionDetailId,
+          },
+        );
+    goRouter.pop();
     result.fold(
       (failure) {
-        emit(state.copyWith(isLoading: false));
         showErrorMessage(context, 'Error', failure.message);
       },
       (response) {
-        emit(state.copyWith(isLoading: false));
-        showSuccessMessage(context);
+        showSuccessMessage(context, subTitle: 'Successfully Exported as EXCEL');
+        exportExcelOrPdfMobile(
+          response["data"],
+          "Vendor Comparison ${DateTime.now()}.xlsx",
+        );
       },
     );
   }

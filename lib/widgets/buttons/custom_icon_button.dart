@@ -35,7 +35,9 @@ class CustomIconButton extends StatelessWidget {
            color: isDisabled ? AppColor.grey2 : AppColor.black,
          ),
          backgroundColor:
-             isDisabled ? AppColor.lightGreyBackground : AppColor.lightBlue,
+             isDisabled
+                 ? AppColor.grey2.withValues(alpha: 0.3)
+                 : AppColor.lightBlue,
          size: 16,
        );
 
@@ -56,7 +58,9 @@ class CustomIconButton extends StatelessWidget {
            ),
          ),
          backgroundColor:
-             isDisabled ? AppColor.lightGreyBackground : AppColor.lightRed,
+             isDisabled
+                 ? AppColor.grey2.withValues(alpha: 0.3)
+                 : AppColor.lightRed,
          size: 16,
        );
   CustomIconButton.add({
@@ -72,7 +76,9 @@ class CustomIconButton extends StatelessWidget {
            color: isDisabled ? AppColor.grey2 : AppColor.primary,
          ),
          backgroundColor:
-             isDisabled ? AppColor.lightGreyBackground : AppColor.lightBlue,
+             isDisabled
+                 ? AppColor.grey2.withValues(alpha: 0.3)
+                 : AppColor.lightBlue,
          size: 16,
        );
   CustomIconButton.remove({
@@ -91,7 +97,9 @@ class CustomIconButton extends StatelessWidget {
            ),
          ),
          backgroundColor:
-             isDisabled ? AppColor.lightGreyBackground : AppColor.lightRed,
+             isDisabled
+                 ? AppColor.grey2.withValues(alpha: 0.3)
+                 : AppColor.lightRed,
          size: 16,
        );
 
@@ -101,7 +109,10 @@ class CustomIconButton extends StatelessWidget {
       onTap: isDisable ? null : onPressed,
       child: Container(
         decoration: BoxDecoration(
-          color: isDisable ? AppColor.lightGreyBackground : backgroundColor,
+          color:
+              isDisable
+                  ? AppColor.grey2.withValues(alpha: 0.3)
+                  : backgroundColor,
           borderRadius: BorderRadius.circular(8),
         ),
         padding: padding ?? const EdgeInsets.all(6),

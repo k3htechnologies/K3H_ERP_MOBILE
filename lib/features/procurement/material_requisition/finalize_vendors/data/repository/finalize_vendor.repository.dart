@@ -10,12 +10,15 @@ abstract interface class FinalizeVendorRepository {
 
   Future<Either<Failure, Map<String, dynamic>>> getMaterialWiseQuotation({
     required int materialRequisitionId,
-    int? projectId,
-    String? uniquekey,
+    required int projectId,
+    required String uniquekey,
   });
-
-  Future<Either<Failure, Map<String, dynamic>>> revokeFinalizationVendor({
-    required Map<String, dynamic> body,
+  Future<Either<Failure, Map<String, dynamic>>>
+  getSelectedVendorForQuotationForExport({
+    required int materialRequisitionId,
+    required int projectId,
+    required String uniquekey,
+    Map<String, dynamic>? queryParams,
   });
 }
 
@@ -24,7 +27,6 @@ class FinalizeVendorRepositoryImpl implements FinalizeVendorRepository {
 
   FinalizeVendorRepositoryImpl({required this.finalizeVendorDatasource});
 
-  // ADD FINALIZED VENDOR
   @override
   Future<Either<Failure, Map<String, dynamic>>> addFinalizedVendor({
     required Map<String, dynamic> body,
@@ -40,12 +42,11 @@ class FinalizeVendorRepositoryImpl implements FinalizeVendorRepository {
     }
   }
 
-  // PULL MATERIAL WISE QUOTATION
   @override
   Future<Either<Failure, Map<String, dynamic>>> getMaterialWiseQuotation({
     required int materialRequisitionId,
-    int? projectId,
-    String? uniquekey,
+    required int projectId,
+    required String uniquekey,
   }) async {
     try {
       final result = await finalizeVendorDatasource
@@ -61,14 +62,22 @@ class FinalizeVendorRepositoryImpl implements FinalizeVendorRepository {
     }
   }
 
-  // REVOKE FINALIZATION VENDOR
   @override
-  Future<Either<Failure, Map<String, dynamic>>> revokeFinalizationVendor({
-    required Map<String, dynamic> body,
+  Future<Either<Failure, Map<String, dynamic>>>
+  getSelectedVendorForQuotationForExport({
+    required int materialRequisitionId,
+    required int projectId,
+    required String uniquekey,
+    Map<String, dynamic>? queryParams,
   }) async {
     try {
       final result = await finalizeVendorDatasource
-          .apiCallRevokeFinalizationVendor(body: body);
+          .apiCallPullSelectedVendorForQuotationForExport(
+            materialRequisitionId: materialRequisitionId,
+            projectId: projectId,
+            uniquekey: uniquekey,
+            queryParams: queryParams,
+          );
 
       return right(result);
     } catch (error) {
