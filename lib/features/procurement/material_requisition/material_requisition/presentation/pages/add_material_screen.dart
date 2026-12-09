@@ -1,13 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:k3h_erp_app/core/repository/utils.repository.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/di/app_dependencies.dart';
 import 'package:k3h_erp_app/features/estimation_and_budget/budget/data/model/budget.model.dart';
 import 'package:k3h_erp_app/features/estimation_and_budget/budget/data/repository/budget.repository.dart';
+import 'package:k3h_erp_app/features/masters/procurement_master/material_master/data/model/material_master.model.dart';
+import 'package:k3h_erp_app/features/masters/procurement_master/material_master/data/repository/material_master.repository.dart';
 import 'package:k3h_erp_app/features/masters/procurement_master/sub_material_master/data/model/sub_material_master.model.dart';
+import 'package:k3h_erp_app/features/masters/procurement_master/sub_material_master/data/repository/sub_material_master.repository.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
@@ -16,13 +17,13 @@ import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/input_validator.dart';
-import 'package:k3h_erp_app/utils/functions/utility_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/chip_style_tab_bar.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/custom_date_picker.dart';
 import 'package:k3h_erp_app/widgets/dropdown/custom_dropdown.dart';
+import 'package:k3h_erp_app/widgets/dropdown/custom_multi_select_pop_up.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
@@ -49,19 +50,23 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
   static const String _direct = 'Direct';
   static const String _inDirect = 'In - Direct';
 
-  final _utilsRepository = serviceLocator<UtilsRepository>();
   final _budgetRepository = serviceLocator<BudgetRepository>();
+  final MaterialMasterRepository _materialMasterRepository =
+      serviceLocator<MaterialMasterRepository>();
+  final SubMaterialMasterRepository _subMaterialMasterRepository =
+      serviceLocator<SubMaterialMasterRepository>();
 
   late final MaterialRequisitionCubit _cubit;
   late final TabController _tabController;
 
   late final List<String> _types;
 
-  final _masterList = ValueNotifier<List<SubMaterialMasterModel>>([]);
+  // IN-DIRECT
   final _material = ValueNotifier<_Option?>(null);
   final _subMaterial = ValueNotifier<_Option?>(null);
   final _inDirectDate = ValueNotifier<DateTime?>(null);
 
+  // DIRECT (BUDGET)
   final _budgetList = ValueNotifier<List<BudgetModel>>([]);
   final _category = ValueNotifier<_Option?>(null);
   final _subCategory = ValueNotifier<_Option?>(null);
@@ -91,15 +96,13 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
       length: _types.length,
       vsync: this,
       initialIndex: startIndex < 0 ? 0 : startIndex,
-    )..addListener(_handleTabChange);
+    );
 
     _prefill();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (_types.contains(_direct)) await _loadBudget();
-
-      // NO TAB CHANGE FIRES WHEN STARTING ON IN-DIRECT, SO LOAD IT HERE
-      if (_isInDirectTab && mounted) await _loadMasterList();
+      if (_isInDirectEdit && mounted) await _loadInDirectDetails();
     });
   }
 
@@ -114,13 +117,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     return list.isEmpty
         ? [_direct, _inDirect]
         : [list.first.materialRequisitionType];
-  }
-
-  void _handleTabChange() {
-    if (_tabController.indexIsChanging) return;
-    if (_isInDirectTab && _masterList.value.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadMasterList());
-    }
   }
 
   void _prefill() {
@@ -139,10 +135,13 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
       _subMaterial.value = {
         "DisplayName": d.subMaterialName,
         "zAttributesId": d.subMaterialMasterId,
+        "MaterialMasterId": d.materialMasterId,
+        "UomMasterId": d.uomMasterId,
+        "UomCode": d.uomCode,
+        "Uom": d.uom,
       };
       _inDirectDate.value = d.requiredDate;
     } else {
-      // SET NOTIFIERS DIRECTLY: SETTERS WOULD RESET LOWER LEVELS AND THE DATE
       _category.value = {
         "zAttributesId": d.levelId1,
         "DisplayName": d.level1Name,
@@ -169,7 +168,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     _quantityC.dispose();
     _remarkC.dispose();
 
-    _masterList.dispose();
     _material.dispose();
     _subMaterial.dispose();
     _inDirectDate.dispose();
@@ -323,88 +321,124 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     _directDate.value = _directLeadDate;
   }
 
-  Future<void> _loadMasterList() async {
+  //FOR IN-DIRECT DROPDOWN
+  Future<Map<String, dynamic>> _fetchMaterialList(
+    int pageNumber, {
+    String? value,
+  }) async {
+    var result = await _materialMasterRepository.getMaterialList(
+      pageNumber: pageNumber,
+      pageSize: 20,
+      queryParams: {"MaterialName": value},
+    );
+    return result.fold(
+      (failure) => {"itemList": [], "totalNumberOfRecord": 0},
+      (response) {
+        List<_Option> materialList =
+            (response['data'] as List<MaterialMasterModel>)
+                .map<_Option>(
+                  (material) => {
+                    "zAttributesId": material.materialMasterId,
+                    "DisplayName": material.materialName,
+                    "Code": material.materialCode,
+                  },
+                )
+                .toList();
+        return {
+          "itemList": materialList,
+          "totalNumberOfRecord": response['totalNumberOfRecord'],
+        };
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> _fetchSubMaterialList(
+    int pageNumber, {
+    String? value,
+  }) async {
+    final materialId = _material.value?['zAttributesId'];
+    final params = <String, dynamic>{
+      "MaterialMasterId": materialId,
+      "SubMaterialName": value,
+    };
+
+    var result = await _subMaterialMasterRepository.getSubMaterialList(
+      pageNumber: pageNumber,
+      pageSize: 20,
+      queryParams: params.isEmpty ? null : params,
+    );
+    return result.fold(
+      (failure) => {"itemList": [], "totalNumberOfRecord": 0},
+      (response) {
+        List<_Option> subMaterialList =
+            (response['data'] as List<SubMaterialMasterModel>)
+                .map<_Option>(
+                  (sub) => {
+                    "zAttributesId": sub.subMaterialMasterId,
+                    "DisplayName": sub.subMaterialName,
+                    "MaterialMasterId": sub.materialMasterId,
+                    "UomMasterId": sub.uomMasterId,
+                    "UomCode": sub.uomCode,
+                    "Uom": sub.uom,
+                    "LeadTimeInDays": sub.leadTimeInDays,
+                    "IsTolerant": sub.isTolerant,
+                  },
+                )
+                .toList();
+        return {
+          "itemList": subMaterialList,
+          "totalNumberOfRecord": response['totalNumberOfRecord'],
+        };
+      },
+    );
+  }
+
+  // EDIT MODE: THE SAVED ROW HAS NO LEAD TIME / TOLERANCE, SO FETCH THEM
+  Future<void> _loadInDirectDetails() async {
+    final d = widget.materialDetails!;
     DialogHelper.showProcessingOverlay(context);
     try {
-      final result = await _utilsRepository
-          .getMaterialMasterSubMaterialMasterUOMMaster(
-            projectId: widget.projectId,
-            queryParams: {
-              "ClientRegistrationId": getCurrentUser().clientRegistrationId,
-            },
-          );
-
-      await result.fold(
-        (failure) async {
-          if (mounted) showErrorMessage(context, 'Error', failure.message);
-          _masterList.value = [];
+      final result = await _subMaterialMasterRepository.getSubMaterialList(
+        pageNumber: 1,
+        pageSize: 1,
+        queryParams: {
+          "MaterialMasterId": d.materialMasterId,
+          "SubMaterialMasterId": d.subMaterialMasterId,
         },
-        (response) async {
-          final data = response["MaterialMasterSubMaterialMasterData"];
-          if (data == null) {
-            _masterList.value = [];
-            return;
-          }
+      );
 
-          final parsed = await compute(
-            (m) =>
-                (m as List<dynamic>)
-                    .map((e) => SubMaterialMasterModel.fromJson(e))
-                    .toList(),
-            data,
-          );
-          _masterList.value = List<SubMaterialMasterModel>.from(parsed);
+      result.fold(
+        (failure) {
+          if (mounted) showErrorMessage(context, 'Error', failure.message);
+        },
+        (response) {
+          final list = response['data'] as List<SubMaterialMasterModel>;
+          if (list.isEmpty) return;
+          final sub = list.first;
+          _subMaterial.value = {
+            ...?_subMaterial.value,
+            "UomMasterId": sub.uomMasterId,
+            "UomCode": sub.uomCode,
+            "Uom": sub.uom,
+            "LeadTimeInDays": sub.leadTimeInDays,
+            "IsTolerant": sub.isTolerant,
+          };
         },
       );
     } catch (e, st) {
-      debugPrint('loadMasterList error: $e\n$st');
-      _masterList.value = [];
+      debugPrint('loadInDirectDetails error: $e\n$st');
     } finally {
       if (mounted) goRouter.pop();
     }
   }
 
-  List<_Option> get _materialList {
-    final seen = <dynamic>{};
-    return _masterList.value
-        .where((e) => seen.add(e.materialMasterId))
-        .map(
-          (e) => {
-            "zAttributesId": e.materialMasterId,
-            "DisplayName": e.materialName,
-            "Code": e.materialCode,
-          },
-        )
-        .toList();
-  }
-
-  List<_Option> get _subMaterialList {
-    final materialId = _material.value?['zAttributesId'];
-    if (materialId == null) return [];
-    return _masterList.value
-        .where((e) => e.materialMasterId == materialId)
-        .map(
-          (e) => {
-            "zAttributesId": e.subMaterialMasterId,
-            "DisplayName": e.subMaterialName,
-          },
-        )
-        .toList();
-  }
-
-  SubMaterialMasterModel? get _selectedMaster {
-    final id = _subMaterial.value?['zAttributesId'];
-    if (id == null) return null;
-    for (final e in _masterList.value) {
-      if (e.subMaterialMasterId == id) return e;
-    }
-    return null;
-  }
-
   DateTime? get _inDirectLeadDate {
-    final item = _selectedMaster;
-    return item == null ? null : _todayPlus(_toInt(item.leadTimeInDays));
+    final days = _subMaterial.value?['LeadTimeInDays'];
+    return days == null ? null : _todayPlus(_toInt(days));
   }
+
+  _Option? _first(List<_Option>? selected) =>
+      (selected == null || selected.isEmpty) ? null : selected.first;
 
   void _setMaterial(_Option? value) {
     _material.value = value;
@@ -420,20 +454,21 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
 
   void _submitInDirect() {
     if (!_inDirectFormKey.currentState!.validate()) return;
-    final item = _selectedMaster;
-    if (item == null) return;
+    final material = _material.value;
+    final sub = _subMaterial.value;
+    if (material == null || sub == null) return;
 
     _saveMaterial(
       _buildMaterial(
         type: _inDirect,
-        materialMasterId: item.materialMasterId,
-        materialCode: _material.value?['Code'] ?? '',
-        materialName: _material.value?['DisplayName'] ?? '',
-        subMaterialName: _subMaterial.value?['DisplayName'] ?? '',
-        subMaterialMasterId: item.subMaterialMasterId,
-        uomMasterId: item.uomMasterId,
-        uomCode: item.uomCode,
-        uom: item.uom,
+        materialMasterId: _toInt(material['zAttributesId']),
+        materialCode: material['Code']?.toString() ?? '',
+        materialName: material['DisplayName']?.toString() ?? '',
+        subMaterialName: sub['DisplayName']?.toString() ?? '',
+        subMaterialMasterId: _toInt(sub['zAttributesId']),
+        uomMasterId: _toInt(sub['UomMasterId']),
+        uomCode: sub['UomCode']?.toString() ?? '',
+        uom: sub['Uom']?.toString() ?? '',
         requiredDate: _inDirectDate.value,
       ),
     );
@@ -687,7 +722,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     );
   }
 
-  // REBUILDS WHEN BUDGET LOADS SO DROPDOWNS FILL
   Widget _directView() {
     return ListenableBuilder(
       listenable: _budgetList,
@@ -798,7 +832,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
                 return CustomDatePicker(
                   title: "Required Date",
                   initialDate: value,
-                  isRequired: true,
                   readOnly: true,
                   startDate: _directLeadDate ?? DateTime.now(),
                   setValue: (value) => _directDate.value = value,
@@ -812,88 +845,105 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     );
   }
 
-  // REBUILDS WHEN MASTER LIST LOADS SO DROPDOWNS FILL
   Widget _inDirectView() {
-    return ListenableBuilder(
-      listenable: _masterList,
-      builder: (context, _) {
-        return _formCard(
-          formKey: _inDirectFormKey,
-          children: [
-            Container(
-              padding: EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColor.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(
-                  color: AppColor.primary.withValues(alpha: 0.3),
+    return _formCard(
+      formKey: _inDirectFormKey,
+      children: [
+        Container(
+          padding: EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColor.primary.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: AppColor.primary.withValues(alpha: 0.3)),
+          ),
+          margin: EdgeInsets.only(bottom: 10),
+          child: Row(
+            spacing: 10,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, color: AppColor.primary, size: 18),
+              Flexible(
+                child: Text(
+                  "This material is not part of the approved project budget and will be treated as an indirect expense.",
+                  style: AppTextStyle.ts12R(color: AppColor.primary),
                 ),
               ),
-              margin: EdgeInsets.only(bottom: 10),
-              child: Row(
-                spacing: 10,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, color: AppColor.primary, size: 18),
-                  Flexible(
-                    child: Text(
-                      "This material is not part of the approved project budget and will be treated as an indirect expense.",
-                      style: AppTextStyle.ts12R(color: AppColor.primary),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            _dropdown(
+            ],
+          ),
+        ),
+        ValueListenableBuilder<_Option?>(
+          valueListenable: _material,
+          builder: (context, value, child) {
+            return CustomMultipleSelectPopup(
               title: "Material",
-              selected: _material,
-              items: () => _materialList,
-              onChanged: _setMaterial,
-            ),
-            _dropdown(
+              hintText: "Select Material",
+              isRequired: true,
+              isMultiSelect: false,
+              dataFetchCallBack: _fetchMaterialList,
+              initialValue: value == null ? <_Option>[] : [value],
+              onSelected: (selected) => _setMaterial(_first(selected)),
+              onClear: () => _setMaterial(null),
+              validator: (selected) {
+                if (selected == null || selected.isEmpty) {
+                  return 'Material is required.';
+                }
+                return null;
+              },
+            );
+          },
+        ),
+        ListenableBuilder(
+          listenable: Listenable.merge([_material, _subMaterial]),
+          builder: (context, child) {
+            final sub = _subMaterial.value;
+            return CustomMultipleSelectPopup(
+              key: ValueKey('sub_${_material.value?['zAttributesId']}'),
               title: "Sub Material",
-              parent: _material,
-              selected: _subMaterial,
-              items: () => _subMaterialList,
-              onChanged: _setSubMaterial,
-            ),
-            _infoCard(
-              Listenable.merge([_material, _subMaterial]),
-              () => _selectedMaster != null,
-              () {
-                final item = _selectedMaster!;
-                return [
-                  {'title': 'UOM', 'value': item.uomCode},
-                  {
-                    'title': 'Lead Time (Days)',
-                    'value': _toInt(item.leadTimeInDays).addCommas(),
-                  },
-                  {'title': 'Is Tolerant', 'value': _yesNo(item.isTolerant)},
-                ];
+              hintText: "Select Sub Material",
+              isReadOnly: _material.value == null,
+              isRequired: true,
+              isMultiSelect: false,
+              dataFetchCallBack: _fetchSubMaterialList,
+              initialValue: sub == null ? <_Option>[] : [sub],
+              onSelected: (selected) => _setSubMaterial(_first(selected)),
+              onClear: () => _setSubMaterial(null),
+              validator: (selected) {
+                if (selected == null || selected.isEmpty) {
+                  return 'Sub Material is required.';
+                }
+                return null;
               },
-            ),
-            ValueListenableBuilder(
-              valueListenable: _inDirectDate,
-              builder: (context, value, _) {
-                return CustomDatePicker(
-                  title: "Required Date",
-                  initialDate: value,
-                  isRequired: true,
-                  readOnly: true,
-                  startDate: _inDirectLeadDate ?? DateTime.now(),
-                  setValue: (value) => _inDirectDate.value = value,
-                  validator: (value) {
-                    if (value == null) return 'Date is required.';
-                    return null;
-                  },
-                );
+            );
+          },
+        ),
+        _infoCard(_subMaterial, () => _subMaterial.value != null, () {
+          final item = _subMaterial.value!;
+          return [
+            {'title': 'UOM', 'value': item['UomCode']?.toString() ?? ''},
+            if (item['LeadTimeInDays'] != null)
+              {
+                'title': 'Lead Time (Days)',
+                'value': _toInt(item['LeadTimeInDays']).addCommas(),
               },
-            ),
-            _quantityField(),
-            _remarkField(),
-          ],
-        );
-      },
+            if (item['IsTolerant'] != null)
+              {'title': 'Is Tolerant', 'value': _yesNo(item['IsTolerant'])},
+          ];
+        }),
+        ValueListenableBuilder(
+          valueListenable: _inDirectDate,
+          builder: (context, value, _) {
+            return CustomDatePicker(
+              title: "Required Date",
+              initialDate: value,
+              readOnly: true,
+              startDate: _inDirectLeadDate ?? DateTime.now(),
+              setValue: (value) => _inDirectDate.value = value,
+            );
+          },
+        ),
+        _quantityField(),
+        _remarkField(),
+      ],
     );
   }
 }

@@ -209,7 +209,11 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
     return Row(
       children: [
         if (showCheckbox) ...[
-          CustomCheckBox(isSelected: value, onChanged: onChanged),
+          CustomCheckBox(
+            isDisabled: !_routeAuthorizationModel.isAction,
+            isSelected: value,
+            onChanged: onChanged,
+          ),
           const SizedBox(width: 8),
         ],
         Text(title, style: AppTextStyle.ts14SB(color: AppColor.black)),
@@ -235,7 +239,10 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
     return InkWell(
       key: ValueKey(item.materialRequisitionDetailId),
       borderRadius: BorderRadius.circular(8),
-      onTap: () => _onMaterialsToggled([id], !selected),
+      onTap:
+          !_routeAuthorizationModel.isAction
+              ? null
+              : () => _onMaterialsToggled([id], !selected),
       child: Container(
         decoration: BoxDecoration(
           color: selected ? AppColor.lightBlueBg2 : AppColor.white,
@@ -265,6 +272,8 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                               children: [
                                 CustomCheckBox(
                                   isSelected: selected,
+                                  isDisabled:
+                                      !_routeAuthorizationModel.isAction,
                                   onChanged:
                                       (v) =>
                                           _onMaterialsToggled([id], v == true),
@@ -359,6 +368,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                   children: [
                     CustomCheckBox(
                       isSelected: selected,
+                      isDisabled: !_routeAuthorizationModel.isAction,
                       onChanged:
                           (v) => _select(_selectedVendors, [id], v == true),
                     ),

@@ -397,7 +397,9 @@ class _MaterialRequisitionViewScreenState
                                       MaterialRequisitionTab.quotation =>
                                         QuotationScreen(),
                                       MaterialRequisitionTab.finalizeVendor =>
-                                        FinalizeVendorScreen(),
+                                        FinalizeVendorScreen(
+                                          onLoad: _loadOverview,
+                                        ),
                                       _ => _overView(overview),
                                     },
                                   )
@@ -749,7 +751,11 @@ class _MaterialRequisitionViewScreenState
                               borderColor: AppColor.grey2,
                               [
                                 {
-                                  "title": "Vendor/ Company Name",
+                                  "title": "Vendor Name",
+                                  "value": detail.vendorName,
+                                },
+                                {
+                                  "title": "Company Name",
                                   "value": detail.vendorCompanyName,
                                 },
                                 {
@@ -758,20 +764,41 @@ class _MaterialRequisitionViewScreenState
                                 },
                                 {
                                   "title": "PO",
-                                  "value": detail.poSystemGeneratedCode,
+                                  "value": detail.purchaseOrderURL,
+                                  "widget": CustomIconButton(
+                                    backgroundColor: Colors.transparent,
+                                    icon: Icon(
+                                      Icons.remove_red_eye_outlined,
+                                      color:
+                                          detail.purchaseOrderURL.isEmpty
+                                              ? AppColor.grey2
+                                              : AppColor.primary,
+                                      size: 18,
+                                    ),
+                                    onPressed: () {
+                                      if (detail.purchaseOrderURL.isNotEmpty) {
+                                        showFilePreviewDialog(
+                                          title: "PO Document",
+                                          context,
+                                          detail.purchaseOrderURL.split(","),
+                                        );
+                                      }
+                                    },
+                                  ),
                                 },
                                 {
                                   "title": "Amount",
                                   "value": detail.amount.toIndianCurrency(),
                                 },
                                 {
+                                  "title": "Received Quantity (GRN)",
+                                  "value":
+                                      "${detail.materialReceivedQuantityTillDate.addCommas()} ${detail.materialRequisitionType == 'Direct' ? detail.level4SubMaterialUomCode : detail.uomCode}",
+                                },
+                                {
                                   "title": "PO Created By / Date",
                                   "value":
                                       "${detail.purchaseOrderCreatedBy} - ${formatDate(detail.purchaseOrderCreatedDate)}",
-                                },
-                                {
-                                  "title": "Received Quantity (GRN)",
-                                  "value": detail.materialQuantity.addCommas(),
                                 },
                               ],
                             ),

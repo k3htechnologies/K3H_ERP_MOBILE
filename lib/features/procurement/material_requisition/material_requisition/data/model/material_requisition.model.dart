@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 
 class MaterialRequisitionModel {
@@ -343,8 +344,9 @@ class MaterialRequisitionDetailModel {
     purchaseOrderCreatedDate:
         json["PurchaseOrderCreatedDate"] == null
             ? null
-            : parseValue<DateTime>(json, "PurchaseOrderCreatedDate"),
-
+            : DateFormat(
+              "MM/dd/yyyy HH:mm:ss",
+            ).parse(json["PurchaseOrderCreatedDate"]),
     remark: parseValue<String>(json, "Remark"),
     createdById: parseValue<int>(json, "CreatedById"),
     createdBy: parseValue<String>(json, "CreatedBy"),
@@ -437,7 +439,6 @@ class MaterialRequisitionDetailModel {
     'Remark': remark,
   };
 }
-
 
 class MaterialRequisitionInvoiceModel {
   int materialRequisitionInvoiceId;

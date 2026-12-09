@@ -185,6 +185,7 @@ Future showErrorMessage(
   String message, {
   bool isMenuChanged = false,
 }) async {
+  debugPrint("showErrorMessage called: $message");
   final lowerMessage = message.toLowerCase();
 
   if (isMenuChanged ||

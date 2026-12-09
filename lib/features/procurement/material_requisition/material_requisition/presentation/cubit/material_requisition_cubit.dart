@@ -411,8 +411,9 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
   Future<ProjectSetupStatusModel?> fetchProjectSetupStatus({
     required BuildContext context,
     required int projectId,
+    bool showLoader = true,
   }) async {
-    DialogHelper.showProcessingOverlay(context);
+    if (showLoader) DialogHelper.showProcessingOverlay(context);
     var result = await _materialRequisitionRepository
         .getCheckProjectSetupStatus(
           projectId: projectId,
@@ -421,7 +422,7 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
 
     return result.fold(
       (failure) {
-        goRouter.pop();
+        if (showLoader) goRouter.pop();
         return null;
       },
       (response) {
@@ -429,7 +430,7 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
             response['data'] as List<ProjectSetupStatusModel>;
         final projectSetup =
             projectSetupStatus.isNotEmpty ? projectSetupStatus.first : null;
-        goRouter.pop();
+        if (showLoader) goRouter.pop();
         return projectSetup;
       },
     );

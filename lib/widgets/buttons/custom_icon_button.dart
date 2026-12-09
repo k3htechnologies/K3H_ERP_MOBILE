@@ -116,11 +116,7 @@ class CustomIconButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         padding: padding ?? const EdgeInsets.all(6),
-        child: SizedBox(
-          height: size,
-          width: size,
-          child: icon, // <--- widget rendered here
-        ),
+        child: SizedBox(height: size, width: size, child: icon),
       ),
     );
   }

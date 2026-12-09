@@ -62,9 +62,7 @@ class QuotationCubit extends Cubit<QuotationState> {
     result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
-        if (context.mounted) {
-          showErrorMessage(context, "Error", failure.message);
-        }
+        showErrorMessage(context, 'Error', failure.message);
       },
       (success) {
         emit(

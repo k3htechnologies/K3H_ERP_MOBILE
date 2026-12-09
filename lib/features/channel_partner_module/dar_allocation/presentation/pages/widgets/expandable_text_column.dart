@@ -68,7 +68,7 @@ class _ExpandableTextColumnState extends State<ExpandableTextColumn> {
                   children: [
                     Text(
                       displayValue,
-                      style: widget.valueTextStyle ?? AppTextStyle.ts14R(),
+                      style: widget.valueTextStyle ?? AppTextStyle.ts14M(),
                       softWrap: true,
                       maxLines:
                           _isExpanded

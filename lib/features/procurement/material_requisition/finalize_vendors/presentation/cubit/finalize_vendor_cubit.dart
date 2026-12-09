@@ -66,8 +66,7 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
       },
       (response) async {
         emit(state.copyWith(isLoading: false));
-        if (!context.mounted) return true;
-        showSuccessMessage(context);
+        showSuccessMessage(context, subTitle: response['message']);
 
         await getMaterialWiseQuotation(
           context: context,

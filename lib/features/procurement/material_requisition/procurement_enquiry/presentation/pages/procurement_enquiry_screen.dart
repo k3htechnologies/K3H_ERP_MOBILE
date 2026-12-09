@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/cubit/procurement_enquiry_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/cubit/procurement_enquiry_state.dart';
 import 'package:k3h_erp_app/features/vendor_management/data/model/vendor.model.dart';
+import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
@@ -27,6 +29,7 @@ class ProcurementEnquiryScreen extends StatefulWidget {
 
 class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
   late ProcurementEnquiryCubit _enquiryCubit;
+  late AuthorizationModel _routeAuthorizationModel;
   late TextEditingController _searchC;
 
   final ValueNotifier<Set<String>> _selectedMaterials = ValueNotifier({});
@@ -36,6 +39,9 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
   void initState() {
     super.initState();
     _searchC = TextEditingController();
+    _routeAuthorizationModel =
+        Authorization.routeAuthorizationMap[AppRoutes.getEnquiry] ??
+        AuthorizationModel();
     _enquiryCubit = context.read<ProcurementEnquiryCubit>();
     _enquiryCubit.reset();
   }

@@ -1,10 +1,9 @@
 // ignore_for_file: use_build_context_synchronously
-
 import 'dart:convert';
-
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/cubit/utils_cubit.dart';
 import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
@@ -24,47 +23,39 @@ import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class FinalizeVendorScreen extends StatefulWidget {
-  const FinalizeVendorScreen({super.key});
-
+  final VoidCallback onLoad;
+  const FinalizeVendorScreen({super.key, required this.onLoad});
   @override
   State<FinalizeVendorScreen> createState() => _FinalizeVendorScreenState();
 }
 
 class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
   static const String _approvalModule = 'FINALIZE VENDOR APPROVAL';
-
   late FinalizeVendorCubit _finalizeVendorCubit;
   late MaterialRequisitionCubit _materialRequisitionCubit;
   late UtilsCubit _utilsCubit;
   late AuthorizationModel _routeAuthorizationModel;
-
   final ValueNotifier<Map<int, int>> _selectedVendors = ValueNotifier({});
   final ValueNotifier<bool> _isCompareMode = ValueNotifier(false);
   final ValueNotifier<Set<int>> _compareSelected = ValueNotifier({});
   final Map<int, ScrollController> _vendorScrollControllers = {};
-
   int get _projectId =>
       _materialRequisitionCubit.state.materialRequisitionOverview?.projectId ??
       0;
-
   int get _requisitionId =>
       _materialRequisitionCubit
           .state
           .materialRequisitionOverview
           ?.materialRequisitionId ??
       0;
-
   String get _uniqueKey =>
       _materialRequisitionCubit.state.materialRequisitionOverview?.uniquekey ??
       '';
-
   List<MaterialWiseQuotationModel> get _materials =>
       _finalizeVendorCubit.state.materialWiseQuotationList;
-
   bool get _isAllSelected =>
       _compareSelected.value.isNotEmpty &&
       _compareSelected.value.length == _materials.length;
-
   @override
   void initState() {
     super.initState();
@@ -95,7 +86,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       projectId: _projectId,
       uniquekey: _uniqueKey,
     );
-
     if (!mounted) return;
     _preselectFinalizedVendors();
   }
@@ -112,22 +102,19 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
   bool get _isEditDisabled {
     final overview =
         _materialRequisitionCubit.state.materialRequisitionOverview;
-    // Check these two field names against your overview model
     final status = overview?.materialRequisitionStatus.trim().toUpperCase();
     final approval = overview?.approvalStatus.trim().toUpperCase();
-
     return status == 'CLOSED' ||
         status == 'COMPLETED' ||
         approval != 'APPROVED' ||
         !_routeAuthorizationModel.isAction;
   }
 
-  /// Vendor can change only if nothing is finalized or it is still pending
+  /// VENDOR CAN CHANGE ONLY IF NOTHING IS FINALIZED OR IT IS STILL PENDING
   bool _canChangeVendor(MaterialWiseQuotationModel item) => item
       .materialWiseVendorQuotationData
       .where((v) => v.isFinalized)
       .every((v) => v.approvalStatus.trim().toUpperCase() == 'PENDING');
-
   bool _isMaterialApproved(MaterialWiseQuotationModel item) =>
       item.materialWiseVendorQuotationData.any(
         (v) =>
@@ -137,7 +124,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
               'PARTIAL APPROVED',
             ].contains(v.approvalStatus.trim().toUpperCase()),
       );
-
   bool _hasQuotedSelection(
     List<MaterialWiseQuotationModel> list,
     Map<int, int> selected,
@@ -147,7 +133,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
           v.vendorId == selected[m.materialRequisitionDetailId] && v.amount > 0,
     ),
   );
-
   void _toggleVendor(int detailId, int vendorId) {
     final updated = Map<int, int>.of(_selectedVendors.value);
     if (updated[detailId] == vendorId) {
@@ -194,14 +179,9 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       projectId: _projectId,
       selectedVendors: _selectedVendors.value,
     );
-
     if (!mounted) return;
     if (success) {
-      _materialRequisitionCubit.getMaterialRequisitionOverview(
-        context: context,
-        projectId: _projectId,
-        materialRequisitionId: _requisitionId,
-      );
+      widget.onLoad();
     }
   }
 
@@ -221,14 +201,9 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       isApproved: isApproved,
       remark: remark.trim(),
     );
-
     if (!mounted || !success) return;
     await _loadData();
-    _materialRequisitionCubit.getMaterialRequisitionOverview(
-      context: context,
-      projectId: _projectId,
-      materialRequisitionId: _requisitionId,
-    );
+    widget.onLoad();
   }
 
   Future<void> _openApprovalHistory(
@@ -243,12 +218,9 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       subSubId: vendor.vendorId,
       moduleName: _approvalModule,
     );
-
     if (!mounted) return;
-
     String encode(String value) =>
         Uri.encodeComponent(EncryptionManager.encryptData(value));
-
     goRouter.pushNamed(
       AppRoutes.approvalLogHistory,
       queryParameters: {
@@ -324,13 +296,12 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
                   _hasQuotedSelection(list, selected) &&
                   !list.every(_isMaterialApproved) &&
                   !_isEditDisabled;
-
               return CustomButton(
                 text: 'Finalize Vendor',
                 onPressed: canFinalize ? _onFinalize : () {},
                 textColor: AppColor.white,
                 backgroundColor: AppColor.green,
-                isDisable: !canFinalize || _isEditDisabled,
+                isDisable: !canFinalize,
               );
             },
           ),
@@ -343,7 +314,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       builder: (context, _) {
         if (!_isCompareMode.value) return const SizedBox.shrink();
         final count = _compareSelected.value.length;
-
         return Row(
           spacing: 10,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -374,7 +344,14 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
     return BlocBuilder<FinalizeVendorCubit, FinalizeVendorState>(
       builder: (context, state) {
         if (state.isLoading ?? false) return loader();
-
+        if (state.materialWiseQuotationList.isEmpty) {
+          return Center(
+            child: noDataWidget(
+              iconSize: 160.w,
+              message: 'No Material Wise Quotation Found',
+            ),
+          );
+        }
         return ListenableBuilder(
           listenable: Listenable.merge([
             _isCompareMode,
@@ -406,7 +383,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       detailId,
       ScrollController.new,
     );
-
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: commonCardDecoration(),
@@ -496,7 +472,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
     final isQuoted = vendor.amount > 0;
     final isSelected = _selectedVendors.value[detailId] == vendor.vendorId;
     final canSelect = isQuoted && !_isEditDisabled && _canChangeVendor(item);
-
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: canSelect ? () => _toggleVendor(detailId, vendor.vendorId) : null,
@@ -506,7 +481,10 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
           color: AppColor.lightBlue.withValues(alpha: isSelected ? 0.6 : 0.3),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? AppColor.primary : AppColor.lightBlue,
+            color:
+                isSelected
+                    ? AppColor.primary.withValues(alpha: 0.5)
+                    : AppColor.lightBlue,
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -606,7 +584,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
 
   Widget _buildQuoteDetails(MaterialWiseVendorQuotationModel vendor) {
     final titleStyle = AppTextStyle.ts12M(color: AppColor.grey);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -685,7 +662,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
 
   String _vendorSubTitle(MaterialWiseVendorQuotationModel vendor) =>
       '${vendor.vendorName}${vendor.amount > 0 ? ' > ${vendor.amount.toIndianCurrency()}' : ''}';
-
   Widget _divider() => const Padding(
     padding: EdgeInsets.symmetric(vertical: 6),
     child: Divider(height: 1, color: AppColor.dividerColor),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_state.dart';
@@ -61,6 +62,9 @@ class _QuotationScreenState extends State<QuotationScreen> {
             builder: (context, state) {
               if (state.isLoading ?? false) {
                 return loader();
+              }
+              if (state.vendorQuotationList.isEmpty) {
+                return Center(child: noDataWidget(iconSize: 160.w));
               }
               return ListView.separated(
                 shrinkWrap: true,

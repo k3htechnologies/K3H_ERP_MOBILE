@@ -10,6 +10,7 @@ import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_state.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/pages/widgets/quotation_tile.dart';
+import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
@@ -42,6 +43,7 @@ class QuotationDetailScreen extends StatefulWidget {
 
 class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   late final QuotationCubit _cubit;
+  late AuthorizationModel _routeAuthorizationModel;
   final _deliveryCtrl = TextEditingController();
   final _paymentCtrl = TextEditingController();
   final MultiFilePickerModel _quotationFile = MultiFilePickerModel(
@@ -61,6 +63,9 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   void initState() {
     super.initState();
     _cubit = context.read<QuotationCubit>();
+    _routeAuthorizationModel =
+        Authorization.routeAuthorizationMap[AppRoutes.getQuotation] ??
+        AuthorizationModel();
   }
 
   @override
@@ -337,7 +342,10 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                 ),
               ),
               if (!editing)
-                CustomIconButton.edit(onPressed: () => _startEdit(terms)),
+                CustomIconButton.edit(
+                  isDisabled: !_routeAuthorizationModel.isAction,
+                  onPressed: () => _startEdit(terms),
+                ),
             ],
           ),
           if (!editing)

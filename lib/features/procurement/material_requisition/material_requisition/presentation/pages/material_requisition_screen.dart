@@ -551,7 +551,10 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                               children: [
                                 CustomIconButton.edit(
                                   isDisabled:
-                                      !_routeAuthorizationModel.isAction,
+                                      !_routeAuthorizationModel.isAction ||
+                                      materialRequisition.approvalStatus
+                                              .toUpperCase() !=
+                                          'PENDING',
                                   onPressed: () async {
                                     await _materialRequisitionCubit
                                         .clearMaterialList();
@@ -573,7 +576,10 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                 ),
                                 CustomIconButton.delete(
                                   isDisabled:
-                                      !_routeAuthorizationModel.isAction,
+                                      !_routeAuthorizationModel.isAction ||
+                                      materialRequisition.approvalStatus
+                                              .toUpperCase() !=
+                                          'PENDING',
                                   onPressed: () {
                                     _showPopupToDeleteMaterialRequisition(
                                       context: context,

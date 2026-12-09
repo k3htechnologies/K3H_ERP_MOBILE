@@ -77,35 +77,52 @@ class _AddMaterialRequisitionScreenState
   void _prefill() {
     if (!_isEditMode) return;
     final initial = widget.materialRequisitionModel!;
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final model = await _materialRequisitionCubit.getMaterialRequisitionById(
-        context,
-        initial.projectId,
-        initial.materialRequisitionId,
-      );
-      if (!mounted || model == null) return;
+      if (!mounted) return;
 
-      _details = model;
+      DialogHelper.showProcessingOverlay(context);
+      var overlayShown = true;
 
-      selectedDocuments.fileNameList =
-          model.attachmentsURL.isNotEmpty
-              ? model.attachmentsURL.split(',')
-              : [];
-      _materialRequisitionCubit.initializeMaterialList(
-        model.materialRequisitionDetailData,
-      );
-      _remarkC.text = model.remarks;
+      try {
+        final model = await _materialRequisitionCubit
+            .getMaterialRequisitionById(
+              context,
+              initial.projectId,
+              initial.materialRequisitionId,
+            );
+        if (!mounted || model == null) return;
 
-      _selectedProject.value = projectList.firstWhere(
-        (e) => e['zAttributesId'] == model.projectId,
-        orElse: () => {'zAttributesId': model.projectId, 'DisplayName': ''},
-      );
+        _details = model;
 
-      _projectSetupStatus.value = await _materialRequisitionCubit
-          .fetchProjectSetupStatus(
-            context: context,
-            projectId: model.projectId,
-          );
+        selectedDocuments.fileNameList =
+            model.attachmentsURL.isNotEmpty
+                ? model.attachmentsURL.split(',')
+                : [];
+        _materialRequisitionCubit.initializeMaterialList(
+          model.materialRequisitionDetailData,
+        );
+        _remarkC.text = model.remarks;
+
+        _selectedProject.value = projectList.firstWhere(
+          (e) => e['zAttributesId'] == model.projectId,
+          orElse: () => {'zAttributesId': model.projectId, 'DisplayName': ''},
+        );
+
+        final status = await _materialRequisitionCubit.fetchProjectSetupStatus(
+          context: context,
+          projectId: model.projectId,
+          showLoader: false,
+        );
+        if (!mounted) return;
+        _projectSetupStatus.value = status;
+      } catch (e) {
+        debugPrint(e.toString());
+      } finally {
+        if (overlayShown && mounted) {
+          goRouter.pop();
+        }
+      }
     });
   }
 
