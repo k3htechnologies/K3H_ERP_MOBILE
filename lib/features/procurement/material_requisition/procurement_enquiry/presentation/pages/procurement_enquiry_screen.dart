@@ -56,6 +56,19 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
 
   String _idOf(MaterialRequisitionDetailModel m) =>
       m.materialRequisitionDetailId.toString();
+  bool get _isEditDisabled {
+    final overview =
+        context
+            .read<MaterialRequisitionCubit>()
+            .state
+            .materialRequisitionOverview;
+    final status = overview?.materialRequisitionStatus.trim().toUpperCase();
+    final approval = overview?.approvalStatus.trim().toUpperCase();
+    return status == 'CLOSED' ||
+        status == 'COMPLETED' ||
+        approval != 'APPROVED' ||
+        !_routeAuthorizationModel.isAction;
+  }
 
   void _select(
     ValueNotifier<Set<String>> notifier,

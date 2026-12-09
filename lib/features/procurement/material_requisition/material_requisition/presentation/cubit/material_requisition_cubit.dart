@@ -303,21 +303,22 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     required String type,
   }) async {
     DialogHelper.showProcessingOverlay(context);
-    var closeResult = await _materialRequisitionRepository
-        .closeMaterialRequisition(
-          projectId: materialRequisitionModel.projectId,
-          materialRequisitionId: materialRequisitionModel.materialRequisitionId,
-          uniqueKey: materialRequisitionModel.uniquekey,
-          type: type,
-          closeCompletionRemark: closeCompletionRemark,
-        );
+    var result = await _materialRequisitionRepository.closeMaterialRequisition(
+      projectId: materialRequisitionModel.projectId,
+      materialRequisitionId: materialRequisitionModel.materialRequisitionId,
+      uniqueKey: materialRequisitionModel.uniquekey,
+      type: type,
+      closeCompletionRemark: closeCompletionRemark,
+    );
     goRouter.pop();
-    closeResult.fold(
+    result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
         showErrorMessage(context, 'Error', failure.message);
       },
       (response) {
+        goRouter.pop();
+        //LEAD TO LISTING SCREEN
         goRouter.pop();
         getMaterialRequisitionList(context, 1);
         showSuccessMessage(context, subTitle: response['message']);

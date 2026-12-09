@@ -134,128 +134,159 @@ class _MaterialRequisitionViewScreenState
     super.dispose();
   }
 
+  bool get _canUpdateMaterialRequisitionStatus {
+    final overview =
+        _materialRequisitionCubit.state.materialRequisitionOverview;
+
+    final status = overview?.materialRequisitionStatus.trim().toUpperCase();
+    final approval = overview?.approvalStatus.trim().toUpperCase();
+
+    return status != 'CLOSED' &&
+        status != 'COMPLETED' &&
+        approval == 'APPROVED';
+  }
+
   Future<void> _showPopupToCloseMaterialRequisition(
     BuildContext context,
     MaterialRequisitionModel materialRequisition,
     String type,
   ) async {
     final remarkController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
     await DialogHelper.showCustomDialogue(
       context,
-      title: 'Close Material Requisition',
-      childContent: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CustomTextField(
-            textController: remarkController,
-            title: "Remark",
-            isRequired: true,
-            hint: "Enter Remark",
-            minLines: 3,
-            maxLines: 3,
-          ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: AppColor.primary.withValues(alpha: 0.3),
-              ),
-              borderRadius: BorderRadius.circular(8),
+      title: '$type Material Requisition',
+      childContent: Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomTextField(
+              textController: remarkController,
+              title: "Remark",
+              isRequired: true,
+              hint: "Enter Remark",
+              minLines: 3,
+              maxLines: 3,
+              validator: (v) {
+                if (v == null || v.isEmpty) {
+                  return 'Remark is required.';
+                }
+                return null;
+              },
             ),
-            child:
-                type == 'Close'
-                    ? Text.rich(
-                      TextSpan(
-                        style: AppTextStyle.ts12M(color: AppColor.grey),
-                        children: [
-                          TextSpan(text: 'By selecting this option, the '),
-                          TextSpan(
-                            text: 'Material Requisition',
-                            style: AppTextStyle.ts12SB(
-                              color: AppColor.black.withValues(alpha: 0.7),
-                            ),
-                          ),
-                          TextSpan(text: ' will be marked as '),
-                          TextSpan(
-                            text: 'Closed',
-                            style: AppTextStyle.ts12SB(
-                              color: AppColor.black.withValues(alpha: 0.7),
-                            ),
-                          ),
-                          TextSpan(text: ' and cannot be changed later.'),
-                        ],
-                      ),
-                    )
-                    : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text.rich(
-                          TextSpan(
-                            style: AppTextStyle.ts12M(color: AppColor.grey),
-                            children: [
-                              TextSpan(text: 'By selecting this option, the '),
-                              TextSpan(
-                                text: 'Material Requisition',
-                                style: AppTextStyle.ts12SB(
-                                  color: AppColor.black.withValues(alpha: 0.7),
-                                ),
-                              ),
-                              TextSpan(text: ' will be marked as '),
-                              TextSpan(
-                                text: 'Completed',
-                                style: AppTextStyle.ts12SB(
-                                  color: AppColor.black.withValues(alpha: 0.7),
-                                ),
-                              ),
-                              TextSpan(text: ' and cannot be changed later.'),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'The following must be completed:',
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: AppColor.primary.withValues(alpha: 0.3),
+                ),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child:
+                  type == 'Close'
+                      ? Text.rich(
+                        TextSpan(
                           style: AppTextStyle.ts12M(color: AppColor.grey),
+                          children: [
+                            TextSpan(text: 'By selecting this option, the '),
+                            TextSpan(
+                              text: 'Material Requisition',
+                              style: AppTextStyle.ts12SB(
+                                color: AppColor.black.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            TextSpan(text: ' will be marked as '),
+                            TextSpan(
+                              text: 'Closed',
+                              style: AppTextStyle.ts12SB(
+                                color: AppColor.black.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            TextSpan(text: ' and cannot be changed later.'),
+                          ],
                         ),
-                        const SizedBox(height: 8),
-                        ...[
-                          'Vendor Finalization',
-                          'Vendor Finalization Approval',
-                          'Purchase Order',
-                          'GRN (Goods Received Note)',
-                          'Invoice',
-                          'Invoice Payment – Fully Paid',
-                        ].map(
-                          (item) => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      )
+                      : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              style: AppTextStyle.ts12M(color: AppColor.grey),
                               children: [
-                                Padding(
-                                  padding: EdgeInsets.only(left: 8, right: 10),
-                                  child: Text(
-                                    '•',
-                                    style: AppTextStyle.ts12M(
-                                      color: AppColor.grey,
+                                TextSpan(
+                                  text: 'By selecting this option, the ',
+                                ),
+                                TextSpan(
+                                  text: 'Material Requisition',
+                                  style: AppTextStyle.ts12SB(
+                                    color: AppColor.black.withValues(
+                                      alpha: 0.7,
                                     ),
                                   ),
                                 ),
-                                Expanded(
-                                  child: Text(
-                                    item,
-                                    style: AppTextStyle.ts12M(
-                                      color: AppColor.grey,
+                                TextSpan(text: ' will be marked as '),
+                                TextSpan(
+                                  text: 'Completed',
+                                  style: AppTextStyle.ts12SB(
+                                    color: AppColor.black.withValues(
+                                      alpha: 0.7,
                                     ),
                                   ),
                                 ),
+                                TextSpan(text: ' and cannot be changed later.'),
                               ],
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-          ),
-        ],
+                          const SizedBox(height: 12),
+                          Text(
+                            'The following must be completed:',
+                            style: AppTextStyle.ts12M(color: AppColor.grey),
+                          ),
+                          const SizedBox(height: 8),
+                          ...[
+                            'Vendor Finalization',
+                            'Vendor Finalization Approval',
+                            'Purchase Order',
+                            'GRN (Goods Received Note)',
+                            'Invoice',
+                            'Invoice Payment – Fully Paid',
+                          ].map(
+                            (item) => Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      left: 8,
+                                      right: 10,
+                                    ),
+                                    child: Text(
+                                      '•',
+                                      style: AppTextStyle.ts12M(
+                                        color: AppColor.grey,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      item,
+                                      style: AppTextStyle.ts12M(
+                                        color: AppColor.grey,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+            ),
+          ],
+        ),
       ),
       bottomSection: Row(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -263,11 +294,12 @@ class _MaterialRequisitionViewScreenState
           CustomButton(
             text: "$type Requisition",
             onPressed: () {
+              if (!formKey.currentState!.validate()) return;
               _materialRequisitionCubit.closeCompletionMaterialRequisition(
                 context: context,
                 materialRequisitionModel: materialRequisition,
                 closeCompletionRemark: remarkController.text.trim(),
-                type: type,
+                type: type.toUpperCase() == 'CLOSE' ? 'Closed' : 'Completed',
               );
             },
           ),
@@ -328,46 +360,61 @@ class _MaterialRequisitionViewScreenState
                                       color: AppColor.grey,
                                     ),
                                   ),
+                                  if (!_canUpdateMaterialRequisitionStatus) ...[
+                                    TextSpan(
+                                      text: " > ",
+                                      style: AppTextStyle.ts14M(
+                                        color: AppColor.black,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: overview.materialRequisitionStatus,
+                                      style: AppTextStyle.ts14M(
+                                        color: AppColor.grey,
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
-                            Row(
-                              spacing: 10,
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                CustomButton(
-                                  borderColor: AppColor.darkGreen10.withValues(
-                                    alpha: 0.1,
+                            if (_canUpdateMaterialRequisitionStatus)
+                              Row(
+                                spacing: 10,
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  CustomButton(
+                                    borderColor: AppColor.darkGreen10
+                                        .withValues(alpha: 0.1),
+                                    backgroundColor: AppColor.darkGreen10
+                                        .withValues(alpha: 0.1),
+                                    textColor: AppColor.darkGreen10,
+                                    text: 'Completed',
+                                    onPressed: () {
+                                      _showPopupToCloseMaterialRequisition(
+                                        context,
+                                        overview,
+                                        "Complete",
+                                      );
+                                    },
                                   ),
-                                  backgroundColor: AppColor.darkGreen10
-                                      .withValues(alpha: 0.1),
-                                  textColor: AppColor.darkGreen10,
-                                  text: 'Completed',
-                                  onPressed: () {
-                                    _showPopupToCloseMaterialRequisition(
-                                      context,
-                                      overview,
-                                      "Complete",
-                                    );
-                                  },
-                                ),
-                                CustomButton(
-                                  backgroundColor: AppColor.lightRed.withValues(
-                                    alpha: 0.5,
+                                  CustomButton(
+                                    backgroundColor: AppColor.lightRed
+                                        .withValues(alpha: 0.5),
+                                    borderColor: AppColor.lightRed,
+                                    textColor: AppColor.red,
+                                    text: 'Close Requisition',
+                                    onPressed: () {
+                                      _showPopupToCloseMaterialRequisition(
+                                        context,
+                                        overview,
+                                        "Close",
+                                      );
+                                    },
                                   ),
-                                  borderColor: AppColor.lightRed,
-                                  textColor: AppColor.red,
-                                  text: 'Close Requisition',
-                                  onPressed: () {
-                                    _showPopupToCloseMaterialRequisition(
-                                      context,
-                                      overview,
-                                      "Close",
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
+                                ],
+                              )
+                            else
+                              SizedBox(),
                           ],
                         ),
                       ),
@@ -395,9 +442,10 @@ class _MaterialRequisitionViewScreenState
                                       MaterialRequisitionTab.enquiry =>
                                         ProcurementEnquiryScreen(),
                                       MaterialRequisitionTab.quotation =>
-                                        QuotationScreen(),
+                                        QuotationScreen(overview: overview!),
                                       MaterialRequisitionTab.finalizeVendor =>
                                         FinalizeVendorScreen(
+                                          overview: overview!,
                                           onLoad: _loadOverview,
                                         ),
                                       _ => _overView(overview),

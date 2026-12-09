@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_state.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/pages/quotation_details_screen.dart';
@@ -15,7 +15,8 @@ import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class QuotationScreen extends StatefulWidget {
-  const QuotationScreen({super.key});
+  final MaterialRequisitionModel overview;
+  const QuotationScreen({super.key, required this.overview});
 
   @override
   State<QuotationScreen> createState() => _QuotationScreenState();
@@ -23,32 +24,15 @@ class QuotationScreen extends StatefulWidget {
 
 class _QuotationScreenState extends State<QuotationScreen> {
   late QuotationCubit _quotationCubit;
-  late MaterialRequisitionCubit _materialRequisitionCubit;
 
   @override
   void initState() {
     _quotationCubit = context.read<QuotationCubit>();
-    _materialRequisitionCubit = context.read<MaterialRequisitionCubit>();
     _quotationCubit.getSelectedVendorForQuotation(
       context: context,
-      materialRequisitionId:
-          _materialRequisitionCubit
-              .state
-              .materialRequisitionOverview
-              ?.materialRequisitionId ??
-          0,
-      uniqueKey:
-          _materialRequisitionCubit
-              .state
-              .materialRequisitionOverview
-              ?.uniquekey ??
-          '',
-      projectId:
-          _materialRequisitionCubit
-              .state
-              .materialRequisitionOverview
-              ?.projectId ??
-          0,
+      materialRequisitionId: widget.overview.materialRequisitionId,
+      uniqueKey: widget.overview.uniquekey,
+      projectId: widget.overview.projectId,
     );
     super.initState();
   }
@@ -124,19 +108,13 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                                 'vendorId':
                                                     vendorQuotation.vendorId,
                                                 'materialRequisitionId':
-                                                    _materialRequisitionCubit
-                                                        .state
-                                                        .materialRequisitionOverview
-                                                        ?.materialRequisitionId ??
-                                                    0,
+                                                    widget
+                                                        .overview
+                                                        .materialRequisitionId,
                                                 'uniqueKey':
                                                     vendorQuotation.uniquekey,
                                                 'projectId':
-                                                    _materialRequisitionCubit
-                                                        .state
-                                                        .materialRequisitionOverview
-                                                        ?.projectId ??
-                                                    0,
+                                                    widget.overview.projectId,
                                               },
                                             );
                                             _quotationCubit.clearSelection();

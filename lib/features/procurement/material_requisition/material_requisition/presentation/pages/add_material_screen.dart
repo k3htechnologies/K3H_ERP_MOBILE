@@ -33,14 +33,12 @@ class AddMaterialScreen extends StatefulWidget {
   final MaterialRequisitionDetailModel? materialDetails;
   final int projectId;
   final int? index;
-
   const AddMaterialScreen({
     super.key,
     required this.materialDetails,
     required this.index,
     required this.projectId,
   });
-
   @override
   State<AddMaterialScreen> createState() => _AddMaterialScreenState();
 }
@@ -49,23 +47,18 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     with SingleTickerProviderStateMixin {
   static const String _direct = 'Direct';
   static const String _inDirect = 'In - Direct';
-
   final _budgetRepository = serviceLocator<BudgetRepository>();
   final MaterialMasterRepository _materialMasterRepository =
       serviceLocator<MaterialMasterRepository>();
   final SubMaterialMasterRepository _subMaterialMasterRepository =
       serviceLocator<SubMaterialMasterRepository>();
-
   late final MaterialRequisitionCubit _cubit;
   late final TabController _tabController;
-
   late final List<String> _types;
-
   // IN-DIRECT
   final _material = ValueNotifier<_Option?>(null);
   final _subMaterial = ValueNotifier<_Option?>(null);
   final _inDirectDate = ValueNotifier<DateTime?>(null);
-
   // DIRECT (BUDGET)
   final _budgetList = ValueNotifier<List<BudgetModel>>([]);
   final _category = ValueNotifier<_Option?>(null);
@@ -73,18 +66,14 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
   final _description = ValueNotifier<_Option?>(null);
   final _directSubMaterial = ValueNotifier<_Option?>(null);
   final _directDate = ValueNotifier<DateTime?>(null);
-
   late TextEditingController _quantityC, _remarkC;
   final _inDirectFormKey = GlobalKey<FormState>();
   final _directFormKey = GlobalKey<FormState>();
-
   bool get _isEditMode => widget.materialDetails != null;
   bool get _isInDirectEdit =>
       _isEditMode &&
       widget.materialDetails!.materialRequisitionType == _inDirect;
-
   bool get _isInDirectTab => _types[_tabController.index] == _inDirect;
-
   @override
   void initState() {
     super.initState();
@@ -97,9 +86,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
       vsync: this,
       initialIndex: startIndex < 0 ? 0 : startIndex,
     );
-
     _prefill();
-
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (_types.contains(_direct)) await _loadBudget();
       if (_isInDirectEdit && mounted) await _loadInDirectDetails();
@@ -122,10 +109,8 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
   void _prefill() {
     if (!_isEditMode) return;
     final d = widget.materialDetails!;
-
     _quantityC.text = d.materialQuantity.toString();
     _remarkC.text = d.remark;
-
     if (_isInDirectEdit) {
       _material.value = {
         "DisplayName": d.materialName,
@@ -167,11 +152,9 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     _tabController.dispose();
     _quantityC.dispose();
     _remarkC.dispose();
-
     _material.dispose();
     _subMaterial.dispose();
     _inDirectDate.dispose();
-
     _budgetList.dispose();
     _category.dispose();
     _subCategory.dispose();
@@ -186,7 +169,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
 
   String _yesNo(dynamic v) {
     final value = v.toString().toLowerCase();
-    return (value == 'true' || value == '1') ? 'Yes' : 'No';
+    return (value == 'true') ? 'Yes' : 'No';
   }
 
   DateTime _todayPlus(int days) {
@@ -199,14 +182,13 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     try {
       final result = await _budgetRepository.pullBudget(
         pageNumber: 1,
-        pageSize: 10000,
+        pageSize: 100000,
         queryParams: {
           "ProjectId": widget.projectId,
           "IsCheckPermission": false,
           "ApprovalStatus": "APPROVED",
         },
       );
-
       result.fold(
         (failure) {
           showErrorMessage(context, 'Error', failure.message);
@@ -228,7 +210,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
   int? get _l2 => _subCategory.value?['zAttributesId'];
   int? get _l3 => _description.value?['zAttributesId'];
   int? get _l4 => _directSubMaterial.value?['zAttributesId'];
-
   List<_Option> _levelItems({
     required String level,
     required bool Function(BudgetModel e) test,
@@ -248,7 +229,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     id: (e) => e.levelId1,
     name: (e) => e.level1Name,
   );
-
   List<_Option> get _subCategoryList =>
       _l1 == null
           ? []
@@ -258,7 +238,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
             id: (e) => e.levelId2,
             name: (e) => e.level2Name,
           );
-
   List<_Option> get _descriptionList =>
       (_l1 == null || _l2 == null)
           ? []
@@ -268,7 +247,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
             id: (e) => e.levelId3,
             name: (e) => e.level3Name,
           );
-
   List<_Option> get _directSubMaterialList =>
       (_l1 == null || _l2 == null || _l3 == null)
           ? []
@@ -280,7 +258,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
             id: (e) => e.levelId4,
             name: (e) => e.level4Name,
           );
-
   BudgetModel? get _selectedBudget {
     if (_l1 == null || _l2 == null || _l3 == null || _l4 == null) return null;
     for (final e in _budgetList.value) {
@@ -297,7 +274,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
 
   DateTime? get _directLeadDate {
     final item = _selectedBudget;
-    return item == null ? null : _todayPlus(_toInt(item.level4LeadTimeInDays));
+    return item == null ? null : _todayPlus(item.level4LeadTimeInDays);
   }
 
   // SELECTING A LEVEL RESETS ALL LEVELS BELOW IT
@@ -361,7 +338,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
       "MaterialMasterId": materialId,
       "SubMaterialName": value,
     };
-
     var result = await _subMaterialMasterRepository.getSubMaterialList(
       pageNumber: pageNumber,
       pageSize: 20,
@@ -406,7 +382,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
           "SubMaterialMasterId": d.subMaterialMasterId,
         },
       );
-
       result.fold(
         (failure) {
           if (mounted) showErrorMessage(context, 'Error', failure.message);
@@ -439,7 +414,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
 
   _Option? _first(List<_Option>? selected) =>
       (selected == null || selected.isEmpty) ? null : selected.first;
-
   void _setMaterial(_Option? value) {
     _material.value = value;
     _setSubMaterial(null);
@@ -451,22 +425,20 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
   }
 
   void _submit() => _isInDirectTab ? _submitInDirect() : _submitDirect();
-
   void _submitInDirect() {
     if (!_inDirectFormKey.currentState!.validate()) return;
     final material = _material.value;
     final sub = _subMaterial.value;
     if (material == null || sub == null) return;
-
     _saveMaterial(
       _buildMaterial(
         type: _inDirect,
-        materialMasterId: _toInt(material['zAttributesId']),
+        materialMasterId: material['zAttributesId'],
         materialCode: material['Code']?.toString() ?? '',
         materialName: material['DisplayName']?.toString() ?? '',
         subMaterialName: sub['DisplayName']?.toString() ?? '',
-        subMaterialMasterId: _toInt(sub['zAttributesId']),
-        uomMasterId: _toInt(sub['UomMasterId']),
+        subMaterialMasterId: sub['zAttributesId'],
+        uomMasterId: sub['UomMasterId'],
         uomCode: sub['UomCode']?.toString() ?? '',
         uom: sub['Uom']?.toString() ?? '',
         requiredDate: _inDirectDate.value,
@@ -478,7 +450,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     if (!_directFormKey.currentState!.validate()) return;
     final item = _selectedBudget;
     if (item == null) return;
-
     _saveMaterial(
       _buildMaterial(
         type: _direct,
@@ -512,24 +483,19 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     final old = widget.materialDetails;
     // ONLY AN EDITED IN-DIRECT ROW KEEPS OLD APPROVAL STATUS AND MODIFIED INFO
     final keepOld = _isEditMode && type == _inDirect;
-
     return MaterialRequisitionDetailModel(
       materialRequisitionDetailId:
           _isEditMode ? old!.materialRequisitionDetailId : 0,
       uniquekey: _isEditMode ? old!.uniquekey : '',
-
       materialMasterId: materialMasterId,
       materialCode: materialCode,
       materialName: materialName,
       subMaterialName: subMaterialName,
       subMaterialMasterId: subMaterialMasterId,
-
       uomMasterId: uomMasterId,
       uomCode: uomCode,
       uom: uom,
-
       materialRequisitionType: type,
-
       levelId1: budget?.levelId1 ?? 0,
       level1Name: budget?.level1Name ?? '',
       levelId2: budget?.levelId2 ?? 0,
@@ -540,11 +506,9 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
       level4Name: budget?.level4Name ?? '',
       level4SubMaterialUomCode: budget?.level4SubMaterialUomCode ?? '',
       level4SubMaterialUom: budget?.level4SubMaterialUom ?? '',
-
       materialQuantity: double.tryParse(_quantityC.text) ?? 0,
       requiredDate: requiredDate ?? DateTime.now(),
       remark: _remarkC.text.trim(),
-
       materialReceivedQuantityTillDate:
           _isEditMode ? old!.materialReceivedQuantityTillDate : 0,
       approvalStatus: keepOld ? old!.approvalStatus : '',
@@ -920,13 +884,11 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
           final item = _subMaterial.value!;
           return [
             {'title': 'UOM', 'value': item['UomCode']?.toString() ?? ''},
-            if (item['LeadTimeInDays'] != null)
-              {
-                'title': 'Lead Time (Days)',
-                'value': _toInt(item['LeadTimeInDays']).addCommas(),
-              },
-            if (item['IsTolerant'] != null)
-              {'title': 'Is Tolerant', 'value': _yesNo(item['IsTolerant'])},
+            {
+              'title': 'Lead Time (Days)',
+              'value': item['LeadTimeInDays'].toString(),
+            },
+            {'title': 'Is Tolerant', 'value': _yesNo(item['IsTolerant'])},
           ];
         }),
         ValueListenableBuilder(

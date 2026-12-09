@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:k3h_erp_app/core/models/file_picker.model.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/data/model/quotation.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_state.dart';
@@ -76,6 +77,20 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     _deliveryCtrl.dispose();
     _paymentCtrl.dispose();
     super.dispose();
+  }
+
+  bool get _isEditDisabled {
+    final overview =
+        context
+            .read<MaterialRequisitionCubit>()
+            .state
+            .materialRequisitionOverview;
+    final status = overview?.materialRequisitionStatus.trim().toUpperCase();
+    final approval = overview?.approvalStatus.trim().toUpperCase();
+    return status == 'CLOSED' ||
+        status == 'COMPLETED' ||
+        approval != 'APPROVED' ||
+        !_routeAuthorizationModel.isAction;
   }
 
   VendorQuotationModel? _vendorOf(QuotationState s) => s.vendorQuotationList
@@ -343,7 +358,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
               ),
               if (!editing)
                 CustomIconButton.edit(
-                  isDisabled: !_routeAuthorizationModel.isAction,
+                  isDisabled: _isEditDisabled,
                   onPressed: () => _startEdit(terms),
                 ),
             ],

@@ -210,7 +210,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
       children: [
         if (showCheckbox) ...[
           CustomCheckBox(
-            isDisabled: !_routeAuthorizationModel.isAction,
+            isDisabled: _isEditDisabled,
             isSelected: value,
             onChanged: onChanged,
           ),
@@ -240,9 +240,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
       key: ValueKey(item.materialRequisitionDetailId),
       borderRadius: BorderRadius.circular(8),
       onTap:
-          !_routeAuthorizationModel.isAction
-              ? null
-              : () => _onMaterialsToggled([id], !selected),
+          _isEditDisabled ? null : () => _onMaterialsToggled([id], !selected),
       child: Container(
         decoration: BoxDecoration(
           color: selected ? AppColor.lightBlueBg2 : AppColor.white,
@@ -272,8 +270,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                               children: [
                                 CustomCheckBox(
                                   isSelected: selected,
-                                  isDisabled:
-                                      !_routeAuthorizationModel.isAction,
+                                  isDisabled: _isEditDisabled,
                                   onChanged:
                                       (v) =>
                                           _onMaterialsToggled([id], v == true),
@@ -368,7 +365,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                   children: [
                     CustomCheckBox(
                       isSelected: selected,
-                      isDisabled: !_routeAuthorizationModel.isAction,
+                      isDisabled: _isEditDisabled,
                       onChanged:
                           (v) => _select(_selectedVendors, [id], v == true),
                     ),

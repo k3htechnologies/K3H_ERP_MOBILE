@@ -9,6 +9,7 @@ import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/model/material_wise_quotation.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/presentation/cubit/finalize_vendor_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
@@ -23,8 +24,13 @@ import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class FinalizeVendorScreen extends StatefulWidget {
+  final MaterialRequisitionModel overview;
   final VoidCallback onLoad;
-  const FinalizeVendorScreen({super.key, required this.onLoad});
+  const FinalizeVendorScreen({
+    super.key,
+    required this.overview,
+    required this.onLoad,
+  });
   @override
   State<FinalizeVendorScreen> createState() => _FinalizeVendorScreenState();
 }
@@ -42,15 +48,9 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
   int get _projectId =>
       _materialRequisitionCubit.state.materialRequisitionOverview?.projectId ??
       0;
-  int get _requisitionId =>
-      _materialRequisitionCubit
-          .state
-          .materialRequisitionOverview
-          ?.materialRequisitionId ??
-      0;
-  String get _uniqueKey =>
-      _materialRequisitionCubit.state.materialRequisitionOverview?.uniquekey ??
-      '';
+  int get _requisitionId => widget.overview.materialRequisitionId;
+  String get _uniqueKey => widget.overview.uniquekey;
+
   List<MaterialWiseQuotationModel> get _materials =>
       _finalizeVendorCubit.state.materialWiseQuotationList;
   bool get _isAllSelected =>
@@ -100,10 +100,9 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
   }
 
   bool get _isEditDisabled {
-    final overview =
-        _materialRequisitionCubit.state.materialRequisitionOverview;
-    final status = overview?.materialRequisitionStatus.trim().toUpperCase();
-    final approval = overview?.approvalStatus.trim().toUpperCase();
+    final overview = widget.overview;
+    final status = overview.materialRequisitionStatus.trim().toUpperCase();
+    final approval = overview.approvalStatus.trim().toUpperCase();
     return status == 'CLOSED' ||
         status == 'COMPLETED' ||
         approval != 'APPROVED' ||
