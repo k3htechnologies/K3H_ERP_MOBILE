@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:bloc/bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:k3h_erp_app/core/base_state.dart';
@@ -9,15 +8,12 @@ import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_v
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
-
 part 'finalize_vendor_state.dart';
 
 class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
   FinalizeVendorCubit() : super(FinalizeVendorState.initial());
-
   final FinalizeVendorRepository finalizeVendorRepository =
       serviceLocator<FinalizeVendorRepository>();
-
   Future<bool> addFinalizedVendor({
     required BuildContext context,
     required int materialRequisitionId,
@@ -37,25 +33,20 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
               'VendorId': vendor.vendorId,
             },
     ];
-
     if (details.isEmpty) {
       showErrorMessage(context, 'Error', 'Please select a quoted vendor');
       return false;
     }
-
     final body = {
       'MaterialRequisitionId': materialRequisitionId.toString(),
       'Uniquekey': uniqueKey,
       'ProjectId': projectId.toString(),
       'MaterialRequisitionDetailIdWiseVendorIdJSON': jsonEncode(details),
     };
-
     emit(state.copyWith(isLoading: true));
-
     final result = await finalizeVendorRepository.addFinalizedVendor(
       body: body,
     );
-
     return await result.fold(
       (failure) async {
         emit(state.copyWith(isLoading: false));
@@ -67,7 +58,6 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
       (response) async {
         emit(state.copyWith(isLoading: false));
         showSuccessMessage(context, subTitle: response['message']);
-
         await getMaterialWiseQuotation(
           context: context,
           materialRequisitionId: materialRequisitionId,
@@ -86,13 +76,11 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
     required String uniquekey,
   }) async {
     emit(state.copyWith(isLoading: true));
-
     final result = await finalizeVendorRepository.getMaterialWiseQuotation(
       materialRequisitionId: materialRequisitionId,
       projectId: projectId,
       uniquekey: uniquekey,
     );
-
     result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
@@ -100,7 +88,6 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
       },
       (response) {
         final rawData = response['data'] as List<MaterialWiseQuotationModel>;
-
         emit(
           state.copyWith(isLoading: false, materialWiseQuotationList: rawData),
         );
@@ -108,7 +95,7 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
     );
   }
 
-  Future exportExcelPdf({
+  Future exportExcel({
     required BuildContext context,
     required int materialRequisitionId,
     required int projectId,

@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -22,7 +21,6 @@ import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/custom_multi_file_picker.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
-
 import '../../../material_requisition/presentation/cubit/material_requisition_cubit.dart';
 
 class AddGrnScreen extends StatefulWidget {
@@ -31,7 +29,6 @@ class AddGrnScreen extends StatefulWidget {
   final String uniquekey;
   final GRNModel? grnModel;
   final int? index;
-
   const AddGrnScreen({
     super.key,
     required this.grnModel,
@@ -40,7 +37,6 @@ class AddGrnScreen extends StatefulWidget {
     required this.materialRequisitionId,
     required this.uniquekey,
   });
-
   @override
   State<AddGrnScreen> createState() => _AddGrnScreenState();
 }
@@ -50,17 +46,14 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
   late GrnCubit _grnCubit;
   late MaterialRequisitionCubit _materialRequisitionCubit;
   late TextEditingController _challanNumberC, _vehicleNumberC, _remarkC;
-
   //EDIT MODE
   bool get _isEditMode => widget.grnModel != null;
-
   MultiFilePickerModel selectedDocuments = MultiFilePickerModel(
     fileBytesList: [],
     fileNameList: [],
     deletedFileList: "",
   );
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-
   @override
   void initState() {
     super.initState();
@@ -88,13 +81,10 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
 
   void _saveForm() {
     if (!_formKey.currentState!.validate()) return;
-
     if (_grnCubit.state.materialList.isEmpty) {
       showErrorMessage(context, 'Error', "At least one material is required");
-
       return;
     }
-
     if (_isEditMode) {
       _grnCubit.updateGRN(
         context: context,
@@ -222,7 +212,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                             ),
                           ],
                         ),
-
                         if (state.materialList.isNotEmpty)
                           SizedBox(
                             height:
@@ -329,7 +318,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                       style: AppTextStyle.ts14M(color: AppColor.black),
                     ),
                     verticalSpacing(),
-
                     CustomTextField(
                       title: "Vehicle Number",
                       hint: "Enter Vehicle Number",
@@ -341,13 +329,11 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                         if (value == null || value.isEmpty) {
                           return "Vehicle Number is required.";
                         }
-
                         if (value.isNotEmpty) {
                           if (!InputValidator.isValidVehicle(value)) {
                             return "Vehicle Number is invalid";
                           }
                         }
-
                         return null;
                       },
                     ),
@@ -362,7 +348,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                         if (value == null || value.isEmpty) {
                           return "Challan Number is required.";
                         }
-
                         if (value.isNotEmpty) {
                           if (!InputValidator.isValidChallan(value)) {
                             return "Challan Number is invalid";
@@ -371,18 +356,15 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                         return null;
                       },
                     ),
-
                     CustomMultiFilePicker(
                       title: "Challan",
                       isRequired: true,
                       filePickType: FilePickType.both,
                       initialFileList: selectedDocuments.fileNameList,
-
                       onFilePickedCallback: (bytesList, fileNameList) {
                         selectedDocuments.fileNameList = fileNameList;
                         selectedDocuments.fileBytesList = bytesList;
                       },
-
                       onFileDeleteCallback: (
                         fileBytesList,
                         fileNameList,
@@ -399,7 +381,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                         return null;
                       },
                     ),
-
                     CustomTextField(
                       title: "Remark",
                       hint: "Enter Remark",
@@ -411,7 +392,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                         if (value == null || value.isEmpty) {
                           return "Remark is required.";
                         }
-
                         return null;
                       },
                     ),

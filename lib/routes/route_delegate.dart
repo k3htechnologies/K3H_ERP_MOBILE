@@ -6955,7 +6955,7 @@ final GoRouter goRouter = GoRouter(
                 return MaterialRequisitonScreen();
               },
             ),
-            
+
             GoRoute(
               path: AppRoutes.finalizeEditVendor,
               name: AppRoutes.finalizeEditVendor,
@@ -6969,10 +6969,13 @@ final GoRouter goRouter = GoRouter(
               builder: (context, state) {
                 final queryParameterMaterialRequisitionId =
                     state.uri.queryParameters['materialRequisitionId'];
+                final queryParameterMaterialRequisitionDetailId =
+                    state.uri.queryParameters['materialRequisitionDetailId'];
                 final queryParameterProjectId =
                     state.uri.queryParameters['projectId'];
                 final queryParameterUniquekey =
                     state.uri.queryParameters['uniquekey'];
+                final queryParameterType = state.uri.queryParameters['type'];
 
                 final materialRequisitionId =
                     queryParameterMaterialRequisitionId != null &&
@@ -6985,6 +6988,15 @@ final GoRouter goRouter = GoRouter(
                           ),
                         )
                         : 0;
+                final materialRequisitionDetailId =
+                    queryParameterMaterialRequisitionDetailId != null &&
+                            queryParameterMaterialRequisitionDetailId.isNotEmpty
+                        ? EncryptionManager.decryptData(
+                          Uri.decodeComponent(
+                            queryParameterMaterialRequisitionDetailId,
+                          ),
+                        )
+                        : "";
                 final projectId =
                     queryParameterProjectId != null &&
                             queryParameterProjectId.isNotEmpty
@@ -7001,11 +7013,18 @@ final GoRouter goRouter = GoRouter(
                           Uri.decodeComponent(queryParameterUniquekey),
                         )
                         : "";
-
+                final type =
+                    queryParameterType != null && queryParameterType.isNotEmpty
+                        ? EncryptionManager.decryptData(
+                          Uri.decodeComponent(queryParameterType),
+                        )
+                        : "";
                 return GeneratePurchaseOrderScreen(
                   materialRequisitionId: materialRequisitionId,
                   projectId: projectId,
                   uniquekey: uniquekey,
+                  materialRequisitionDetailId: materialRequisitionDetailId,
+                  type: type,
                 );
               },
             ),

@@ -17,14 +17,12 @@ import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 class QuotationScreen extends StatefulWidget {
   final MaterialRequisitionModel overview;
   const QuotationScreen({super.key, required this.overview});
-
   @override
   State<QuotationScreen> createState() => _QuotationScreenState();
 }
 
 class _QuotationScreenState extends State<QuotationScreen> {
   late QuotationCubit _quotationCubit;
-
   @override
   void initState() {
     _quotationCubit = context.read<QuotationCubit>();

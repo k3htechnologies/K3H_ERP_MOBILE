@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -30,7 +29,6 @@ class MakePaymentScreen extends StatefulWidget {
     required this.systemgeneratedCode,
     this.grn,
   });
-
   @override
   State<MakePaymentScreen> createState() => _MakePaymentScreenState();
 }
@@ -39,7 +37,6 @@ class _MakePaymentScreenState extends State<MakePaymentScreen> {
   late InvoiceCubit _invoiceCubit;
   late MaterialRequisitionCubit _materialRequisitionCubit;
   late ProjectModel _selectedProject;
-
   @override
   void initState() {
     super.initState();
@@ -240,7 +237,6 @@ class _MakePaymentScreenState extends State<MakePaymentScreen> {
               builder: (context, state) {
                 final invoiceDetails = state.invoiceList.first;
                 final invoice = state.invoiceList.first;
-
                 final isApproved =
                     invoice.invoiceStatus.toLowerCase() == "approved";
                 final approvalStatus = invoice.invoiceStatus;
@@ -386,7 +382,6 @@ class _MakePaymentScreenState extends State<MakePaymentScreen> {
                                   invoiceDetails.uploadInvoiceUrl.isEmpty,
                             ),
                           ),
-
                           horizontalSpacing(),
                           buildColumnTitleValue(
                             title: "Performance Report",
@@ -451,7 +446,6 @@ class _MakePaymentScreenState extends State<MakePaymentScreen> {
                                       },
                                     ),
                                   ),
-
                                 if (hasPayment) horizontalSpacing(),
 
                                 /// MAKE PAYMENT
@@ -494,7 +488,6 @@ class _MakePaymentScreenState extends State<MakePaymentScreen> {
                                     isApproved: true,
                                     remark: remark.trim(),
                                   );
-
                               if (context.mounted && isSuccess) {
                                 await _invoiceCubit.getInvoice(
                                   projectId: _selectedProject.projectId,
@@ -512,7 +505,6 @@ class _MakePaymentScreenState extends State<MakePaymentScreen> {
                                 );
                               }
                             },
-
                             onReject: (remark) async {
                               await context
                                   .read<UtilsCubit>()
@@ -526,7 +518,6 @@ class _MakePaymentScreenState extends State<MakePaymentScreen> {
                                     remark: remark.trim(),
                                   );
                             },
-
                             onThirdTap: () async {
                               final approvalLogHistoryList = await context
                                   .read<UtilsCubit>()
@@ -559,7 +550,6 @@ class _MakePaymentScreenState extends State<MakePaymentScreen> {
                                 );
                               }
                             },
-
                             popupTitle: "Invoice",
                             isMaster: true,
                           ),

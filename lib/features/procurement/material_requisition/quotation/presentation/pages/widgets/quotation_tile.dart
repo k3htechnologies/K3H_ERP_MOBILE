@@ -17,7 +17,6 @@ class QuotationLineTile extends StatefulWidget {
   final VoidCallback onChanged;
   final bool initiallyExpanded;
   final ValueChanged<bool> onExpansionChanged;
-
   const QuotationLineTile({
     super.key,
     required this.line,
@@ -28,7 +27,6 @@ class QuotationLineTile extends StatefulWidget {
     required this.initiallyExpanded,
     required this.onExpansionChanged,
   });
-
   @override
   State<QuotationLineTile> createState() => _QuotationLineTileState();
 }
@@ -40,15 +38,12 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
   late final _sgst = _c(widget.line.sgst);
   late final _cgst = _c(widget.line.cgst);
   late final _igst = _c(widget.line.ugst);
-
   // GST IS EDITABLE ONLY AFTER THE BASE AMOUNT IS ENTERED
   late final ValueNotifier<bool> _gstEnabled = ValueNotifier(
     _computeGstEnabled(),
   );
-
   // STOPS SGST/CGST/IGST CLEARING AND MIRRORING FROM RE-TRIGGERING EACH OTHER
   bool _mirroring = false;
-
   bool _computeGstEnabled() {
     final l = widget.line;
     return l.isLogistics
@@ -112,7 +107,6 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
 
   TextEditingController _c(double v) =>
       TextEditingController(text: v.toString());
-
   @override
   void dispose() {
     for (final c in [_rate, _install, _amount, _sgst, _cgst, _igst]) {
@@ -126,7 +120,6 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
     listenable: widget.revision,
     builder: (context, _) => build(),
   );
-
   Widget _f(
     String label,
     TextEditingController c,
@@ -157,7 +150,6 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
     hint: '0',
     readOnly: true,
   );
-
   Widget _labelValue(String label, String value) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 4,
@@ -166,7 +158,6 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
       Text(value, style: AppTextStyle.ts14M()),
     ],
   );
-
   Widget _taxChip(String name, double pct) => Expanded(
     child: Column(
       spacing: 4,
@@ -189,7 +180,6 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
       ],
     ),
   );
-
   Widget _grid2(Widget a, Widget b) => Container(
     margin: const EdgeInsets.only(bottom: 8),
     child: Row(
@@ -198,7 +188,6 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
       children: [Expanded(child: a), Expanded(child: b)],
     ),
   );
-
   Widget _taxTitle() => Container(
     margin: const EdgeInsets.only(top: 4, bottom: 8),
     child: Text(
@@ -206,7 +195,6 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
       style: AppTextStyle.ts12M(color: AppColor.grey),
     ),
   );
-
   @override
   Widget build(BuildContext context) {
     final l = widget.line;
@@ -218,7 +206,6 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
             : l.subMaterialName;
     final qtyUnit =
         '${l.materialQuantity.toStringAsFixed(l.materialQuantity % 1 == 0 ? 0 : 2)} ${l.uomCode}';
-
     return CustomExpandableCard(
       initiallyExpanded: widget.initiallyExpanded,
       onExpansionChanged: widget.onExpansionChanged,

@@ -8,30 +8,25 @@ abstract interface class InvoiceDatasource {
     required int materialRequisitionId,
     required String uniqueKey,
   });
-
   Future<Map<String, dynamic>> apicallAddUpdateMaterialRequisitionInvoice({
     required Map<String, String> body,
     required List<Map<String, dynamic>> fileList,
   });
-
   Future<Map<String, dynamic>> apicallDeleteMaterialRequisitionInvoice({
     required int projectId,
     required int materialRequisitionInvoiceId,
     required String uniqueKey,
     required int materialRequisitionId,
   });
-
   Future<Map<String, dynamic>> apicallAddUpdateMaterialRequisitionPayment({
     required Map<String, String> body,
     required List<Map<String, dynamic>> fileList,
   });
-
   Future<Map<String, dynamic>> apicallGetMaterialRequisitionPayment({
     required int projectId,
     required int materialRequisitionInvoiceId,
     required int materialRequisitionId,
   });
-
   Future<Map<String, dynamic>> apicallPullFinalizedVendor({
     required int projectId,
     required int materialRequisitionId,
@@ -41,7 +36,6 @@ abstract interface class InvoiceDatasource {
 
 class InvoiceDatasourceImpl implements InvoiceDatasource {
   final baseClient = BaseClient();
-
   @override
   Future<Map<String, dynamic>> apicallGetMaterialRequisitionInvoice({
     required int projectId,

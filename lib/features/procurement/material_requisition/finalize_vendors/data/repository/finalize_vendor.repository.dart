@@ -7,7 +7,6 @@ abstract interface class FinalizeVendorRepository {
   Future<Either<Failure, Map<String, dynamic>>> addFinalizedVendor({
     required Map<String, dynamic> body,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> getMaterialWiseQuotation({
     required int materialRequisitionId,
     required int projectId,
@@ -24,9 +23,7 @@ abstract interface class FinalizeVendorRepository {
 
 class FinalizeVendorRepositoryImpl implements FinalizeVendorRepository {
   final FinalizeVendorDatasource finalizeVendorDatasource;
-
   FinalizeVendorRepositoryImpl({required this.finalizeVendorDatasource});
-
   @override
   Future<Either<Failure, Map<String, dynamic>>> addFinalizedVendor({
     required Map<String, dynamic> body,
@@ -35,7 +32,6 @@ class FinalizeVendorRepositoryImpl implements FinalizeVendorRepository {
       final result = await finalizeVendorDatasource.apiCallAddFinalizedVendor(
         body: body,
       );
-
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));
@@ -55,7 +51,6 @@ class FinalizeVendorRepositoryImpl implements FinalizeVendorRepository {
             projectId: projectId,
             uniquekey: uniquekey,
           );
-
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));
@@ -78,7 +73,6 @@ class FinalizeVendorRepositoryImpl implements FinalizeVendorRepository {
             uniquekey: uniquekey,
             queryParams: queryParams,
           );
-
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));

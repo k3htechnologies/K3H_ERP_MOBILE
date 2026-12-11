@@ -13,7 +13,6 @@ class ProjectSetupStatusModel {
     required this.isBank,
     required this.isApproval,
   });
-
   factory ProjectSetupStatusModel.fromJson(Map<String, dynamic> json) {
     return ProjectSetupStatusModel(
       projectId: parseValue<int>(json, "ProjectId"),
@@ -23,7 +22,6 @@ class ProjectSetupStatusModel {
       isApproval: parseValue<bool>(json, "IsApproval"),
     );
   }
-
   Map<String, dynamic> tojson() => {
     'ProjectId': projectId,
     'IsCompanyId': isCompanyId,

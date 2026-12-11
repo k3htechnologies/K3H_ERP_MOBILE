@@ -1,81 +1,56 @@
 import 'package:bloc/bloc.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:k3h_erp_app/core/base_state.dart';
+import 'package:k3h_erp_app/core/models/file_picker.model.dart';
 import 'package:k3h_erp_app/di/app_dependencies.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/purchase_order/data/model/purchase_order.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/purchase_order/data/repository/purchase_order.repository.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
-
 part 'purchase_order_state.dart';
 
 class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
   PurchaseOrderCubit() : super(PurchaseOrderState.initial());
   PurchaseOrderRepository purchaseOrderRepository =
       serviceLocator<PurchaseOrderRepository>();
-
   Future resetState() async {
     emit(PurchaseOrderState.initial());
-  }
-
-  Future getPurchaseOrder({
-    required BuildContext context,
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniqueKey,
-  }) async {
-    emit(state.copyWith(isLoading: true));
-    var result = await purchaseOrderRepository.getPurchaseOrder(
-      projectId: projectId,
-      materialRequisitionId: materialRequisitionId,
-      uniqueKey: uniqueKey,
-    );
-
-    result.fold(
-      (failure) {
-        emit(state.copyWith(isLoading: false));
-        showErrorMessage(context, 'Error', failure.message);
-      },
-      (response) {
-        final List<PurchaseOrderModel> newData = List<PurchaseOrderModel>.from(
-          response['data'] ?? [],
-        );
-        emit(state.copyWith(purchaseOrderList: newData, isLoading: false));
-      },
-    );
   }
 
   Future addPurchaseOrder({
     required BuildContext context,
     required int projectId,
     required int materialRequisitionId,
-    required PlatformFile purchaseOrder,
+    required String materialRequisitionDetailId,
+    required MultiFilePickerModel purchaseOrder,
   }) async {
     List<Map<String, dynamic>> fileList = [];
-    fileList.add({
-      "key": "PurchaseOrderURL",
-      "value": purchaseOrder.bytes,
-      "fileName": purchaseOrder.name,
-    });
+    for (int i = 0; i < purchaseOrder.fileNameList.length; i++) {
+      if (purchaseOrder.fileNameList[i].contains("http")) continue;
+      fileList.add({
+        "key": "PurchaseOrderURL",
+        "value": purchaseOrder.fileBytesList[i],
+        "fileName": purchaseOrder.fileNameList[i],
+      });
+    }
+
     var result = await purchaseOrderRepository.addUpdatePurchaseOrder(
       body: {
         "ProjectId": projectId.toString(),
         "MaterialRequisitionId": materialRequisitionId.toString(),
+        "MaterialRequisitionPurchaseOrderId": '0',
+        "MaterialRequisitionDetailId": materialRequisitionDetailId,
+        "RemovePurchaseOrderURL": purchaseOrder.deletedFileList,
       },
       fileList: fileList,
     );
     result.fold(
       (failure) {
-        emit(state.copyWith(errorMessage: failure.message));
         showErrorMessage(context, "error", failure.message);
       },
       (response) {
-        final List<PurchaseOrderModel> newData = List<PurchaseOrderModel>.from(
-          response['data'] ?? [],
-        );
-        emit(state.copyWith(purchaseOrderList: newData));
+        goRouter.pop(true);
       },
     );
   }
@@ -95,15 +70,15 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
       materialRequisitionId: materialRequisitionId,
     );
     goRouter.pop();
-    result.fold(
+    return result.fold(
       (failure) {
-        emit(state.copyWith(errorMessage: failure.message));
         showErrorMessage(context, 'error', failure.message);
-        return;
+        return false;
       },
       (success) {
-        emit(state.copyWith(isLoading: false, purchaseOrderList: []));
+        emit(state.copyWith(isLoading: false));
         showSuccessMessage(context, subTitle: success['message']);
+        return true;
       },
     );
   }
@@ -111,7 +86,8 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
   Future generatePurchaseOrder({
     required BuildContext context,
     required int projectId,
-    required int materialRequisitionDetailId,
+    required String materialRequisitionDetailId,
+    required int materialRequisitionId,
     required String uniqueKey,
     required String remarks,
     required String termsCondition,
@@ -120,7 +96,8 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
     var result = await purchaseOrderRepository.generatePurchaseOrder(
       body: {
         "ProjectId": projectId,
-        "MaterialRequisitionId": materialRequisitionDetailId,
+        "MaterialRequisitionDetailId": materialRequisitionDetailId,
+        "MaterialRequisitionId": materialRequisitionId,
         "Uniquekey": uniqueKey,
         "Remarks": remarks,
         "TermsCondition": termsCondition,
@@ -132,8 +109,7 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
         showErrorMessage(context, "Error", failure.message);
       },
       (response) {
-        goRouter.pop();
-        emit(state.copyWith(purchaseOrderList: response['data']));
+        goRouter.pop(true);
       },
     );
   }

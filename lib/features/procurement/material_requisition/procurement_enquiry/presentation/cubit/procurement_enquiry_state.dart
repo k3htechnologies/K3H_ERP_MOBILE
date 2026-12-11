@@ -4,13 +4,11 @@ import 'package:k3h_erp_app/features/vendor_management/data/model/vendor.model.d
 final class ProcurementEnquiryState extends BaseState {
   final List<VendorModel> vendorList;
   final String searchText;
-
   const ProcurementEnquiryState({
     super.isLoading,
     required this.vendorList,
     this.searchText = '',
   });
-
   factory ProcurementEnquiryState.initial() =>
       ProcurementEnquiryState(vendorList: [], searchText: '');
   ProcurementEnquiryState copyWith({

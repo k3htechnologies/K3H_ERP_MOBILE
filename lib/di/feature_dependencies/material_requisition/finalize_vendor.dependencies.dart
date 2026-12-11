@@ -14,7 +14,6 @@ void registerMaterialRequisitionFinalizeVendorDependencies(
       finalizeVendorDatasource: serviceLocator<FinalizeVendorDatasource>(),
     ),
   );
-
   //- CUBITS -
   serviceLocator.registerSingleton<FinalizeVendorCubit>(FinalizeVendorCubit());
 }

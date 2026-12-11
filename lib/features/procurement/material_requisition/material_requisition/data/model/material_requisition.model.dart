@@ -37,7 +37,6 @@ class MaterialRequisitionModel {
   double totalInvoiceAdjustmentAmount;
   int totalInvoice;
   String purchaseOrderURL;
-
   List<MaterialRequisitionDetailModel> materialRequisitionDetailData;
   List<MaterialRequisitionInvoiceModel> materialRequisitionInvoiceData;
   MaterialRequisitionModel({
@@ -79,7 +78,6 @@ class MaterialRequisitionModel {
     required this.materialRequisitionDetailData,
     required this.materialRequisitionInvoiceData,
   });
-
   factory MaterialRequisitionModel.fromJson(Map<String, dynamic> json) =>
       MaterialRequisitionModel(
         materialRequisitionId: parseValue<int>(json, "MaterialRequisitionId"),
@@ -141,7 +139,6 @@ class MaterialRequisitionModel {
                 .map((e) => MaterialRequisitionInvoiceModel.fromJson(e))
                 .toList(),
       );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionId": materialRequisitionId,
     "Uniquekey": uniquekey,
@@ -199,7 +196,6 @@ class MaterialRequisitionDetailModel {
   String uom;
   DateTime requiredDate;
   String materialRequisitionType;
-
   int levelId1;
   String level1Name;
   int levelId2;
@@ -208,34 +204,28 @@ class MaterialRequisitionDetailModel {
   String level3Name;
   int levelId4;
   String level4Name;
-
   String level4SubMaterialUomCode;
   String level4SubMaterialUom;
-
   double materialReceivedQuantityTillDate;
   String approvalStatus;
-
   String vendorSystemGeneratedCode;
   String vendorCompanyName;
   String vendorName;
   int vendorId;
-
   double amount;
   String poSystemGeneratedCode;
   String purchaseOrderURL;
   int materialRequisitionPurchaseOrderId;
   String purchaseOrderCreatedBy;
   DateTime? purchaseOrderCreatedDate;
-
   String remark;
-
   int createdById;
   String createdBy;
   DateTime createdDate;
   int modifiedById;
   String modifiedBy;
   DateTime? modifiedDate;
-
+  double totalVendorServicesExtraCharges;
   MaterialRequisitionDetailModel({
     required this.materialRequisitionDetailId,
     required this.uniquekey,
@@ -278,9 +268,9 @@ class MaterialRequisitionDetailModel {
     required this.createdDate,
     required this.modifiedById,
     required this.modifiedBy,
+    required this.totalVendorServicesExtraCharges,
     this.modifiedDate,
   });
-
   factory MaterialRequisitionDetailModel.fromJson(
     Map<String, dynamic> json,
   ) => MaterialRequisitionDetailModel(
@@ -303,7 +293,6 @@ class MaterialRequisitionDetailModel {
       json,
       "MaterialRequisitionType",
     ),
-
     levelId1: parseValue<int>(json, "LevelId1"),
     level1Name: parseValue<String>(json, "Level1Name"),
     levelId2: parseValue<int>(json, "LevelId2"),
@@ -312,19 +301,16 @@ class MaterialRequisitionDetailModel {
     level3Name: parseValue<String>(json, "Level3Name"),
     levelId4: parseValue<int>(json, "LevelId4"),
     level4Name: parseValue<String>(json, "Level4Name"),
-
     level4SubMaterialUomCode: parseValue<String>(
       json,
       "Level4SubMaterialUomCode",
     ),
     level4SubMaterialUom: parseValue<String>(json, "Level4SubMaterialUom"),
-
     materialReceivedQuantityTillDate: parseValue<double>(
       json,
       "MaterialReceivedQuantityTillDate",
     ),
     approvalStatus: parseValue<String>(json, "ApprovalStatus"),
-
     vendorSystemGeneratedCode: parseValue<String>(
       json,
       "VendorSystemGeneratedCode",
@@ -332,7 +318,6 @@ class MaterialRequisitionDetailModel {
     vendorCompanyName: parseValue<String>(json, "VendorCompanyName"),
     vendorName: parseValue<String>(json, "VendorName"),
     vendorId: parseValue<int>(json, "VendorId"),
-
     amount: parseValue<double>(json, "Amount"),
     poSystemGeneratedCode: parseValue<String>(json, "POSystemGeneratedCode"),
     purchaseOrderURL: parseValue<String>(json, "PurchaseOrderURL"),
@@ -348,6 +333,10 @@ class MaterialRequisitionDetailModel {
               "MM/dd/yyyy HH:mm:ss",
             ).parse(json["PurchaseOrderCreatedDate"]),
     remark: parseValue<String>(json, "Remark"),
+    totalVendorServicesExtraCharges: parseValue<double>(
+      json,
+      "TotalVendorServicesExtraCharges",
+    ),
     createdById: parseValue<int>(json, "CreatedById"),
     createdBy: parseValue<String>(json, "CreatedBy"),
     createdDate: parseValue<DateTime>(json, "CreatedDate"),
@@ -358,7 +347,6 @@ class MaterialRequisitionDetailModel {
             ? null
             : parseValue<DateTime>(json, "ModifiedDate"),
   );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionDetailId": materialRequisitionDetailId,
     "Uniquekey": uniquekey,
@@ -373,7 +361,6 @@ class MaterialRequisitionDetailModel {
     "Uom": uom,
     "RequiredDate": requiredDate.toIso8601String(),
     "MaterialRequisitionType": materialRequisitionType,
-
     "LevelId1": levelId1,
     "Level1Name": level1Name,
     "LevelId2": levelId2,
@@ -382,26 +369,22 @@ class MaterialRequisitionDetailModel {
     "Level3Name": level3Name,
     "LevelId4": levelId4,
     "Level4Name": level4Name,
-
     "Level4SubMaterialUomCode": level4SubMaterialUomCode,
     "Level4SubMaterialUom": level4SubMaterialUom,
-
     "MaterialReceivedQuantityTillDate": materialReceivedQuantityTillDate,
     "ApprovalStatus": approvalStatus,
-
     "VendorSystemGeneratedCode": vendorSystemGeneratedCode,
     "VendorCompanyName": vendorCompanyName,
     "VendorName": vendorName,
     "VendorId": vendorId,
-
     "Amount": amount,
     "POSystemGeneratedCode": poSystemGeneratedCode,
     "PurchaseOrderURL": purchaseOrderURL,
     "MaterialRequisitionPurchaseOrderId": materialRequisitionPurchaseOrderId,
     "PurchaseOrderCreatedBy": purchaseOrderCreatedBy,
     "PurchaseOrderCreatedDate": purchaseOrderCreatedDate?.toIso8601String(),
-
     "Remark": remark,
+    "TotalVendorServicesExtraCharges": totalVendorServicesExtraCharges,
     "CreatedById": createdById,
     "CreatedBy": createdBy,
     "CreatedDate": createdDate.toIso8601String(),
@@ -409,7 +392,6 @@ class MaterialRequisitionDetailModel {
     "ModifiedBy": modifiedBy,
     "ModifiedDate": modifiedDate?.toIso8601String(),
   };
-
   Map<String, dynamic> toJsonPayload() => {
     'MaterialRequisitionDetailId': materialRequisitionDetailId,
     'MaterialMasterId': materialMasterId,
@@ -418,7 +400,6 @@ class MaterialRequisitionDetailModel {
     'SubMaterialMasterId': subMaterialMasterId,
     'UomMasterId': uomMasterId,
     'UomCode': uomCode,
-
     'LevelId1': levelId1,
     'Level1Name': level1Name.isEmpty ? null : level1Name,
     'LevelId2': levelId2,
@@ -427,12 +408,10 @@ class MaterialRequisitionDetailModel {
     'Level3Name': level3Name.isEmpty ? null : level3Name,
     'LevelId4': levelId4,
     'Level4Name': level4Name.isEmpty ? null : level4Name,
-
     'Level4SubMaterialUomCode':
         level4SubMaterialUomCode.isEmpty ? null : level4SubMaterialUomCode,
     'Level4SubMaterialUom':
         level4SubMaterialUom.isEmpty ? null : level4SubMaterialUom,
-
     'MaterialQuantity': materialQuantity,
     'RequiredDate': formatDateTimeForApi(requiredDate),
     'MaterialRequisitionType': materialRequisitionType,
@@ -445,64 +424,45 @@ class MaterialRequisitionInvoiceModel {
   String? uniquekey;
   int materialRequisitionId;
   int projectId;
-
   String invoiceNumber;
   DateTime? invoiceDate;
-
   String uploadInvoiceURL;
   String performaInvoiceURL;
   String measurementReportURL;
-
   String removeUploadInvoiceURL;
   String removePerformaInvoiceURL;
   String removeMeasurementReportURL;
-
   double invoiceAmount;
   double invoiceAmountPaidTillDate;
   double invoiceTDSPaidTillDate;
-
   DateTime? invoiceDueDate;
   String? remarks;
-
   String invoiceStatus;
   int materialRequisitionGRNId;
   bool isApproval;
-
-  // Debit Note
   String debitNoteNumber;
   DateTime? debitNoteDate;
   double debitNoteAmount;
   String debitNoteURL;
-
-  // Credit Note
   String creditNoteNumber;
   DateTime? creditNoteDate;
   double creditNoteAmount;
   String creditNoteURL;
-
-  // Retention
   double retentionAmount;
-
-  // Vendor
   String vendorId;
   String vendorName;
   String vendorCompanyName;
   String vendorMobileNumber;
   String vendorMobileNumberCountryCode;
   String vendorGSTNumber;
-
-  // PO
   String poSystemGeneratedCode;
-
   int clientRegistrationId;
-
   int createdById;
   String createdBy;
   DateTime createdDate;
   int modifiedById;
   String modifiedBy;
   DateTime? modifiedDate;
-
   MaterialRequisitionInvoiceModel({
     required this.materialRequisitionInvoiceId,
     required this.uniquekey,
@@ -524,30 +484,23 @@ class MaterialRequisitionInvoiceModel {
     required this.invoiceStatus,
     required this.materialRequisitionGRNId,
     required this.isApproval,
-
     required this.debitNoteNumber,
     required this.debitNoteDate,
     required this.debitNoteAmount,
     required this.debitNoteURL,
-
     required this.creditNoteNumber,
     required this.creditNoteDate,
     required this.creditNoteAmount,
     required this.creditNoteURL,
-
     required this.retentionAmount,
-
     required this.vendorId,
     required this.vendorName,
     required this.vendorCompanyName,
     required this.vendorMobileNumber,
     required this.vendorMobileNumberCountryCode,
     required this.vendorGSTNumber,
-
     required this.poSystemGeneratedCode,
-
     required this.clientRegistrationId,
-
     required this.createdById,
     required this.createdBy,
     required this.createdDate,
@@ -555,7 +508,6 @@ class MaterialRequisitionInvoiceModel {
     required this.modifiedBy,
     required this.modifiedDate,
   });
-
   factory MaterialRequisitionInvoiceModel.fromJson(
     Map<String, dynamic> json,
   ) => MaterialRequisitionInvoiceModel(
@@ -563,22 +515,17 @@ class MaterialRequisitionInvoiceModel {
       json,
       "MaterialRequisitionInvoiceId",
     ),
-
     uniquekey: parseValue<String>(json, "Uniquekey"),
-
     projectId: parseValue<int>(json, "ProjectId"),
     materialRequisitionId: parseValue<int>(json, "MaterialRequisitionId"),
-
     invoiceNumber: parseValue<String>(json, "InvoiceNumber"),
     invoiceDate:
         json["InvoiceDate"] == null
             ? null
             : parseValue<DateTime>(json, "InvoiceDate"),
-
     uploadInvoiceURL: parseValue<String>(json, "UploadInvoiceURL"),
     performaInvoiceURL: parseValue<String>(json, "PerformaInvoiceURL"),
     measurementReportURL: parseValue<String>(json, "MeasurementReportURL"),
-
     removeUploadInvoiceURL: parseValue<String>(json, "RemoveUploadInvoiceURL"),
     removePerformaInvoiceURL: parseValue<String>(
       json,
@@ -588,27 +535,20 @@ class MaterialRequisitionInvoiceModel {
       json,
       "RemoveMeasurementReportURL",
     ),
-
     invoiceAmount: parseValue<double>(json, "InvoiceAmount"),
     invoiceAmountPaidTillDate: parseValue<double>(
       json,
       "InvoiceAmountPaidTillDate",
     ),
     invoiceTDSPaidTillDate: parseValue<double>(json, "InvoiceTDSPaidTillDate"),
-
     invoiceDueDate:
         json["InvoiceDueDate"] == null
             ? null
             : parseValue<DateTime>(json, "InvoiceDueDate"),
-
     remarks: parseValue<String>(json, "Remarks"),
     invoiceStatus: parseValue<String>(json, "ApprovalStatus"),
-
     materialRequisitionGRNId: parseValue<int>(json, "MaterialRequisitionGRNId"),
-
     isApproval: parseValue<bool>(json, "IsApproval"),
-
-    // Debit Note
     debitNoteNumber: parseValue<String>(json, "DebitNoteNumber"),
     debitNoteDate:
         json["DebitNoteDate"] == null
@@ -616,8 +556,6 @@ class MaterialRequisitionInvoiceModel {
             : parseValue<DateTime>(json, "DebitNoteDate"),
     debitNoteAmount: parseValue<double>(json, "DebitNoteAmount"),
     debitNoteURL: parseValue<String>(json, "DebitNoteURL"),
-
-    // Credit Note
     creditNoteNumber: parseValue<String>(json, "CreditNoteNumber"),
     creditNoteDate:
         json["CreditNoteDate"] == null
@@ -625,11 +563,7 @@ class MaterialRequisitionInvoiceModel {
             : parseValue<DateTime>(json, "CreditNoteDate"),
     creditNoteAmount: parseValue<double>(json, "CreditNoteAmount"),
     creditNoteURL: parseValue<String>(json, "CreditNoteURL"),
-
-    // Retention
     retentionAmount: parseValue<double>(json, "RetentionAmount"),
-
-    // Vendor
     vendorId: parseValue<String>(json, "VendorId"),
     vendorName: parseValue<String>(json, "VendorName"),
     vendorCompanyName: parseValue<String>(json, "VendorCompanyName"),
@@ -639,84 +573,59 @@ class MaterialRequisitionInvoiceModel {
       "VendorMobileNumberCountryCode",
     ),
     vendorGSTNumber: parseValue<String>(json, "VendorGSTNumber"),
-
-    // PO
     poSystemGeneratedCode: parseValue<String>(json, "POSystemGeneratedCode"),
-
     clientRegistrationId: parseValue<int>(json, "ClientRegistrationId"),
-
     createdById: parseValue<int>(json, "CreatedById"),
     createdBy: parseValue<String>(json, "CreatedBy"),
     createdDate: parseValue<DateTime>(json, "CreatedDate"),
-
     modifiedById: parseValue<int>(json, "ModifiedById"),
     modifiedBy: parseValue<String>(json, "ModifiedBy"),
-
     modifiedDate:
         json["ModifiedDate"] == null
             ? null
             : parseValue<DateTime>(json, "ModifiedDate"),
   );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionInvoiceId": materialRequisitionInvoiceId,
     "Uniquekey": uniquekey,
     "ProjectId": projectId,
     "MaterialRequisitionId": materialRequisitionId,
-
     "InvoiceNumber": invoiceNumber,
     "InvoiceDate": invoiceDate?.toIso8601String(),
-
     "UploadInvoiceURL": uploadInvoiceURL,
     "PerformaInvoiceURL": performaInvoiceURL,
     "MeasurementReportURL": measurementReportURL,
-
     "RemoveUploadInvoiceURL": removeUploadInvoiceURL,
     "RemovePerformaInvoiceURL": removePerformaInvoiceURL,
     "RemoveMeasurementReportURL": removeMeasurementReportURL,
-
     "InvoiceAmount": invoiceAmount,
     "InvoiceAmountPaidTillDate": invoiceAmountPaidTillDate,
     "InvoiceTDSPaidTillDate": invoiceTDSPaidTillDate,
     "InvoiceDueDate": invoiceDueDate?.toIso8601String(),
-
     "Remarks": remarks,
     "ApprovalStatus": invoiceStatus,
     "MaterialRequisitionGRNId": materialRequisitionGRNId,
     "IsApproval": isApproval,
-
-    // Debit Note
     "DebitNoteNumber": debitNoteNumber,
     "DebitNoteDate": debitNoteDate?.toIso8601String(),
     "DebitNoteAmount": debitNoteAmount,
     "DebitNoteURL": debitNoteURL,
-
-    // Credit Note
     "CreditNoteNumber": creditNoteNumber,
     "CreditNoteDate": creditNoteDate?.toIso8601String(),
     "CreditNoteAmount": creditNoteAmount,
     "CreditNoteURL": creditNoteURL,
-
-    // Retention
     "RetentionAmount": retentionAmount,
-
-    // Vendor
     "VendorId": vendorId,
     "VendorName": vendorName,
     "VendorCompanyName": vendorCompanyName,
     "VendorMobileNumber": vendorMobileNumber,
     "VendorMobileNumberCountryCode": vendorMobileNumberCountryCode,
     "VendorGSTNumber": vendorGSTNumber,
-
-    // PO
     "POSystemGeneratedCode": poSystemGeneratedCode,
-
     "ClientRegistrationId": clientRegistrationId,
-
     "CreatedById": createdById,
     "CreatedBy": createdBy,
     "CreatedDate": createdDate.toIso8601String(),
-
     "ModifiedById": modifiedById,
     "ModifiedBy": modifiedBy,
     "ModifiedDate": modifiedDate?.toIso8601String(),

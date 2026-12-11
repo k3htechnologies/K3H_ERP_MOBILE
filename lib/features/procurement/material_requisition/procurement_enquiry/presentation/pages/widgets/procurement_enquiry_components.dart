@@ -7,7 +7,6 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
     MaterialRequisitionModel overview,
   ) {
     final height = MediaQuery.sizeOf(sheetContext).height * 0.85;
-
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
@@ -28,7 +27,6 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                 ),
               ),
             ),
-
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
               child: Row(
@@ -46,7 +44,6 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                 ],
               ),
             ),
-
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -58,7 +55,6 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                   builder: (context, enquiryState) {
                     final vendors = enquiryState.vendorList;
                     final isLoading = enquiryState.isLoading ?? false;
-
                     return ValueListenableBuilder<Set<String>>(
                       valueListenable: _selectedVendors,
                       builder: (context, selected, _) {
@@ -67,7 +63,6 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                             vendors.every(
                               (v) => selected.contains(v.vendorId.toString()),
                             );
-
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -129,7 +124,6 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                 ),
               ),
             ),
-
             SafeArea(
               top: false,
               child: Container(
@@ -174,7 +168,6 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
               ),
             ),
       );
-
   Widget _chip({
     required String label,
     required Color background,
@@ -235,7 +228,6 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
     final uom = isDirect ? item.level4SubMaterialUomCode : item.uomCode;
     final qty = '${item.materialQuantity.addCommas()} $uom';
     final id = _idOf(item);
-
     return InkWell(
       key: ValueKey(item.materialRequisitionDetailId),
       borderRadius: BorderRadius.circular(8),
@@ -338,7 +330,6 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
 
   Widget _vendorCard(VendorModel vendor, bool selected) {
     final id = vendor.vendorId.toString();
-
     return CustomExpandableCard(
       key: ValueKey(vendor.vendorId),
       margin: EdgeInsets.zero,

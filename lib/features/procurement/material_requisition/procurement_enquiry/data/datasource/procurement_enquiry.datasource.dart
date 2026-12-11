@@ -18,7 +18,6 @@ abstract interface class ProcurementEnquiryDatasource {
 
 class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
   final baseClient = BaseClient();
-
   @override
   Future<Map<String, dynamic>> apiCallToPullVendorForEnquiry({
     required int materialRequisitionId,
@@ -54,7 +53,6 @@ class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
           queryParams: queryParams,
         ),
       );
-
       return {
         'data': List<VendorModel>.from(
           networkResponse["data"].map((e) => VendorModel.fromJson(e)),
@@ -72,7 +70,6 @@ class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
   }) async {
     String addVendorForEnquiryUrl =
         "MaterialRequisitionForEnquiry/AddVendorForEnquiry";
-
     try {
       var networkResponse = await baseClient.postRequestWithAuthentication(
         addVendorForEnquiryUrl,

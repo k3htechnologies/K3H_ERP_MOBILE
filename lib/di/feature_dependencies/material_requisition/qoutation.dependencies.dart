@@ -12,7 +12,6 @@ void registerQuotationDependencies(GetIt serviceLocator) {
       quotationDatasource: serviceLocator<QuotationDatasource>(),
     ),
   );
-
   //- CUBITS -
   serviceLocator.registerSingleton<QuotationCubit>(QuotationCubit());
 }

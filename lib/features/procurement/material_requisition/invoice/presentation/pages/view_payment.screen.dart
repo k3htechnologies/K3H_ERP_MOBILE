@@ -19,7 +19,6 @@ class ViewPaymentScreen extends StatefulWidget {
     required this.systemgeneratedCode,
     required this.invoiceNumber,
   });
-
   @override
   State<ViewPaymentScreen> createState() => _ViewPaymentScreenState();
 }
@@ -27,24 +26,18 @@ class ViewPaymentScreen extends StatefulWidget {
 class _ViewPaymentScreenState extends State<ViewPaymentScreen> {
   late InvoiceCubit _invoiceCubit;
   late MaterialRequisitionCubit _materialRequisitionCubit;
-
   @override
   void initState() {
     super.initState();
-
     _invoiceCubit = context.read<InvoiceCubit>();
     _materialRequisitionCubit = context.read<MaterialRequisitionCubit>();
-
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final overview =
           _materialRequisitionCubit.state.materialRequisitionOverview;
-
       if (overview == null) return;
-
       if (_invoiceCubit.state.invoiceList.isNotEmpty) {
         final invoiceId =
             _invoiceCubit.state.invoiceList.first.materialRequisitionInvoiceId;
-
         await _invoiceCubit.getPayment(
           context: context,
           projectId: overview.projectId,
@@ -88,19 +81,15 @@ class _ViewPaymentScreenState extends State<ViewPaymentScreen> {
                 if (state.isLoading ?? false) {
                   return Center(child: loader());
                 }
-
                 if (state.paymentList.isEmpty) {
                   return const Center(child: Text("No Payment Found"));
                 }
-
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children:
                       state.paymentList.map((payment) {
                         final paymentType = payment.paymentType.toLowerCase();
-
                         final isPaid = paymentType == "full";
-
                         return Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.symmetric(
@@ -126,7 +115,6 @@ class _ViewPaymentScreenState extends State<ViewPaymentScreen> {
                                     : payment.ifscCode,
                               ),
                               _buildRow("Type", payment.paymentType),
-
                               _buildRow(
                                 "Transaction No.",
                                 payment.transactionNumber,
@@ -156,9 +144,7 @@ class _ViewPaymentScreenState extends State<ViewPaymentScreen> {
                                           },
                                         ),
                                   ),
-
                                   horizontalSpacing(),
-
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -172,9 +158,7 @@ class _ViewPaymentScreenState extends State<ViewPaymentScreen> {
                                             ),
                                           ),
                                         ),
-
                                         verticalSpacing(height: 6),
-
                                         Container(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 8,

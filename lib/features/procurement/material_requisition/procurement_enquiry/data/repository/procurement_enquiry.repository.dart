@@ -18,11 +18,9 @@ abstract interface class ProcurementEnquiryRepository {
 
 class ProcurementEnquiryRepositoryImpl implements ProcurementEnquiryRepository {
   final ProcurementEnquiryDatasource procurementEnquiryDatasource;
-
   ProcurementEnquiryRepositoryImpl({
     required this.procurementEnquiryDatasource,
   });
-
   @override
   Future<Either<Failure, Map<String, dynamic>>> getVendorForEnquiry({
     required int materialRequisitionId,
@@ -40,7 +38,6 @@ class ProcurementEnquiryRepositoryImpl implements ProcurementEnquiryRepository {
             projectId: projectId,
             queryParams: queryParams,
           );
-
       return right(result);
     } catch (e) {
       return left(Failure(message: ErrorHandler.getErrorMessage(e)));
@@ -54,7 +51,6 @@ class ProcurementEnquiryRepositoryImpl implements ProcurementEnquiryRepository {
     try {
       var result = await procurementEnquiryDatasource
           .apicallAddVendorForEnquiry(body: body);
-
       return right(result);
     } catch (e) {
       return left(Failure(message: ErrorHandler.getErrorMessage(e)));

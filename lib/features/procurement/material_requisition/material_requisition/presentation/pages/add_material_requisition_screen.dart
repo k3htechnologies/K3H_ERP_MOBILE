@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -31,13 +30,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 class AddMaterialRequisitionScreen extends StatefulWidget {
   final MaterialRequisitionModel? materialRequisitionModel;
   final int? index;
-
   const AddMaterialRequisitionScreen({
     super.key,
     required this.materialRequisitionModel,
     required this.index,
   });
-
   @override
   State<AddMaterialRequisitionScreen> createState() =>
       _AddMaterialRequisitionScreenState();
@@ -53,19 +50,15 @@ class _AddMaterialRequisitionScreenState
   final ValueNotifier<ProjectSetupStatusModel?> _projectSetupStatus =
       ValueNotifier(null);
   bool get _isEditMode => widget.materialRequisitionModel != null;
-
   MaterialRequisitionModel? _details;
-
   MultiFilePickerModel selectedDocuments = MultiFilePickerModel(
     fileBytesList: [],
     fileNameList: [],
     deletedFileList: "",
   );
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-
   int get _projectId =>
       _selectedProject.value?['zAttributesId'] ?? _details?.projectId ?? 0;
-
   @override
   void initState() {
     super.initState();
@@ -77,13 +70,10 @@ class _AddMaterialRequisitionScreenState
   void _prefill() {
     if (!_isEditMode) return;
     final initial = widget.materialRequisitionModel!;
-
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-
       DialogHelper.showProcessingOverlay(context);
       var overlayShown = true;
-
       try {
         final model = await _materialRequisitionCubit
             .getMaterialRequisitionById(
@@ -92,9 +82,7 @@ class _AddMaterialRequisitionScreenState
               initial.materialRequisitionId,
             );
         if (!mounted || model == null) return;
-
         _details = model;
-
         selectedDocuments.fileNameList =
             model.attachmentsURL.isNotEmpty
                 ? model.attachmentsURL.split(',')
@@ -103,12 +91,10 @@ class _AddMaterialRequisitionScreenState
           model.materialRequisitionDetailData,
         );
         _remarkC.text = model.remarks;
-
         _selectedProject.value = projectList.firstWhere(
           (e) => e['zAttributesId'] == model.projectId,
           orElse: () => {'zAttributesId': model.projectId, 'DisplayName': ''},
         );
-
         final status = await _materialRequisitionCubit.fetchProjectSetupStatus(
           context: context,
           projectId: model.projectId,
@@ -128,17 +114,13 @@ class _AddMaterialRequisitionScreenState
 
   void _saveForm() {
     if (!_formKey.currentState!.validate()) return;
-
     if (_materialRequisitionCubit.state.materialList.isEmpty) {
       showErrorMessage(context, 'Error', "At least one material is required");
-
       return;
     }
-
     if (_isEditMode) {
       final details = _details;
       if (details == null) return;
-
       _materialRequisitionCubit.updateMaterialRequisition(
         materialRequisitionId: details.materialRequisitionId,
         uniqueKey: details.uniquekey,
@@ -285,7 +267,6 @@ class _AddMaterialRequisitionScreenState
                                       ),
                                     ],
                                   ),
-
                                   if (state.materialList.isNotEmpty)
                                     buildRowTitleValue(
                                       title: 'Material Type',
@@ -505,9 +486,7 @@ class _AddMaterialRequisitionScreenState
                                 "Document Details",
                                 style: AppTextStyle.ts14M(color: AppColor.grey),
                               ),
-
                               verticalSpacing(),
-
                               CustomMultiFilePicker(
                                 title: "Attachment",
                                 filePickType: FilePickType.both,
@@ -520,7 +499,6 @@ class _AddMaterialRequisitionScreenState
                                   selectedDocuments.fileNameList = fileNameList;
                                   selectedDocuments.fileBytesList = bytesList;
                                 },
-
                                 onFileDeleteCallback: (
                                   fileBytesList,
                                   fileNameList,
@@ -533,7 +511,6 @@ class _AddMaterialRequisitionScreenState
                                       deletedFile;
                                 },
                               ),
-
                               CustomTextField(
                                 title: "Remark",
                                 hint: "Enter Remark",
@@ -682,7 +659,6 @@ class _AddMaterialRequisitionScreenState
             size: 16,
           ),
         );
-
       case false:
         return statusChip(
           'Pending',

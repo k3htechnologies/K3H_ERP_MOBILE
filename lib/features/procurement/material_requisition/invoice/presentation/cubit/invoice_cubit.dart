@@ -11,14 +11,12 @@ import 'package:k3h_erp_app/features/vendor_management/data/model/vendor.model.d
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
-
 part 'invoice_state.dart';
 
 class InvoiceCubit extends Cubit<InvoiceState> {
   InvoiceCubit() : super(InvoiceState.initial());
   final InvoiceRepository invoiceRepository =
       serviceLocator<InvoiceRepository>();
-
   Future<List<InvoiceModel>> getInvoice({
     required int projectId,
     required int materialRequisitionId,
@@ -76,7 +74,6 @@ class InvoiceCubit extends Cubit<InvoiceState> {
       });
       return;
     }
-
     DialogHelper.showProcessingOverlay(context);
     final Map<String, String> body = {
       "ProjectId": projectId.toString(),
@@ -119,7 +116,6 @@ class InvoiceCubit extends Cubit<InvoiceState> {
         "fileName": measurementReportPhoto.fileNameList[i],
       });
     }
-
     var result = await invoiceRepository.addUpdateRequisitionInvoice(
       body: body,
       fileList: fileList,
@@ -139,7 +135,6 @@ class InvoiceCubit extends Cubit<InvoiceState> {
         );
         if (context.mounted) {
           final grnCubit = context.read<GrnCubit>();
-
           await grnCubit.getAllGRNList(
             context: context,
             materialRequisitionId: materialRequisitionId,
@@ -216,7 +211,6 @@ class InvoiceCubit extends Cubit<InvoiceState> {
         );
         if (context.mounted) {
           final grnCubit = context.read<GrnCubit>();
-
           await grnCubit.getAllGRNList(
             context: context,
             materialRequisitionId: materialRequisitionId,
@@ -270,17 +264,13 @@ class InvoiceCubit extends Cubit<InvoiceState> {
   }) async {
     DialogHelper.showProcessingOverlay(context);
     emit(state.copyWith(isLoading: true));
-
     var result = await invoiceRepository.getFinalisedVendor(
       projectId: projectId,
       materialRequisitionId: materialRequisitionId,
       uniqueKey: uniqueKey,
     );
-
     goRouter.pop();
-
     List<VendorModel> vendors = [];
-
     result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
@@ -293,7 +283,6 @@ class InvoiceCubit extends Cubit<InvoiceState> {
                 .toList();
       },
     );
-
     return vendors;
   }
 }

@@ -13,7 +13,6 @@ void registerProcurementEnquiryDependencies(GetIt serviceLocator) {
           serviceLocator<ProcurementEnquiryDatasource>(),
     ),
   );
-
   //- CUBITS -
   serviceLocator.registerSingleton<ProcurementEnquiryCubit>(
     ProcurementEnquiryCubit(),

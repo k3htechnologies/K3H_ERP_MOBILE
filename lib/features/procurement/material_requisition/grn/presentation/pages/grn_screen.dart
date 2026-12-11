@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -26,14 +25,12 @@ class GRNScreen extends StatefulWidget {
     required this.materialRequisitionId,
     required this.uniquekey,
   });
-
   @override
   State<GRNScreen> createState() => _GRNScreenState();
 }
 
 class _GRNScreenState extends State<GRNScreen> {
   late GrnCubit _grnCubit;
-
   @override
   void initState() {
     super.initState();
@@ -113,20 +110,16 @@ class _GRNScreenState extends State<GRNScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 10),
-
           Expanded(
             child: BlocBuilder<GrnCubit, GrnState>(
               builder: (context, state) {
                 if (state.isLoading ?? true) {
                   return const Center(child: CircularProgressIndicator());
                 }
-
                 if (state.filteredGRNList.isEmpty) {
                   return Center(child: noDataWidget());
                 }
-
                 return ListView.builder(
                   itemCount: state.filteredGRNList.length,
                   itemBuilder: (context, index) {
@@ -208,7 +201,6 @@ class _GRNScreenState extends State<GRNScreen> {
                             ],
                           ),
                           verticalSpacing(height: 5),
-
                           buildRowTitleValue(
                             title: "Vehicle Number",
                             value: grn.vehicleNumber,

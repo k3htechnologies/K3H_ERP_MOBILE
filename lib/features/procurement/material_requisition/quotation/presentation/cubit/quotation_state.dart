@@ -4,15 +4,12 @@ import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/
 final class QuotationState extends BaseState {
   final List<VendorQuotationModel> vendorQuotationList;
   final VendorQuotationModel? selectedVendorQuotation;
-
   const QuotationState({
     super.isLoading,
     required this.vendorQuotationList,
     this.selectedVendorQuotation,
   });
-
   factory QuotationState.initial() => QuotationState(vendorQuotationList: []);
-
   QuotationState copyWith({
     List<VendorQuotationModel>? vendorQuotationList,
     VendorQuotationModel? selectedVendorQuotation,

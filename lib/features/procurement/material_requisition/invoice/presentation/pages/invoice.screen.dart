@@ -1,5 +1,4 @@
 // ignore_for_file: use_build_context_synchronously
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
@@ -19,7 +18,6 @@ class InvoiceScreen extends StatefulWidget {
   final String systemGeneratedCode;
   final GRNModel? grn;
   const InvoiceScreen({super.key, required this.systemGeneratedCode, this.grn});
-
   @override
   State<InvoiceScreen> createState() => _InvoiceScreenState();
 }
@@ -31,19 +29,16 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   late InvoiceCubit _invoiceCubit;
   late AuthorizationModel _addInvoiceAuthorizationModel,
       _makePaymentAuthorizationModel;
-
   @override
   void initState() {
     super.initState();
     _grnCubit = context.read<GrnCubit>();
     _materialRequisitionCubit = context.read<MaterialRequisitionCubit>();
     _invoiceCubit = context.read<InvoiceCubit>();
-
     _addInvoiceAuthorizationModel =
         Authorization.routeAuthorizationMap[AppRoutes.addInvoiceTab]!;
     _makePaymentAuthorizationModel =
         Authorization.routeAuthorizationMap[AppRoutes.makePayments]!;
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       initOverview();
     });
@@ -52,16 +47,13 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   Future<void> initOverview() async {
     final overview =
         _materialRequisitionCubit.state.materialRequisitionOverview;
-
     if (overview == null) return;
-
     await _grnCubit.getAllGRNList(
       context: context,
       materialRequisitionId: overview.materialRequisitionId,
       uniqueKey: overview.uniquekey,
       projectId: overview.projectId,
     );
-
     await _invoiceCubit.getInvoice(
       context: context,
       projectId: overview.projectId,
@@ -87,7 +79,6 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             },
           ),
           verticalSpacing(),
-
           Expanded(
             child: BlocBuilder<GrnCubit, GrnState>(
               builder: (context, grnState) {
@@ -104,29 +95,21 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                                   (e) => e.materialRequisitionGrnId == grnId,
                                 )
                                 .firstOrNull;
-
                         final hasInvoice = grn.isInvoiceCreated ?? false;
-
                         final paidTillDate =
                             invoice?.invoiceAmountPaidTillDate ?? 0;
-
                         final totalAmount = invoice?.invoiceAmount ?? 0;
-
                         final hasPayment =
                             grn.isInvoicePaymentCompleted ?? false;
-
                         final isFullyPaid =
                             hasPayment && paidTillDate >= totalAmount;
-
                         final paymentType =
                             !hasPayment
                                 ? ""
                                 : isFullyPaid
                                 ? "Paid"
                                 : "Partially Paid";
-
                         final showStatus = hasPayment;
-
                         final buttonText =
                             !hasInvoice
                                 ? "Create Invoice"

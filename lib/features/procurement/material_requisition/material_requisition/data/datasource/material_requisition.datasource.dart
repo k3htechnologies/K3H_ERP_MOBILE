@@ -10,12 +10,10 @@ abstract interface class MaterialRequisitionDatasource {
     required int pageSize,
     Map<String, dynamic>? queryParams,
   });
-
   Future<Map<String, dynamic>> apicallAddUpdateMaterialRequisition({
     required Map<String, String> body,
     required List<Map<String, dynamic>> fileList,
   });
-
   Future<Map<String, dynamic>> apicallDeleteMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
@@ -28,19 +26,16 @@ abstract interface class MaterialRequisitionDatasource {
     required String type,
     required String closeCompletionRemark,
   });
-
   Future<Map<String, dynamic>> apicallPullMaterialRequisitionForExport({
     required int pageNumber,
     required int pageSize,
     Map<String, dynamic>? queryParams,
   });
-
   Future<Map<String, dynamic>> apicallPullCheckProjectSetupStatus({
     required int projectId,
     required String pageName,
     Map<String, dynamic>? queryParams,
   });
-
   Future<Map<String, dynamic>> apicallPullMaterialRequisitionDetails({
     required int materialRequisitionId,
     required int projectId,
@@ -54,7 +49,6 @@ abstract interface class MaterialRequisitionDatasource {
 class MaterialRequisitionDataSourceImpl
     implements MaterialRequisitionDatasource {
   final baseClient = BaseClient();
-
   @override
   Future<Map<String, dynamic>> apicallPullMaterialRequisition({
     required int pageNumber,
@@ -80,7 +74,6 @@ class MaterialRequisitionDataSourceImpl
           queryParams: queryParams,
         ),
       );
-
       return {
         'data': List<MaterialRequisitionModel>.from(
           networkResponse["data"].map(
@@ -108,7 +101,6 @@ class MaterialRequisitionDataSourceImpl
   }) async {
     String addUpdatelmaterialRequisitionUrl =
         "MaterialRequisition/AddUpdateMaterialRequisition";
-
     try {
       var networkResponse = await baseClient
           .multipartRequestWithAuthenticationBytes(
@@ -141,7 +133,6 @@ class MaterialRequisitionDataSourceImpl
   }) async {
     String deleteMaterialRequisitionUrl =
         "MaterialRequisition/DeleteMaterialRequisition?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniqueKey&ProjectId=$projectId";
-
     try {
       var networkResponse = await baseClient.deleteRequestWithAuthentication(
         deleteMaterialRequisitionUrl,
@@ -229,7 +220,6 @@ class MaterialRequisitionDataSourceImpl
           queryParams: queryParams,
         ),
       );
-
       return {
         'data': networkResponse["data"],
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
@@ -271,7 +261,6 @@ class MaterialRequisitionDataSourceImpl
           queryParams: queryParams,
         ),
       );
-
       return {
         'data': List<ProjectSetupStatusModel>.from(
           networkResponse["data"].map(
@@ -295,9 +284,7 @@ class MaterialRequisitionDataSourceImpl
           "MaterialRequisition/PullMaterialRequisitionDetails"
           "?MaterialRequisitionId=$materialRequisitionId"
           "&ProjectId=$projectId";
-
       var networkResponse = await baseClient.getRequestWithAuthentication(url);
-
       return {
         'data': List<MaterialRequisitionModel>.from(
           networkResponse["data"].map(
@@ -327,9 +314,7 @@ class MaterialRequisitionDataSourceImpl
           "MaterialRequisition/PullMaterialRequisitionOverview"
           "?MaterialRequisitionId=$materialRequisitionId"
           "&ProjectId=$projectId";
-
       var networkResponse = await baseClient.getRequestWithAuthentication(url);
-
       return {
         'data': List<MaterialRequisitionModel>.from(
           networkResponse["data"].map(

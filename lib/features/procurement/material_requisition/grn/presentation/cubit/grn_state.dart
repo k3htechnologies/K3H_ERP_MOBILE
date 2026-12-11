@@ -4,14 +4,12 @@ final class GrnState extends BaseState {
   final List<GRNModel> allGRNList;
   final List<GRNModel> filteredGRNList;
   final List<MaterialRequisitionDetailGrnDatum> materialList;
-
   const GrnState({
     super.isLoading,
     required this.allGRNList,
     required this.materialList,
     required this.filteredGRNList,
   });
-
   factory GrnState.initial() =>
       GrnState(allGRNList: [], materialList: [], filteredGRNList: []);
   GrnState copyWith({

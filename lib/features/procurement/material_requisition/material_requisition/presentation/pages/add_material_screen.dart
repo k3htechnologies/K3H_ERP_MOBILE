@@ -166,7 +166,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
 
   int _toInt(dynamic v) =>
       v == null ? 0 : num.tryParse(v.toString())?.toInt() ?? 0;
-
   String _yesNo(dynamic v) {
     final value = v.toString().toLowerCase();
     return (value == 'true') ? 'Yes' : 'No';
@@ -298,7 +297,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     _directDate.value = _directLeadDate;
   }
 
-  //FOR IN-DIRECT DROPDOWN
   Future<Map<String, dynamic>> _fetchMaterialList(
     int pageNumber, {
     String? value,
@@ -369,7 +367,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     );
   }
 
-  // EDIT MODE: THE SAVED ROW HAS NO LEAD TIME / TOLERANCE, SO FETCH THEM
   Future<void> _loadInDirectDetails() async {
     final d = widget.materialDetails!;
     DialogHelper.showProcessingOverlay(context);
@@ -481,7 +478,6 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     BudgetModel? budget,
   }) {
     final old = widget.materialDetails;
-    // ONLY AN EDITED IN-DIRECT ROW KEEPS OLD APPROVAL STATUS AND MODIFIED INFO
     final keepOld = _isEditMode && type == _inDirect;
     return MaterialRequisitionDetailModel(
       materialRequisitionDetailId:
@@ -528,6 +524,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
       modifiedById: keepOld ? old!.modifiedById : 0,
       modifiedBy: keepOld ? old!.modifiedBy : '',
       modifiedDate: null,
+      totalVendorServicesExtraCharges: 0,
     );
   }
 

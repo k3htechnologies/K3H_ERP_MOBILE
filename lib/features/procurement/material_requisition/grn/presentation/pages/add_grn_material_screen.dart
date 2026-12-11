@@ -28,14 +28,12 @@ class AddGrnMaterialScreen extends StatefulWidget {
   final MaterialRequisitionDetailGrnDatum? materialDetails;
   final int? index;
   final bool isParentEditMode;
-
   const AddGrnMaterialScreen({
     super.key,
     required this.materialDetails,
     required this.index,
     this.isParentEditMode = false,
   });
-
   @override
   State<AddGrnMaterialScreen> createState() => _AddGrnMaterialScreenState();
 }
@@ -43,7 +41,6 @@ class AddGrnMaterialScreen extends StatefulWidget {
 class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
   // CUBIT
   late GrnCubit _grnCubit;
-
   final ValueNotifier<List<SubMaterialMasterModel>> rawMaterialList =
       ValueNotifier([]);
   final ValueNotifier<Map<String, dynamic>?> _selectedMaterial = ValueNotifier(
@@ -52,12 +49,9 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
   final ValueNotifier<Map<String, dynamic>?> _selectedSubMaterial =
       ValueNotifier(null);
   final ValueNotifier<DateTime?> _requiredDate = ValueNotifier(null);
-
   //EDIT MODE
   bool get _isEditMode => widget.materialDetails != null;
-
   late MaterialRequisitionCubit _materialRequisitionCubit;
-
   late TextEditingController _uomC,
       _pendingQuantityC,
       _remarkC,
@@ -66,7 +60,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
   late ProjectModel _selectedProject;
   late UserModel user;
   final ValueNotifier<double> _totalQuantity = ValueNotifier(0.0);
-
   @override
   void initState() {
     super.initState();
@@ -85,7 +78,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
   }
 
   final UtilsRepository utilsRepository = serviceLocator<UtilsRepository>();
-
   void initializeTextEditingController() {
     _uomC = TextEditingController();
     _pendingQuantityC = TextEditingController();
@@ -95,34 +87,25 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
 
   void _prefill() {
     if (!_isEditMode) return;
-
     final material = materialList.cast<Map<String, dynamic>?>().firstWhere(
       (e) => e?['DisplayName'] == widget.materialDetails?.materialName,
       orElse: () => null,
     );
-
     _selectedMaterial.value = material;
-
     final subMaterial = subMaterialList
         .cast<Map<String, dynamic>?>()
         .firstWhere(
           (e) => e?['DisplayName'] == widget.materialDetails?.subMaterialName,
           orElse: () => null,
         );
-
     _selectedSubMaterial.value = subMaterial;
-
     _uomC.text = widget.materialDetails?.uomCode ?? '';
     _requiredDate.value = widget.materialDetails?.requiredDate;
-
     _pendingQuantityC.text =
         widget.materialDetails?.materialQuantity.toString() ?? '';
-
     _receivedQuantity.text =
         widget.materialDetails?.totalReceivedMaterialQuantity.toString() ?? '';
-
     _remarkC.text = widget.materialDetails?.qualityAnalysisRemarks ?? '';
-
     _totalQuantity.value = widget.materialDetails?.materialQuantity ?? 0;
   }
 
@@ -133,12 +116,9 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
             .materialRequisitionOverview
             ?.materialRequisitionDetailData ??
         [];
-
     final allowedMaterialIds =
         quotationList.map((e) => e.materialMasterId).toSet();
-
     final seen = <int>{};
-
     return rawMaterialList.value
         .where((e) => allowedMaterialIds.contains(e.materialMasterId))
         .where((e) => seen.add(e.materialMasterId))
@@ -154,20 +134,17 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
   List<Map<String, dynamic>> get subMaterialList {
     final selectedId = _selectedMaterial.value?['zAttributesId'];
     if (selectedId == null) return [];
-
     final quotationList =
         _materialRequisitionCubit
             .state
             .materialRequisitionOverview
             ?.materialRequisitionDetailData ??
         [];
-
     final allowedSubIds =
         quotationList
             .where((e) => e.materialMasterId == selectedId)
             .map((e) => e.subMaterialMasterId)
             .toSet();
-
     return rawMaterialList.value
         .where(
           (e) =>
@@ -195,17 +172,14 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
             .materialRequisitionOverview
             ?.materialRequisitionDetailData ??
         [];
-
     final detail = requisitionList.firstWhere(
       (e) =>
           e.materialMasterId == materialId &&
           e.subMaterialMasterId == subMaterialId,
       orElse: () => throw Exception("Detail not found"),
     );
-
     final requestedQty = detail.materialQuantity;
     _totalQuantity.value = detail.materialQuantity;
-
     final grnReceivedQty = _grnCubit.state.allGRNList
         .expand((grn) => grn.materialRequisitionDetailGrnData)
         .where(
@@ -214,7 +188,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
               e.subMaterialName == detail.subMaterialName,
         )
         .fold<double>(0, (s, e) => s + e.totalReceivedMaterialQuantity);
-
     final currentQty = _grnCubit.state.materialList
         .where(
           (e) =>
@@ -222,7 +195,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
               e.subMaterialName == detail.subMaterialName,
         )
         .fold<double>(0, (s, e) => s + e.totalReceivedMaterialQuantity);
-
     return (requestedQty -
             grnReceivedQty -
             ((!widget.isParentEditMode) ? 0 : currentQty))
@@ -232,21 +204,17 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
   void updateUOM() {
     final materialId = _selectedMaterial.value?['zAttributesId'];
     final subMaterialId = _selectedSubMaterial.value?['zAttributesId'];
-
     if (materialId == null || subMaterialId == null) return;
-
     final item = rawMaterialList.value.firstWhere(
       (e) =>
           e.materialMasterId == materialId &&
           e.subMaterialMasterId == subMaterialId,
     );
-
     _uomC.text = item.uomCode;
     final remainingQty = getPendingQuantity(
       materialId: materialId,
       subMaterialId: subMaterialId,
     );
-
     _pendingQuantityC.text = remainingQty.toString();
   }
 
@@ -257,7 +225,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
           projectId: _selectedProject.projectId,
           queryParams: {"ClientRegistrationId": user.clientRegistrationId},
         );
-
     try {
       return await result.fold(
         (failure) async {
@@ -266,11 +233,9 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
         },
         (response) async {
           final data = response["MaterialMasterSubMaterialMasterData"];
-
           if (data == null) {
             rawMaterialList.value = [];
           }
-
           final parsedList = await compute(
             (m) =>
                 (m as List<dynamic>)
@@ -278,7 +243,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
                     .toList(),
             data,
           );
-
           rawMaterialList.value = List<SubMaterialMasterModel>.from(parsedList);
           if (_isEditMode) {
             _prefill();
@@ -299,14 +263,12 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
             .materialRequisitionOverview
             ?.materialRequisitionDetailData ??
         [];
-
     final detail = requisitionList.where((e) => e.materialName == materialName);
     return detail.first.materialRequisitionDetailId;
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-
     final material = MaterialRequisitionDetailGrnDatum(
       materialRequisitionDetailId: getMaterialRequisitionDetailId(
         materialName: _selectedMaterial.value?['DisplayName'],
@@ -444,14 +406,12 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
                             );
                           },
                         ),
-
                         CustomTextField(
                           title: "UOM",
                           isRequired: true,
                           readOnly: true,
                           textController: _uomC,
                         ),
-
                         CustomTextField(
                           title: "Pending Quantity",
                           isRequired: true,
@@ -464,7 +424,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
                           hint: "Enter Received Quantity",
                           isRequired: true,
                           inputFormatterList: InputValidator.decimal(2),
-
                           keyboardType: TextInputType.numberWithOptions(),
                           textController: _receivedQuantity,
                           validator: (value) {
@@ -473,26 +432,21 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
                                 value == '0') {
                               return "Received Quantity is required.";
                             }
-
                             final receivedQty = double.tryParse(value) ?? 0;
                             final pendingQty =
                                 double.tryParse(_pendingQuantityC.text) ?? 0;
-
                             final isTolerant =
                                 _selectedSubMaterial.value?['IsTolerant'] ??
                                 false;
-
                             final materialTolerant =
                                 (_selectedSubMaterial
                                             .value?['MaterialTolerant'] ??
                                         0)
                                     .toDouble();
-
                             if (isTolerant) {
                               final maxAllowedQty =
                                   pendingQty +
                                   ((pendingQty * materialTolerant) / 100);
-
                               if (receivedQty > maxAllowedQty) {
                                 return "Received Quantity cannot be greater than allowed quantity ${maxAllowedQty.toStringAsFixed(2)}";
                               }
@@ -501,11 +455,9 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
                                 return "Received Quantity cannot be greater than pending quantity ${pendingQty.toStringAsFixed(2)}";
                               }
                             }
-
                             return null;
                           },
                         ),
-
                         CustomTextField(
                           title: "Quality Analyst Remark",
                           hint: "Enter Quality Analyst Remark",

@@ -56,7 +56,6 @@ class VendorQuotationModel {
   String projectName;
   String projectLocation;
   String materialRequisitionSystemGeneratedCode;
-
   VendorQuotationModel({
     required this.vendorId,
     required this.uniquekey,
@@ -106,7 +105,6 @@ class VendorQuotationModel {
     required this.projectLocation,
     required this.materialRequisitionSystemGeneratedCode,
   });
-
   factory VendorQuotationModel.fromJson(
     Map<String, dynamic> json,
   ) => VendorQuotationModel(
@@ -183,7 +181,6 @@ class VendorQuotationModel {
       "MaterialRequisitionSystemGeneratedCode",
     ),
   );
-
   Map<String, dynamic> toJson() => {
     "VendorId": vendorId,
     "Uniquekey": uniquekey,
@@ -236,15 +233,12 @@ class VendorQuotationModel {
     "MaterialRequisitionSystemGeneratedCode":
         materialRequisitionSystemGeneratedCode,
   };
-
   double get baseTotal => round2(
     materialRequisitionQuotationTermsData.fold(0.0, (s, t) => s + t.baseTotal),
   );
-
   double get taxTotal => round2(
     materialRequisitionQuotationTermsData.fold(0.0, (s, t) => s + t.taxTotal),
   );
-
   double get grandTotal => round2(
     materialRequisitionQuotationTermsData.fold(0.0, (s, t) => s + t.grandTotal),
   );
@@ -266,7 +260,6 @@ class MaterialRequisitionQuotationTermsModel {
   String vendorName;
   String mobileNumber;
   String emailId;
-
   MaterialRequisitionQuotationTermsModel({
     required this.materialRequisitionQuotationTermsId,
     required this.uniquekey,
@@ -284,7 +277,6 @@ class MaterialRequisitionQuotationTermsModel {
     required this.mobileNumber,
     required this.emailId,
   });
-
   factory MaterialRequisitionQuotationTermsModel.fromJson(
     Map<String, dynamic> json,
   ) => MaterialRequisitionQuotationTermsModel(
@@ -312,7 +304,6 @@ class MaterialRequisitionQuotationTermsModel {
     mobileNumber: parseValue<String>(json, "MobileNumber"),
     emailId: parseValue<String>(json, "EmailId"),
   );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionQuotationTermsId": materialRequisitionQuotationTermsId,
     "Uniquekey": uniquekey,
@@ -332,21 +323,18 @@ class MaterialRequisitionQuotationTermsModel {
     "MobileNumber": mobileNumber,
     "EmailId": emailId,
   };
-
   double get baseTotal => round2(
     materialRequisitionQuotationData.fold(
       0.0,
       (s, r) => s + r.computeAmountInstallation,
     ),
   );
-
   double get taxTotal => round2(
     materialRequisitionQuotationData.fold(
       0.0,
       (s, r) => s + r.computeTaxAmount,
     ),
   );
-
   double get grandTotal => round2(
     materialRequisitionQuotationData.fold(
       0.0,
@@ -355,13 +343,10 @@ class MaterialRequisitionQuotationTermsModel {
   );
   Iterable<MaterialRequisitionQuotationModel> get materialLines =>
       materialRequisitionQuotationData.where((l) => !l.isLogistics);
-
   Iterable<MaterialRequisitionQuotationModel> get serviceLines =>
       materialRequisitionQuotationData.where((l) => l.isLogistics);
-
   double get materialsTotal =>
       round2(materialLines.fold(0.0, (s, r) => s + r.computeGrandTotal));
-
   double get servicesTotal =>
       round2(serviceLines.fold(0.0, (s, r) => s + r.computeGrandTotal));
 
@@ -401,7 +386,6 @@ class MaterialRequisitionQuotationModel {
   String approvalStatus;
   bool isFinalized;
   bool isFinalizedByOtherVendor;
-
   MaterialRequisitionQuotationModel({
     required this.materialRequisitionQuotationId,
     required this.uniquekey,
@@ -435,7 +419,6 @@ class MaterialRequisitionQuotationModel {
     required this.isFinalized,
     required this.isFinalizedByOtherVendor,
   });
-
   factory MaterialRequisitionQuotationModel.fromJson(
     Map<String, dynamic> json,
   ) => MaterialRequisitionQuotationModel(
@@ -486,7 +469,6 @@ class MaterialRequisitionQuotationModel {
       "IsFinalizedByOtherVendor",
     ),
   );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionQuotationId": materialRequisitionQuotationId,
     "Uniquekey": uniquekey,
@@ -520,7 +502,6 @@ class MaterialRequisitionQuotationModel {
     "IsFinalized": isFinalized,
     "IsFinalizedByOtherVendor": isFinalizedByOtherVendor,
   };
-
   bool get isLogistics {
     return materialRequisitionDetailId == 0;
   }
@@ -534,13 +515,11 @@ class MaterialRequisitionQuotationModel {
       isLogistics
           ? round2(amount)
           : round2(materialQuantity * (materialPerUnit + installation));
-
   double get computeTaxPercent => cgst + sgst + ugst;
 
   /// TAX IN RUPEES, ROUNDED PER LINE.
   double get computeTaxAmount =>
       round2(computeAmountInstallation * computeTaxPercent / 100);
-
   double get computeGrandTotal =>
       round2(computeAmountInstallation + computeTaxAmount);
 }

@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:bloc/bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:k3h_erp_app/core/base_state.dart';
@@ -13,12 +12,10 @@ import 'package:k3h_erp_app/features/procurement/material_requisition/material_r
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
-
 part 'material_requisition_state.dart';
 
 class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
   MaterialRequisitionCubit() : super(MaterialRequisitionState.initial());
-
   // REPOSITORY
   final MaterialRequisitionRepository _materialRequisitionRepository =
       serviceLocator<MaterialRequisitionRepository>();
@@ -26,7 +23,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
       serviceLocator<FinalizeVendorRepository>();
   final InvoiceRepository invoiceRepository =
       serviceLocator<InvoiceRepository>();
-
   Future resetOverview() async {
     emit(state.copyWith(materialRequisitionOverview: null));
   }
@@ -60,7 +56,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
         materialRequisitionList: [],
       ),
     );
-
     getMaterialRequisitionList(context, 1);
   }
 
@@ -69,7 +64,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     int pageNumber,
   ) async {
     emit(state.copyWith(isLoading: true));
-
     Map<String, dynamic> queryParams = {
       "SystemGeneratedCode": state.searchText,
       "MaterialRequisitionStage": state.filterByMaterialRequisitionStage,
@@ -84,7 +78,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
           pageSize: 10,
           queryParams: queryParams,
         );
-
     result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
@@ -97,7 +90,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
             pageNumber == 1
                 ? newData
                 : [...state.materialRequisitionList, ...newData];
-
         emit(
           state.copyWith(
             materialRequisitionList: updatedList,
@@ -117,13 +109,11 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     required int materialRequisitionId,
   }) async {
     emit(state.copyWith(isLoading: true));
-
     var result = await _materialRequisitionRepository
         .getMaterialRequisitionOverview(
           materialRequisitionId: materialRequisitionId,
           projectId: projectId,
         );
-
     result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
@@ -136,7 +126,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
             materialRequisitionList.isNotEmpty
                 ? materialRequisitionList.first
                 : null;
-
         emit(
           state.copyWith(
             isLoading: false,
@@ -164,7 +153,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
         materialRequisitionDetailJSON.map((e) => e.toJsonPayload()).toList(),
       ),
     };
-
     List<Map<String, dynamic>> fileList = [];
     for (int i = 0; i < attachments.fileBytesList.length; i++) {
       if (attachments.fileNameList[i].contains("http")) {
@@ -178,7 +166,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     }
     final result = await _materialRequisitionRepository
         .addUpdateMaterialRequisition(body: body, fileList: fileList);
-
     goRouter.pop();
     result.fold(
       (failure) {
@@ -214,7 +201,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
       ),
     };
     List<Map<String, dynamic>> fileList = [];
-
     for (int i = 0; i < attachments.fileBytesList.length; i++) {
       if (attachments.fileNameList[i].contains("http")) {
         continue;
@@ -225,10 +211,8 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
         "fileName": attachments.fileNameList[i],
       });
     }
-
     var updateResult = await _materialRequisitionRepository
         .addUpdateMaterialRequisition(body: body, fileList: fileList);
-
     goRouter.pop();
     updateResult.fold(
       (failure) {
@@ -237,7 +221,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
       (response) {
         final updatedMaterialRequistion =
             response['data'][0] as MaterialRequisitionModel;
-
         if (state.materialRequisitionList.isNotEmpty &&
             index < state.materialRequisitionList.length) {
           final updatedList = List<MaterialRequisitionModel>.from(
@@ -279,7 +262,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
         final updatedMaterialRequisitionList =
             List<MaterialRequisitionModel>.from(state.materialRequisitionList);
         updatedMaterialRequisitionList.removeAt(index);
-
         emit(
           state.copyWith(
             materialRequisitionList: updatedMaterialRequisitionList,
@@ -290,7 +272,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
                     : 0,
           ),
         );
-
         showSuccessMessage(context, subTitle: response['message']);
       },
     );
@@ -398,7 +379,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
         state.currentSortColumn == "SystemGeneratedCode" &&
         (state.currentSortDirection == "ASC" ||
             state.currentSortDirection == "DESC");
-
     return getActiveFilterCount([
       state.searchText.trim().isNotEmpty,
       state.filterByMaterialRequisitionStage.trim().isNotEmpty,
@@ -420,7 +400,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
           projectId: projectId,
           pageName: 'MATERIAL REQUISITION APPROVAL',
         );
-
     return result.fold(
       (failure) {
         if (showLoader) goRouter.pop();
@@ -444,13 +423,11 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     int materialRequisitionId,
   ) async {
     emit(state.copyWith(isLoading: true));
-
     var result = await _materialRequisitionRepository
         .getMaterialRequisitionDetails(
           materialRequisitionId: materialRequisitionId,
           projectId: projectId,
         );
-
     return result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
@@ -460,12 +437,10 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
       (response) {
         final List<MaterialRequisitionModel> materialRequisitionList =
             List<MaterialRequisitionModel>.from(response['data'] ?? []);
-
         final materialRequisitionDetails =
             materialRequisitionList.isNotEmpty
                 ? materialRequisitionList.first
                 : null;
-
         emit(state.copyWith(isLoading: false));
         return materialRequisitionDetails;
       },

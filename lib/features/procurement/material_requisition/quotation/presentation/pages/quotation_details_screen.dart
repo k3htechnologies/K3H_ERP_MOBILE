@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -29,7 +28,6 @@ class QuotationDetailScreen extends StatefulWidget {
   final int materialRequisitionId;
   final String uniqueKey;
   final int projectId;
-
   const QuotationDetailScreen({
     super.key,
     required this.vendorId,
@@ -37,7 +35,6 @@ class QuotationDetailScreen extends StatefulWidget {
     required this.uniqueKey,
     required this.projectId,
   });
-
   @override
   State<QuotationDetailScreen> createState() => _QuotationDetailScreenState();
 }
@@ -52,14 +49,11 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     fileNameList: [],
     deletedFileList: "",
   );
-
   final ValueNotifier<bool> _editMode = ValueNotifier(false);
   final ValueNotifier<int> _revision = ValueNotifier(0);
   final Set<String> _expanded = {};
-
   // JSON COPY TAKEN WHEN EDIT STARTS. CANCEL RESTORES FROM IT
   String? _snapshot;
-
   @override
   void initState() {
     super.initState();
@@ -95,14 +89,11 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
 
   VendorQuotationModel? _vendorOf(QuotationState s) => s.vendorQuotationList
       .firstWhereOrNull((v) => v.vendorId == widget.vendorId);
-
   MaterialRequisitionQuotationTermsModel? _termsOf(QuotationState s) =>
       _vendorOf(s)?.materialRequisitionQuotationTermsData.firstOrNull;
-
   // CANCEL REPLACES THE MODEL, SO ALWAYS READ THE CURRENT ONE
   MaterialRequisitionQuotationTermsModel? _currentTerms() =>
       _termsOf(_cubit.state);
-
   Widget _live(
     Widget Function(MaterialRequisitionQuotationTermsModel terms) build,
   ) {
@@ -133,18 +124,14 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   }
 
   void _setEditing(bool value) => _editMode.value = value;
-
   void _startEdit(MaterialRequisitionQuotationTermsModel terms) {
     _snapshot = jsonEncode(terms.toJson());
-
     _deliveryCtrl.text = terms.expectedDeliveryInDays.toString();
     _paymentCtrl.text = terms.expectedPaymentInDays.toString();
-
     _quotationFile.fileNameList =
         terms.quotationUrl.trim().isEmpty ? [] : terms.quotationUrl.split(',');
     _quotationFile.fileBytesList = [];
     _quotationFile.deletedFileList = "";
-
     _setEditing(true);
   }
 
@@ -206,10 +193,8 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
           if (vendor == null || firstTerms == null) {
             return const Center(child: Text('No quotation found'));
           }
-
           // GST STARTING WITH 27 = MAHARASHTRA = IGST READ-ONLY
           final igstEditable = !vendor.gstNumber.trim().startsWith('27');
-
           return Column(
             children: [
               Expanded(
@@ -308,7 +293,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     bool editing,
   ) {
     final hasFile = terms.quotationUrl.trim().isNotEmpty;
-
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: commonCardDecoration(),
@@ -443,7 +427,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
           ],
         ),
       );
-
       return Column(
         children: [
           labelRow(
@@ -459,7 +442,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         ],
       );
     }
-
     return Container(
       decoration: commonCardDecoration(),
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
@@ -516,7 +498,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   }) {
     final rate =
         terms.baseTotal == 0 ? 0.0 : terms.taxTotal * 100 / terms.baseTotal;
-
     Widget row(
       String title,
       String value, {
@@ -566,7 +547,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       thickness: 0.5,
       color: AppColor.grey2.withValues(alpha: 0.8),
     );
-
     return Container(
       margin:
           pinned

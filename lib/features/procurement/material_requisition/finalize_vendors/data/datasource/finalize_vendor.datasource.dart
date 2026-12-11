@@ -7,7 +7,6 @@ abstract interface class FinalizeVendorDatasource {
   Future<Map<String, dynamic>> apiCallAddFinalizedVendor({
     required Map<String, dynamic> body,
   });
-
   Future<Map<String, dynamic>> apiCallPullMaterialWiseQuotation({
     required int materialRequisitionId,
     required int projectId,
@@ -24,20 +23,17 @@ abstract interface class FinalizeVendorDatasource {
 
 class FinalizeVendorDatasourceImpl implements FinalizeVendorDatasource {
   final baseClient = BaseClient();
-
   @override
   Future<Map<String, dynamic>> apiCallAddFinalizedVendor({
     required Map<String, dynamic> body,
   }) async {
     String addFinalizedVendorUrl =
         'MaterialRequisitionFinalizedVendor/AddFinalizedVendor';
-
     try {
       var networkResponse = await baseClient.postRequestWithAuthentication(
         addFinalizedVendorUrl,
         body,
       );
-
       return {
         'message': networkResponse['message'],
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
@@ -69,7 +65,6 @@ class FinalizeVendorDatasourceImpl implements FinalizeVendorDatasource {
             '?MaterialRequisitionId=$materialRequisitionId'
             '&ProjectId=$projectId'
             '&Uniquekey=${Uri.encodeQueryComponent(uniquekey.trim())}';
-
         url += queryParamsFormatter(queryParams: queryParams);
         return url;
       }
@@ -82,7 +77,6 @@ class FinalizeVendorDatasourceImpl implements FinalizeVendorDatasource {
           queryParams: queryParams,
         ),
       );
-
       return {
         'data': List<MaterialWiseQuotationModel>.from(
           networkResponse["data"].map(
@@ -123,7 +117,6 @@ class FinalizeVendorDatasourceImpl implements FinalizeVendorDatasource {
             '?MaterialRequisitionId=$materialRequisitionId'
             '&ProjectId=$projectId'
             '&Uniquekey=${Uri.encodeQueryComponent(uniquekey.trim())}';
-
         url += queryParamsFormatter(queryParams: queryParams);
         return url;
       }
@@ -136,7 +129,6 @@ class FinalizeVendorDatasourceImpl implements FinalizeVendorDatasource {
           queryParams: queryParams,
         ),
       );
-
       return {
         'data': networkResponse["data"],
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],

@@ -24,7 +24,6 @@ import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 class AddMakePaymentScreen extends StatefulWidget {
   final String systemgeneratedCode;
   const AddMakePaymentScreen({super.key, required this.systemgeneratedCode});
-
   @override
   State<AddMakePaymentScreen> createState() => _AddMakePaymentScreenState();
 }
@@ -58,7 +57,6 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
     {"zAttributesId": 4, "DisplayName": "NEFT"},
     {"zAttributesId": 5, "DisplayName": "RTGS"},
   ];
-
   // FILE VARIABLES
   MultiFilePickerModel selectedTransactionOrChequeNumberFile =
       MultiFilePickerModel(
@@ -66,7 +64,6 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
         fileNameList: [],
         deletedFileList: "",
       );
-
   @override
   void initState() {
     super.initState();
@@ -118,7 +115,6 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
       pageSize: 15,
       query: value != null && value.isNotEmpty ? {"BankName": value} : {},
     );
-
     return result.fold(
       (failure) => {
         "itemList": <Map<String, dynamic>>[],
@@ -126,7 +122,6 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
       },
       (response) {
         final banks = response['data'] as List<BankListMasterModel>;
-
         return {
           "itemList":
               banks.map((bank) {
@@ -143,9 +138,7 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
 
   List<Map<String, dynamic>> getPaymentTypeList() {
     final invoice = _invoiceCubit.state.invoiceList.first;
-
     final paidTillDate = invoice.invoiceAmountPaidTillDate;
-
     // FIRST PAYMENT
     if (paidTillDate == 0) {
       return [
@@ -153,7 +146,6 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
         {"zAttributesId": 2, "DisplayName": "Full"},
       ];
     }
-
     // PARTIAL PAYMENT ALREADY DONE
     return [
       {"zAttributesId": 1, "DisplayName": "Partial"},
@@ -166,7 +158,6 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
     }
     final materialOverview =
         _materialRequisitionCubit.state.materialRequisitionOverview;
-
     if (materialOverview == null) {
       showErrorMessage(
         context,
@@ -181,7 +172,6 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
       showErrorMessage(context, "Error", "Please select all dropdown values");
       return;
     }
-
     _invoiceCubit.addPayment(
       context: context,
       projectId: _selectedProject.projectId,
@@ -336,7 +326,6 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
                             final invoiceAmount =
                                 (invoice.invoiceAmount -
                                     invoice.invoiceAmountPaidTillDate);
-
                             _pendingAmountC.text = invoiceAmount
                                 .toStringAsFixed(2);
                             if (isFull) {
@@ -373,51 +362,41 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
                       builder: (context, isFullPayment, _) {
                         final pendingAmount =
                             double.tryParse(_pendingAmountC.text) ?? 0;
-
                         return CustomTextField(
                           title: "Amount Paid",
                           hint: "Enter Amount Paid",
                           isRequired: true,
                           readOnly: isFullPayment,
                           textController: _amountPaidC,
-
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
                               return "Amount Paid is required.";
                             }
-
                             final enteredAmount = double.tryParse(value) ?? 0;
-
                             if (enteredAmount <= 0) {
                               return "Enter valid amount";
                             }
-
                             // cannot exceed pending
                             if (enteredAmount > pendingAmount) {
                               return "Amount should not exceed pending amount";
                             }
-
                             final selectedType =
                                 _selectedPaymentTypeNotifier.value.firstOrNull;
-
                             final paymentType =
                                 selectedType?["DisplayName"]
                                     ?.toString()
                                     .trim()
                                     .toLowerCase();
-
                             // partial payment validation
                             if (paymentType == "partial" &&
                                 enteredAmount == pendingAmount) {
                               return "Select Full payment type";
                             }
-
                             // full payment validation
                             if (paymentType == "full" &&
                                 enteredAmount != pendingAmount) {
                               return "Full payment must equal pending amount";
                             }
-
                             return null;
                           },
                         );

@@ -38,19 +38,15 @@ class FinalizeVendorScreen extends StatefulWidget {
 class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
   static const String _approvalModule = 'FINALIZE VENDOR APPROVAL';
   late FinalizeVendorCubit _finalizeVendorCubit;
-  late MaterialRequisitionCubit _materialRequisitionCubit;
   late UtilsCubit _utilsCubit;
   late AuthorizationModel _routeAuthorizationModel;
   final ValueNotifier<Map<int, int>> _selectedVendors = ValueNotifier({});
   final ValueNotifier<bool> _isCompareMode = ValueNotifier(false);
   final ValueNotifier<Set<int>> _compareSelected = ValueNotifier({});
   final Map<int, ScrollController> _vendorScrollControllers = {};
-  int get _projectId =>
-      _materialRequisitionCubit.state.materialRequisitionOverview?.projectId ??
-      0;
+  int get _projectId => widget.overview.projectId;
   int get _requisitionId => widget.overview.materialRequisitionId;
   String get _uniqueKey => widget.overview.uniquekey;
-
   List<MaterialWiseQuotationModel> get _materials =>
       _finalizeVendorCubit.state.materialWiseQuotationList;
   bool get _isAllSelected =>
@@ -60,7 +56,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
   void initState() {
     super.initState();
     _finalizeVendorCubit = context.read<FinalizeVendorCubit>();
-    _materialRequisitionCubit = context.read<MaterialRequisitionCubit>();
     _utilsCubit = context.read<UtilsCubit>();
     _routeAuthorizationModel =
         Authorization.routeAuthorizationMap[AppRoutes.finalizedVendor] ??
@@ -161,7 +156,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
   }
 
   Future<void> _generateCompare() async {
-    await _finalizeVendorCubit.exportExcelPdf(
+    await _finalizeVendorCubit.exportExcel(
       context: context,
       materialRequisitionId: _requisitionId,
       projectId: _projectId,
@@ -405,7 +400,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColor.lightBlue,
+                      color: AppColor.lightBlue.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(

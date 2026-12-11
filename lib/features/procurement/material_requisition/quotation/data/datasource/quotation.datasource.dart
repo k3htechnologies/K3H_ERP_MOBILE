@@ -25,7 +25,6 @@ class QuotationDatasourceImpl implements QuotationDatasource {
     try {
       String pullSelectedVendorForQuotationUrl =
           "MaterialRequisitionQuotation/PullSelectedVendorForQuotation?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId";
-
       var networkResponse = await baseClient.getRequestWithAuthentication(
         pullSelectedVendorForQuotationUrl,
       );
@@ -48,7 +47,6 @@ class QuotationDatasourceImpl implements QuotationDatasource {
     try {
       String addVendorForQuotationUrl =
           "MaterialRequisitionQuotation/AddUpdateMaterialRequisitionQuotation";
-
       var networkResponse = await baseClient
           .multipartRequestWithAuthenticationBytes(
             addVendorForQuotationUrl,

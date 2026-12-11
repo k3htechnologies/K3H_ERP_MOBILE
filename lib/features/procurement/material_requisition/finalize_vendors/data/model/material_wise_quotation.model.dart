@@ -24,7 +24,6 @@ class MaterialWiseQuotationModel {
   double materialQuantity;
   DateTime? requiredDate;
   List<MaterialWiseVendorQuotationModel> materialWiseVendorQuotationData;
-
   MaterialWiseQuotationModel({
     required this.materialRequisitionQuotationId,
     required this.uniquekey,
@@ -50,7 +49,6 @@ class MaterialWiseQuotationModel {
     required this.requiredDate,
     required this.materialWiseVendorQuotationData,
   });
-
   factory MaterialWiseQuotationModel.fromJson(Map<String, dynamic> json) =>
       MaterialWiseQuotationModel(
         materialRequisitionQuotationId: parseValue<int>(
@@ -100,7 +98,6 @@ class MaterialWiseQuotationModel {
               MaterialWiseVendorQuotationModel.fromJson,
             ),
       );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionQuotationId": materialRequisitionQuotationId,
     "Uniquekey": uniquekey,
@@ -152,7 +149,6 @@ class MaterialWiseVendorQuotationModel {
   bool isApproval;
   bool isFinalized;
   String approvalStatus;
-
   MaterialWiseVendorQuotationModel({
     required this.vendorId,
     required this.systemGeneratedCode,
@@ -177,7 +173,6 @@ class MaterialWiseVendorQuotationModel {
     required this.isFinalized,
     required this.approvalStatus,
   });
-
   factory MaterialWiseVendorQuotationModel.fromJson(
     Map<String, dynamic> json,
   ) => MaterialWiseVendorQuotationModel(
@@ -207,7 +202,6 @@ class MaterialWiseVendorQuotationModel {
     isFinalized: parseValue<bool>(json, "IsFinalized"),
     approvalStatus: parseValue<String>(json, "ApprovalStatus"),
   );
-
   Map<String, dynamic> toJson() => {
     "VendorId": vendorId,
     "SystemGeneratedCode": systemGeneratedCode,

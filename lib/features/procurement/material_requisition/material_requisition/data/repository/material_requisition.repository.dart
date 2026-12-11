@@ -9,12 +9,10 @@ abstract interface class MaterialRequisitionRepository {
     required int pageSize,
     Map<String, dynamic>? queryParams,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> addUpdateMaterialRequisition({
     required Map<String, String> body,
     required List<Map<String, dynamic>> fileList,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> deleteMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
@@ -50,11 +48,9 @@ abstract interface class MaterialRequisitionRepository {
 class MaterialRequisitionRepositoryImpl
     implements MaterialRequisitionRepository {
   final MaterialRequisitionDatasource materialRequisitionDatasource;
-
   MaterialRequisitionRepositoryImpl({
     required this.materialRequisitionDatasource,
   });
-
   @override
   Future<Either<Failure, Map<String, dynamic>>> getMaterialRequisitionList({
     required int pageNumber,
@@ -179,7 +175,6 @@ class MaterialRequisitionRepositoryImpl
             materialRequisitionId: materialRequisitionId,
             projectId: projectId,
           );
-
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));
@@ -197,7 +192,6 @@ class MaterialRequisitionRepositoryImpl
             materialRequisitionId: materialRequisitionId,
             projectId: projectId,
           );
-
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));

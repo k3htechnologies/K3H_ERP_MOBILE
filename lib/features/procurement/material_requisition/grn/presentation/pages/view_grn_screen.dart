@@ -14,7 +14,6 @@ import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 class ViewGrnScreen extends StatefulWidget {
   final GRNModel grnModel;
   const ViewGrnScreen({super.key, required this.grnModel});
-
   @override
   State<ViewGrnScreen> createState() => _ViewGrnScreenState();
 }

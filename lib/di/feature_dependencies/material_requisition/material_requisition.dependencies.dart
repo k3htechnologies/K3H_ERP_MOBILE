@@ -13,7 +13,6 @@ void registerMaterialRequisitionDependencies(GetIt serviceLocator) {
           serviceLocator<MaterialRequisitionDatasource>(),
     ),
   );
-
   //- CUBITS -
   serviceLocator.registerSingleton<MaterialRequisitionCubit>(
     MaterialRequisitionCubit(),

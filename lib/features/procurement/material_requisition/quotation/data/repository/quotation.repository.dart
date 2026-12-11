@@ -18,9 +18,7 @@ abstract interface class QuotationRepository {
 
 class QuotationRepositoryImpl implements QuotationRepository {
   final QuotationDatasource quotationDatasource;
-
   QuotationRepositoryImpl({required this.quotationDatasource});
-
   @override
   Future<Either<Failure, Map<String, dynamic>>> getSelectedVendorForQuotation({
     required int materialRequisitionId,
@@ -34,7 +32,6 @@ class QuotationRepositoryImpl implements QuotationRepository {
             uniquekey: uniqueKey,
             projectId: projectId,
           );
-
       return right(result);
     } catch (e) {
       return left(Failure(message: ErrorHandler.getErrorMessage(e)));
@@ -53,7 +50,6 @@ class QuotationRepositoryImpl implements QuotationRepository {
             body: body,
             fileList: fileList,
           );
-
       return right(result);
     } catch (e) {
       return left(Failure(message: ErrorHandler.getErrorMessage(e)));

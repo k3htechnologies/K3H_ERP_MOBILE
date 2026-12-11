@@ -8,6 +8,7 @@ import 'package:k3h_erp_app/features/procurement/material_requisition/procuremen
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/cubit/procurement_enquiry_state.dart';
 import 'package:k3h_erp_app/features/vendor_management/data/model/vendor.model.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
+import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
@@ -21,7 +22,6 @@ part 'widgets/procurement_enquiry_components.dart';
 
 class ProcurementEnquiryScreen extends StatefulWidget {
   const ProcurementEnquiryScreen({super.key});
-
   @override
   State<ProcurementEnquiryScreen> createState() =>
       _ProcurementEnquiryScreenState();
@@ -31,10 +31,8 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
   late ProcurementEnquiryCubit _enquiryCubit;
   late AuthorizationModel _routeAuthorizationModel;
   late TextEditingController _searchC;
-
   final ValueNotifier<Set<String>> _selectedMaterials = ValueNotifier({});
   final ValueNotifier<Set<String>> _selectedVendors = ValueNotifier({});
-
   @override
   void initState() {
     super.initState();
@@ -97,9 +95,7 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
       projectId: o.projectId,
       materialRequisitionDetailIds: _selectedMaterials.value,
     );
-
     final materialCount = _selectedMaterials.value.length;
-
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -136,7 +132,6 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
       );
     }
     if (!canSend) return;
-
     await _enquiryCubit.addUpdateVendor(
       context: context,
       materialRequisitionId: overview.materialRequisitionId,
@@ -146,7 +141,7 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
       selectedVendorIds: _selectedVendors.value,
     );
     if (!mounted) return;
-    Navigator.of(context).pop();
+    goRouter.pop();
     _selectedMaterials.value = {};
     _selectedVendors.value = {};
     _enquiryCubit.reset();
@@ -154,7 +149,6 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Subscribed: rebuilds as soon as the overview loads or changes.
     final overview = context
         .select<MaterialRequisitionCubit, MaterialRequisitionModel?>(
           (c) => c.state.materialRequisitionOverview,
@@ -191,7 +185,6 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
                     .materialRequisitionOverview
                     ?.materialRequisitionDetailData ??
                 const <MaterialRequisitionDetailModel>[];
-
             return ValueListenableBuilder<Set<String>>(
               valueListenable: _selectedMaterials,
               builder: (context, selectedMaterials, _) {
@@ -200,7 +193,6 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
                     materials.every(
                       (m) => selectedMaterials.contains(_idOf(m)),
                     );
-
                 final sortedMaterials = [
                   ...materials.where(
                     (m) => selectedMaterials.contains(_idOf(m)),
@@ -209,7 +201,6 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
                     (m) => !selectedMaterials.contains(_idOf(m)),
                   ),
                 ];
-
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

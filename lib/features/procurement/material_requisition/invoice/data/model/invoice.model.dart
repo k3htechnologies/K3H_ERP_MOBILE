@@ -24,11 +24,9 @@ class InvoiceModel {
   String modifiedBy;
   dynamic modifiedDate;
   bool isApproval;
-
   // THIS HAS BEEN ADDED ONLY TO SELECT THE FILE DATA
   MultiFilePickerModel? uploadInvoiceFile;
   MultiFilePickerModel? performaInvoiceFile;
-
   InvoiceModel({
     required this.materialRequisitionInvoiceId,
     required this.uniquekey,
@@ -55,7 +53,6 @@ class InvoiceModel {
     this.performaInvoiceFile,
     this.uploadInvoiceFile,
   });
-
   factory InvoiceModel.fromJson(Map<String, dynamic> json) => InvoiceModel(
     materialRequisitionInvoiceId: parseValue<int>(
       json,
@@ -89,7 +86,6 @@ class InvoiceModel {
             : parseValue<DateTime>(json, "ModifiedDate"),
     isApproval: parseValue<bool>(json, "IsApproval"),
   );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionInvoiceId": materialRequisitionInvoiceId,
     "Uniquekey": uniquekey,

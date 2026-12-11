@@ -9,30 +9,25 @@ abstract interface class InvoiceRepository {
     required int materialRequisitionId,
     required String uniqueKey,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> addUpdateRequisitionInvoice({
     required Map<String, String> body,
     required List<Map<String, dynamic>> fileList,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> deleteRequisitionInvoice({
     required int projectId,
     required int materialRequisitionInvoiceId,
     required String uniqueKey,
     required int materialRequisitionId,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> addUpdateRequisitionPayment({
     required Map<String, String> body,
     required List<Map<String, dynamic>> fileList,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> getRequisitionPayment({
     required int projectId,
     required int materialRequisitionInvoiceId,
     required int materialRequisitionId,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> getFinalisedVendor({
     required int projectId,
     required int materialRequisitionId,
@@ -42,9 +37,7 @@ abstract interface class InvoiceRepository {
 
 class InvoiceRepositoryImpl implements InvoiceRepository {
   final InvoiceDatasource invoiceDatasource;
-
   InvoiceRepositoryImpl({required this.invoiceDatasource});
-
   @override
   Future<Either<Failure, Map<String, dynamic>>> getRequisitionInvoice({
     required int projectId,

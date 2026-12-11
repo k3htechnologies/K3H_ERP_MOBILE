@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -29,7 +28,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MaterialRequisitonScreen extends StatefulWidget {
   const MaterialRequisitonScreen({super.key});
-
   @override
   State<MaterialRequisitonScreen> createState() =>
       _MaterialRequisitonScreenState();
@@ -42,7 +40,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
   // PAGINATION
   late ScrollController scrollController;
   Timer? _debounce;
-
   //AUTHORIZATION
   late AuthorizationModel _routeAuthorizationModel;
   late TextEditingController _searchC;
@@ -54,10 +51,8 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
     null,
   );
   final ValueNotifier<int> _filterCount = ValueNotifier(0);
-
   Map<String, dynamic>? selectedMaterialRequisitionStage;
   Map<String, dynamic>? selectedMaterialRequisitionStatus;
-
   @override
   void initState() {
     super.initState();
@@ -115,7 +110,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
       'You are about to delete this Material Requisition',
       'Deleting this Material Requisition will permanently remove all associated data.',
     );
-
     if (result && context.mounted) {
       _materialRequisitionCubit.deleteMaterialRequisition(
         index: index,
@@ -129,29 +123,19 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
     BuildContext context,
   ) async {
     final s = _materialRequisitionCubit.state;
-
     String? selectedDirection =
         s.currentSortColumn == "SystemGeneratedCode"
             ? s.currentSortDirection
             : null;
-
     final String initialUniqueId = s.searchText;
-
     final String initialStage = s.filterByMaterialRequisitionStage;
-
     final String initialStatus = s.filterByMaterialRequisitionStatus;
-
     final DateTime? initialFromDate = s.filterByFromDate;
-
     final DateTime? initialToDate = s.filterByToDate;
-
     final String? initialDirection = selectedDirection;
-
     bool manualClose = false;
     bool applied = false;
-
     final ValueNotifier<bool> applyEnabled = ValueNotifier<bool>(false);
-
     void updateApplyState(StateSetter innerState) {
       innerState(() {
         final bool onlyOneDateSet =
@@ -159,7 +143,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                 _endDateNotifier.value == null) ||
             (_startDateNotifier.value == null &&
                 _endDateNotifier.value != null);
-
         manualClose =
             _searchC.text.trim() != initialUniqueId ||
             _startDateNotifier.value != initialFromDate ||
@@ -169,7 +152,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
             (selectedMaterialRequisitionStatus?['DisplayName'] ?? '') !=
                 initialStatus ||
             selectedDirection != initialDirection;
-
         applyEnabled.value = manualClose && !onlyOneDateSet;
       });
     }
@@ -186,9 +168,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
               children: [
                 verticalSpacing(),
                 Text("Sort By Unique Id", style: AppTextStyle.ts14M()),
-
                 verticalSpacing(),
-
                 Row(
                   children: [
                     GestureDetector(
@@ -212,9 +192,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                         child: Text("A-Z", style: AppTextStyle.ts12R()),
                       ),
                     ),
-
                     horizontalSpacing(),
-
                     GestureDetector(
                       onTap: () {
                         selectedDirection = "DESC";
@@ -238,7 +216,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                     ),
                   ],
                 ),
-
                 verticalSpacing(height: 20),
                 CustomTextField(
                   title: "Unique Id",
@@ -246,7 +223,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                   textController: _searchC,
                   onChangeFunction: (_) => updateApplyState(innerState),
                 ),
-
                 CustomDropDownWidget(
                   title: "Material Requisition Stage",
                   hintText: "Select Stage",
@@ -254,17 +230,13 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                   dataList: materialRequisitionStagesList,
                   onSelected: (v) {
                     selectedMaterialRequisitionStage = v;
-
                     updateApplyState(innerState);
                   },
-
                   onValueClear: () {
                     selectedMaterialRequisitionStage = null;
-
                     updateApplyState(innerState);
                   },
                 ),
-
                 CustomDropDownWidget(
                   title: "Material Requisition Status",
                   hintText: "Select Status",
@@ -272,17 +244,13 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                   dataList: materialRequisitionStatusList,
                   onSelected: (v) {
                     selectedMaterialRequisitionStatus = v;
-
                     updateApplyState(innerState);
                   },
-
                   onValueClear: () {
                     selectedMaterialRequisitionStatus = null;
-
                     updateApplyState(innerState);
                   },
                 ),
-
                 AnimatedBuilder(
                   animation: Listenable.merge([
                     _startDateNotifier,
@@ -298,7 +266,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                       onToDateChanged: (DateTime? fromDate, DateTime? toDate) {
                         _startDateNotifier.value = fromDate;
                         _endDateNotifier.value = toDate;
-
                         updateApplyState(innerState);
                       },
                     );
@@ -310,16 +277,12 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
           );
         },
       ),
-
       onClear: () {
         _searchC.clear();
-
         selectedMaterialRequisitionStage = null;
         selectedMaterialRequisitionStatus = null;
-
         _startDateNotifier.value = null;
         _endDateNotifier.value = null;
-
         _materialRequisitionCubit.applyFilterAndSort(
           context: context,
           filterByUniqueId: "",
@@ -332,33 +295,26 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
           projectId: 0,
         );
       },
-
       onApply: () {
         applied = true;
         final startDate = _startDateNotifier.value;
-
         final endDate = _endDateNotifier.value;
-
         if (startDate != null && endDate != null) {
           final startOnly = DateTime(
             startDate.year,
             startDate.month,
             startDate.day,
           );
-
           final endOnly = DateTime(endDate.year, endDate.month, endDate.day);
-
           if (endOnly.isBefore(startOnly)) {
             showErrorMessage(
               context,
               "Invalid dates",
               "End Date cannot be before Start Date",
             );
-
             return;
           }
         }
-
         _materialRequisitionCubit.applyFilterAndSort(
           context: context,
           filterByUniqueId: _searchC.text.trim(),
@@ -373,7 +329,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
           projectId: 0,
         );
       },
-
       isApplyEnabled: applyEnabled.value,
       applyEnabledNotifier: applyEnabled,
     );
@@ -621,7 +576,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                         infoCard(
                           bgColor: AppColor.lightGreyBackground,
                           borderColor: AppColor.grey2,
-
                           [
                             {
                               'title': 'Department',
@@ -669,7 +623,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                             },
                           ],
                         ),
-
                         Divider(height: 1, color: AppColor.lightGrey),
                         buildRowTitleValue(
                           title: "Total Invoices",
@@ -688,7 +641,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                     color: AppColor.lightOrangeBg.withValues(
                                       alpha: 0.5,
                                     ),
-                                    // shape: BoxShape.circle,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: AppColor.rustOrange,
@@ -759,7 +711,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                             .materialRequisitionId,
                                     projectId: materialRequisition.projectId,
                                   );
-
                               if (context.mounted) {
                                 goRouter.pushNamed(
                                   AppRoutes.approvalLogHistory,

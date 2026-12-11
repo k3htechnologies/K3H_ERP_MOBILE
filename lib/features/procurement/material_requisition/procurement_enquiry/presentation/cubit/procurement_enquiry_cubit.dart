@@ -8,13 +8,10 @@ import 'package:k3h_erp_app/utils/functions/common_function.dart';
 
 class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
   ProcurementEnquiryCubit() : super(ProcurementEnquiryState.initial());
-
   final ProcurementEnquiryRepository _repository =
       serviceLocator<ProcurementEnquiryRepository>();
-
   //IGNORE STALE RESPONSES WHEN SELECTION CHANGES QUICKLY
   int _requestId = 0;
-
   Future<void> searchVendor({
     required BuildContext context,
     required int materialRequisitionId,
@@ -24,9 +21,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
     required String value,
   }) async {
     final requestId = ++_requestId;
-
     emit(state.copyWith(isLoading: true));
-
     final result = await _repository.getVendorForEnquiry(
       materialRequisitionId: materialRequisitionId,
       materialRequisitionDetailId: materialRequisitionDetailIds.join(','),
@@ -34,10 +29,8 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
       projectId: projectId,
       queryParams: {'SearchVendor': value},
     );
-
     // NEWER REQUEST FIRED -> IGNORE THIS RESULT
-    if (isClosed || requestId != _requestId) return;
-
+    if (requestId != _requestId) return;
     result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
@@ -64,20 +57,14 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
     required Set<String> materialRequisitionDetailIds,
   }) async {
     final requestId = ++_requestId;
-
-    // Keep the old vendorList so selected vendors aren't dropped mid-load.
     emit(state.copyWith(isLoading: true));
-
     final result = await _repository.getVendorForEnquiry(
       materialRequisitionId: materialRequisitionId,
       materialRequisitionDetailId: materialRequisitionDetailIds.join(','),
       uniqueKey: uniqueKey,
       projectId: projectId,
     );
-
-    // A newer request was fired (or cubit closed) -> ignore this result.
-    if (isClosed || requestId != _requestId) return;
-
+    if (requestId != _requestId) return;
     result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
@@ -117,9 +104,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
       'ProjectId': projectId.toString(),
     };
     emit(state.copyWith(isLoading: true));
-
     final result = await _repository.addUpdateVendorForEnquiry(body: body);
-
     result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));

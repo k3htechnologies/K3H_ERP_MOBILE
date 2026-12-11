@@ -13,7 +13,6 @@ final class MaterialRequisitionState extends BaseState {
   final DateTime? filterByToDate;
   final String currentSortColumn;
   final String currentSortDirection;
-
   const MaterialRequisitionState({
     super.isLoading,
     required this.materialRequisitionList,
@@ -29,7 +28,6 @@ final class MaterialRequisitionState extends BaseState {
     required this.currentSortColumn,
     required this.currentSortDirection,
   });
-
   factory MaterialRequisitionState.initial() {
     return const MaterialRequisitionState(
       isLoading: false,
@@ -47,9 +45,7 @@ final class MaterialRequisitionState extends BaseState {
       currentSortDirection: '',
     );
   }
-
   static const _noChange = Object();
-
   MaterialRequisitionState copyWith({
     bool? isLoading,
     List<MaterialRequisitionModel>? materialRequisitionList,
@@ -60,10 +56,8 @@ final class MaterialRequisitionState extends BaseState {
     MaterialRequisitionModel? materialRequisitionOverview,
     String? currentSortColumn,
     String? currentSortDirection,
-
     Object? filterByMaterialRequisitionStage = _noChange,
     Object? filterByMaterialRequisitionStatus = _noChange,
-
     Object? filterByFromDate = _noChange,
     Object? filterByToDate = _noChange,
   }) {
@@ -75,25 +69,20 @@ final class MaterialRequisitionState extends BaseState {
       totalNumberOfRecord: totalNumberOfRecord ?? this.totalNumberOfRecord,
       searchText: searchText ?? this.searchText,
       materialList: materialList ?? this.materialList,
-
       materialRequisitionOverview:
           materialRequisitionOverview ?? this.materialRequisitionOverview,
-
       filterByMaterialRequisitionStage:
           filterByMaterialRequisitionStage == _noChange
               ? this.filterByMaterialRequisitionStage
               : filterByMaterialRequisitionStage as String? ?? "",
-
       filterByMaterialRequisitionStatus:
           filterByMaterialRequisitionStatus == _noChange
               ? this.filterByMaterialRequisitionStatus
               : filterByMaterialRequisitionStatus as String? ?? "",
-
       filterByFromDate:
           filterByFromDate == _noChange
               ? this.filterByFromDate
               : filterByFromDate as DateTime?,
-
       filterByToDate:
           filterByToDate == _noChange
               ? this.filterByToDate

@@ -26,7 +26,6 @@ class AddInvoiceScreen extends StatefulWidget {
     required this.systemgeneratedCode,
     this.grn,
   });
-
   @override
   State<AddInvoiceScreen> createState() => _AddInvoiceScreenState();
 }
@@ -39,7 +38,6 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late TextEditingController _invoiceNumberC, _invoiceAmountC, _remarkC;
   DateTime? _invoiceDate, _dueDate;
-
   // FILE VARIABLES
   MultiFilePickerModel selectedInvoiceFile = MultiFilePickerModel(
     fileBytesList: [],
@@ -68,9 +66,7 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
   void initOverview() async {
     final overview =
         _materialRequisitionCubit.state.materialRequisitionOverview;
-
     if (overview == null) return;
-
     await _invoiceCubit.getInvoice(
       projectId: overview.projectId,
       materialRequisitionId: overview.materialRequisitionId,
@@ -101,7 +97,6 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
     }
     final materialOverview =
         _materialRequisitionCubit.state.materialRequisitionOverview;
-
     if (materialOverview == null) {
       showErrorMessage(
         context,
@@ -304,7 +299,6 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                             if (value == null) {
                               return 'Invoice Date is required.';
                             }
-
                             return null;
                           },
                         ),

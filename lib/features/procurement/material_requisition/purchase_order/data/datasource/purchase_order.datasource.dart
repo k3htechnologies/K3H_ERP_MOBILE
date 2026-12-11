@@ -1,26 +1,16 @@
-import 'package:k3h_erp_app/features/procurement/material_requisition/purchase_order/data/model/purchase_order.model.dart';
 import 'package:k3h_erp_app/service/base_client.dart';
-import 'package:k3h_erp_app/utils/functions/common_function.dart';
 
 abstract class PurchaseOrderDatasource {
-  Future<Map<String, dynamic>> apiCallToPullMaterialPurchaseOrder({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniqueKey,
-  });
-
   Future<Map<String, dynamic>> apiCallToAddUpdateMaterialPurchaseOrder({
     required Map<String, String> body,
     required List<Map<String, dynamic>> fileList,
   });
-
   Future<Map<String, dynamic>> apiCallToDeleteMaterialPurchaseOrder({
     required int projectId,
     required int materialRequisitionPOId,
     required String uniqueKey,
     required int materialRequisitionId,
   });
-
   Future<Map<String, dynamic>>
   apicallGenerateMaterialRequisitionPurchaseOrderPdf({
     required Map<String, dynamic> body,
@@ -29,42 +19,6 @@ abstract class PurchaseOrderDatasource {
 
 class PurchaseOrderDatasourceImpl implements PurchaseOrderDatasource {
   final baseClient = BaseClient();
-  @override
-  Future<Map<String, dynamic>> apiCallToPullMaterialPurchaseOrder({
-    required int projectId,
-    required int materialRequisitionId,
-    required String uniqueKey,
-  }) async {
-    try {
-      String pullMaterialPurchaseOrderUrl({
-        required int projectId,
-        required int materialRequisitionId,
-        required String uniqueKey,
-        Map<String, dynamic>? queryParams,
-      }) {
-        String url =
-            "MaterialRequisitionPurchaseOrder/PullMaterialRequisitionPurchaseOrder?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniqueKey&ProjectId=$projectId";
-        url += queryParamsFormatter(queryParams: queryParams);
-        return url;
-      }
-
-      var networkResponse = await baseClient.getRequestWithAuthentication(
-        pullMaterialPurchaseOrderUrl(
-          projectId: projectId,
-          materialRequisitionId: materialRequisitionId,
-          uniqueKey: uniqueKey,
-        ),
-      );
-      return {
-        'data': List<PurchaseOrderModel>.from(
-          networkResponse["data"].map((e) => PurchaseOrderModel.fromJson(e)),
-        ),
-        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
-      };
-    } catch (error) {
-      rethrow;
-    }
-  }
 
   @override
   Future<Map<String, dynamic>> apiCallToAddUpdateMaterialPurchaseOrder({
@@ -80,10 +34,8 @@ class PurchaseOrderDatasourceImpl implements PurchaseOrderDatasource {
             fileList,
             body,
           );
-      var list = List<PurchaseOrderModel>.from(
-        networkResponse['data'].map((x) => PurchaseOrderModel.fromJson(x)),
-      );
-      return {'data': list, 'message': networkResponse['message']};
+
+      return {'message': networkResponse['message']};
     } catch (error) {
       rethrow;
     }
@@ -102,7 +54,6 @@ class PurchaseOrderDatasourceImpl implements PurchaseOrderDatasource {
       var networResponse = await baseClient.deleteRequestWithAuthentication(
         generateMaterialRequisitionPurchaseOrderPdf,
       );
-
       return {'message': networResponse['message']};
     } catch (error) {
       rethrow;
@@ -121,13 +72,7 @@ class PurchaseOrderDatasourceImpl implements PurchaseOrderDatasource {
         generateMaterialRequisitionPurchaseOrderPdf,
         body,
       );
-
-      return {
-        'data': List<PurchaseOrderModel>.from(
-          networkResponse["data"].map((e) => PurchaseOrderModel.fromJson(e)),
-        ),
-        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
-      };
+      return {'totalNumberOfRecord': networkResponse['totalNumberOfRecord']};
     } catch (error) {
       rethrow;
     }

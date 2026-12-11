@@ -23,7 +23,6 @@ class MaterialRequisitionPaymentModel {
   int modifiedById;
   String modifiedBy;
   dynamic modifiedDate;
-
   MaterialRequisitionPaymentModel({
     required this.materialRequisitionPaymentId,
     required this.uniquekey,
@@ -48,7 +47,6 @@ class MaterialRequisitionPaymentModel {
     required this.modifiedBy,
     required this.modifiedDate,
   });
-
   factory MaterialRequisitionPaymentModel.fromJson(Map<String, dynamic> json) =>
       MaterialRequisitionPaymentModel(
         materialRequisitionPaymentId: parseValue<int>(
@@ -83,7 +81,6 @@ class MaterialRequisitionPaymentModel {
         modifiedBy: parseValue<String>(json, "ModifiedBy"),
         modifiedDate: parseValue<DateTime>(json, "ModifiedDate"),
       );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionPaymentId": materialRequisitionPaymentId,
     "Uniquekey": uniquekey,

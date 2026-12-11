@@ -10,19 +10,16 @@ abstract interface class GrnRepository {
     required int projectId,
     int? materialGrnId,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> addUpdateGRN({
     required Map<String, String> body,
     required List<Map<String, dynamic>> fileList,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> deleteGRN({
     required int materialRequisitionGRNId,
     required String uniqueKey,
     required int materialRequisitionId,
     required int projectId,
   });
-
   Future<Either<Failure, Map<String, dynamic>>> getGRNSummary({
     required int materialRequisitionId,
     required String uniqueyKey,
@@ -31,9 +28,7 @@ abstract interface class GrnRepository {
 
 class GrnRepositoryImpl implements GrnRepository {
   final GrnDatasource grnDatasource;
-
   GrnRepositoryImpl({required this.grnDatasource});
-
   @override
   Future<Either<Failure, Map<String, dynamic>>> getGRNList({
     required int materialRequisitionId,
@@ -47,7 +42,6 @@ class GrnRepositoryImpl implements GrnRepository {
         uniqueyKey: uniqueyKey,
         projectId: projectId,
       );
-
       return right(result);
     } catch (e) {
       return left(Failure(message: ErrorHandler.getErrorMessage(e)));
@@ -64,7 +58,6 @@ class GrnRepositoryImpl implements GrnRepository {
         body: body,
         fileList: fileList,
       );
-
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));
@@ -85,7 +78,6 @@ class GrnRepositoryImpl implements GrnRepository {
         materialRequisitionId: materialRequisitionId,
         projectId: projectId,
       );
-
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));

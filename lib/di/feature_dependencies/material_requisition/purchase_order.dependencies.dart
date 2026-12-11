@@ -14,7 +14,6 @@ void registerMaterialRequisitionPurchaseOrderDependencies(
       purchaseOrderDatasource: serviceLocator<PurchaseOrderDatasource>(),
     ),
   );
-
   //- CUBITS -
   serviceLocator.registerSingleton<PurchaseOrderCubit>(PurchaseOrderCubit());
 }

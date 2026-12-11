@@ -8,7 +8,6 @@ void registerMaterialRequisitionGRNDependencies(GetIt serviceLocator) {
   serviceLocator.registerSingleton<GrnRepository>(
     GrnRepositoryImpl(grnDatasource: serviceLocator<GrnDatasource>()),
   );
-
   //- CUBITS -
   serviceLocator.registerSingleton<GrnCubit>(GrnCubit());
 }
