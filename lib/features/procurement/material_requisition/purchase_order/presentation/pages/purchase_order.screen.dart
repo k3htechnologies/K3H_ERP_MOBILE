@@ -17,9 +17,6 @@ import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
-const _border = Color(0xFFE5E7EB);
-const _chip = Color(0xFFF1F4F9);
-
 class PurchaseOrderScreen extends StatefulWidget {
   final MaterialRequisitionModel overview;
   final VoidCallback onLoad;
@@ -60,18 +57,11 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
     _selected.value = next;
   }
 
-  bool _hasSelection(Set<String> selected) {
-    if (selected.isNotEmpty) return true;
-    showErrorMessage(context, "Error", "Please select at least one material.");
-    return false;
-  }
-
   void _generatePo(Set<String> selected) => _openPoScreen(selected, 'Generate');
 
   void _uploadPo(Set<String> selected) => _openPoScreen(selected, 'Upload');
 
   Future<void> _openPoScreen(Set<String> selected, String type) async {
-    if (!_hasSelection(selected)) return;
     String encrypt(String value) =>
         Uri.encodeQueryComponent(EncryptionManager.encryptData(value));
     final result = await goRouter.pushNamed(
@@ -99,7 +89,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
     var result = await DialogHelper.deleteDialog(
       context,
       'You are about to delete a Purchase Order?',
-      'Deleting this Purchase Order will permanently remove its contents.',
+      'Deleting this Purchase Order will permanently remove all associated data.',
     );
     if (result && context.mounted) {
       final deleteResult = await _purchaseOrderCubit.deletePurchaseOrder(
@@ -136,7 +126,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                 .map((e) => e.materialRequisitionDetailId.toString())
                 .toSet();
         final chip = BoxDecoration(
-          color: _chip,
+          color: AppColor.grey20.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(4),
         );
         const chipPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 3);
@@ -163,11 +153,29 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CustomCheckBox(
-                    isDisabled: ids.isEmpty,
-                    isSelected: selected.length == ids.length,
-                    onChanged: (v) => _toggle(ids, v),
-                    title: 'Select All Materials',
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      CustomCheckBox(
+                        isDisabled:
+                            ids.isEmpty || !_routeAuthorizationModel.isAction,
+                        isSelected: selected.length == ids.length,
+                        onChanged: (v) => _toggle(ids, v),
+                        title: 'Select All Materials',
+                      ),
+                      if (selected.isNotEmpty)
+                        Container(
+                          padding: chipPadding,
+                          decoration: BoxDecoration(
+                            color: AppColor.grey20.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            "${selected.length} Items",
+                            style: AppTextStyle.ts12M(),
+                          ),
+                        ),
+                    ],
                   ),
                   verticalSpacing(),
                   Expanded(
@@ -203,7 +211,9 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color:
-                                  isGroupSelected ? AppColor.primary : _border,
+                                  isGroupSelected
+                                      ? AppColor.primary
+                                      : AppColor.dividerColor,
                             ),
                           ),
                           child: Column(
@@ -214,7 +224,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                   const Divider(
                                     height: 28,
                                     thickness: 1.5,
-                                    color: _border,
+                                    color: AppColor.dividerColor,
                                   ),
                                 Row(
                                   spacing: 10,
@@ -227,7 +237,9 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                             item.materialRequisitionDetailId
                                                 .toString(),
                                           ),
-                                      isDisabled: hasPo,
+                                      isDisabled:
+                                          hasPo ||
+                                          !_routeAuthorizationModel.isAction,
                                       onChanged:
                                           (v) => _toggle([
                                             item.materialRequisitionDetailId
@@ -279,7 +291,10 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                       color: AppColor.grey,
                                     ),
                                   ),
-                                const Divider(height: 18, color: _border),
+                                const Divider(
+                                  height: 18,
+                                  color: AppColor.dividerColor,
+                                ),
                                 Row(
                                   children: [
                                     buildColumnTitleValue(
@@ -298,7 +313,10 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                     ),
                                   ],
                                 ),
-                                const Divider(height: 18, color: _border),
+                                const Divider(
+                                  height: 18,
+                                  color: AppColor.dividerColor,
+                                ),
                                 buildColumnTitleValue(
                                   removeExpanded: true,
                                   title: 'Received (GRN)',
@@ -336,7 +354,10 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                       valueTextStyle: greyTitle,
                                       removeExpanded: true,
                                     ),
-                                    const Divider(height: 18, color: _border),
+                                    const Divider(
+                                      height: 18,
+                                      color: AppColor.dividerColor,
+                                    ),
                                     Row(
                                       spacing: 10,
                                       crossAxisAlignment:
@@ -358,7 +379,10 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                         ),
                                       ],
                                     ),
-                                    const Divider(height: 18, color: _border),
+                                    const Divider(
+                                      height: 18,
+                                      color: AppColor.dividerColor,
+                                    ),
                                     Row(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.end,
@@ -454,9 +478,9 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                   ),
                                   TextSpan(
                                     text:
-                                        'Selected materials from the same vendor can be '
-                                        'combined into a single Purchase Order or generated '
-                                        'as separate Purchase Orders.',
+                                        '\n1. Selected materials from the same vendor can be combined into a single Purchase Order or generated as seperate Purchase Orders.'
+                                        '\n2. Service charges may vary from one Purchase Order to another and from vendor to vendor.'
+                                        '\n3. Material Amount, Service Charges Amount and PO Amount is including GST.',
                                   ),
                                 ],
                               ),
@@ -474,7 +498,9 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                     children: [
                       Expanded(
                         child: CustomButton(
-                          isDisable: !_routeAuthorizationModel.isAction,
+                          isDisable:
+                              !_routeAuthorizationModel.isAction ||
+                              selected.isEmpty,
                           onPressed: () => _generatePo(selected),
                           backgroundColor: AppColor.red,
                           text: 'Generate PO',
@@ -482,7 +508,9 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                       ),
                       Expanded(
                         child: CustomButton(
-                          isDisable: !_routeAuthorizationModel.isAction,
+                          isDisable:
+                              !_routeAuthorizationModel.isAction ||
+                              selected.isEmpty,
                           onPressed: () => _uploadPo(selected),
                           text: 'Upload PO',
                         ),

@@ -16,13 +16,13 @@ import 'package:k3h_erp_app/widgets/custom_multi_file_picker.dart';
 import 'package:k3h_erp_app/widgets/dropdown/custom_multi_select_pop_up.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 
-class GeneratePurchaseOrderScreen extends StatefulWidget {
+class AddPurchaseOrderScreen extends StatefulWidget {
   final int projectId;
   final int materialRequisitionId;
   final String uniquekey;
   final String materialRequisitionDetailId;
   final String type;
-  const GeneratePurchaseOrderScreen({
+  const AddPurchaseOrderScreen({
     super.key,
     required this.projectId,
     required this.materialRequisitionId,
@@ -31,12 +31,10 @@ class GeneratePurchaseOrderScreen extends StatefulWidget {
     required this.type,
   });
   @override
-  State<GeneratePurchaseOrderScreen> createState() =>
-      _GeneratePurchaseOrderScreenState();
+  State<AddPurchaseOrderScreen> createState() => _AddPurchaseOrderScreenState();
 }
 
-class _GeneratePurchaseOrderScreenState
-    extends State<GeneratePurchaseOrderScreen> {
+class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
   final TermsAndConditionsMasterRepository _termsAndConditionsRepository =
       serviceLocator<TermsAndConditionsMasterRepository>();
   late PurchaseOrderCubit _purchaseOrderCubit;
@@ -48,6 +46,8 @@ class _GeneratePurchaseOrderScreenState
     fileNameList: [],
     deletedFileList: "",
   );
+  final _formKey = GlobalKey<FormState>();
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +92,32 @@ class _GeneratePurchaseOrderScreenState
     );
   }
 
+  void _saveForm() {
+    if (!_formKey.currentState!.validate()) return;
+    if (widget.type.toUpperCase() == 'GENERATE') {
+      _purchaseOrderCubit.generatePurchaseOrder(
+        context: context,
+        projectId: widget.projectId,
+        materialRequisitionDetailId: widget.materialRequisitionDetailId,
+        materialRequisitionId: widget.materialRequisitionId,
+        uniqueKey: widget.uniquekey,
+        remarks: _remarksC.text,
+        termsCondition:
+            _selectedTermAndCondition.value != null
+                ? _selectedTermAndCondition.value!.first['Description']
+                : null,
+      );
+    } else {
+      _purchaseOrderCubit.addPurchaseOrder(
+        context: context,
+        projectId: widget.projectId,
+        materialRequisitionDetailId: widget.materialRequisitionDetailId,
+        materialRequisitionId: widget.materialRequisitionId,
+        purchaseOrder: selectedDocumentFile,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -109,63 +135,83 @@ class _GeneratePurchaseOrderScreenState
             Container(
               decoration: commonCardDecoration(),
               padding: const EdgeInsets.all(10.0),
-              child: Column(
-                spacing: 10,
-                children: [
-                  if (widget.type.toUpperCase() == 'GENERATE') ...[
-                    CustomTextField(
-                      title: "Remarks",
-                      textController: _remarksC,
-                      hint: "Enter Remarks",
-                    ),
-                    ValueListenableBuilder(
-                      valueListenable: _selectedTermAndCondition,
-                      builder: (context, value, child) {
-                        return CustomMultipleSelectPopup(
-                          title: 'Terms and Conditions',
-                          isMultiSelect: false,
-                          hintText: "Select Terms and Conditions",
-                          initialValue: value,
-                          dataList: const [],
-                          onClear: () {
-                            _selectedTermAndCondition.value = null;
-                          },
-                          onSelected: (value) {
-                            _selectedTermAndCondition.value = value;
-                          },
-                          dataFetchCallBack: _fetchTermsAndConditions,
-                        );
-                      },
-                    ),
-                  ] else ...[
-                    CustomMultiFilePicker(
-                      maxFiles: 5,
-                      title: "Files (.PDF)",
-                      filePickType: FilePickType.drawingOnlyPDFDocument,
-                      isRequired: true,
-                      initialFileList: selectedDocumentFile.fileNameList,
-                      onFilePickedCallback: (bytesList, fileNameList) {
-                        selectedDocumentFile.fileNameList = fileNameList;
-                        selectedDocumentFile.fileBytesList = bytesList;
-                      },
-                      onFileDeleteCallback: (
-                        fileBytesList,
-                        fileNameList,
-                        deletedFile,
-                      ) {
-                        selectedDocumentFile.fileNameList = fileNameList;
-                        selectedDocumentFile.fileBytesList = fileBytesList;
-                        selectedDocumentFile.deletedFileList = deletedFile;
-                      },
-                      validator: (value) {
-                        if ((value == null || value.isEmpty)) {
-                          return "File is required.";
-                        }
-                        return null;
-                      },
-                    ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  spacing: 10,
+                  children: [
+                    if (widget.type.toUpperCase() == 'GENERATE') ...[
+                      CustomTextField(
+                        title: "Remarks",
+                        textController: _remarksC,
+                        hint: "Enter Remarks",
+                        isRequired: true,
+                        validator: (v) {
+                          if (v == null || v.isEmpty) {
+                            return "Remarks is required.";
+                          }
+                          if (v.length < 25) {
+                            return "Remarks must be at least 25 characters.";
+                          }
+                          return null;
+                        },
+                      ),
+                      ValueListenableBuilder(
+                        valueListenable: _selectedTermAndCondition,
+                        builder: (context, value, child) {
+                          return CustomMultipleSelectPopup(
+                            title: 'Terms and Conditions',
+                            isRequired: true,
+                            isMultiSelect: false,
+                            hintText: "Select Terms and Conditions",
+                            initialValue: value,
+                            dataList: const [],
+                            onClear: () {
+                              _selectedTermAndCondition.value = null;
+                            },
+                            onSelected: (value) {
+                              _selectedTermAndCondition.value = value;
+                            },
+                            dataFetchCallBack: _fetchTermsAndConditions,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return "Terms & Condition is required.";
+                              }
+                              return null;
+                            },
+                          );
+                        },
+                      ),
+                    ] else ...[
+                      CustomMultiFilePicker(
+                        title: "Purchase Order",
+                        filePickType: FilePickType.drawingOnlyPDFDocument,
+                        isRequired: true,
+                        initialFileList: selectedDocumentFile.fileNameList,
+                        maxFiles: 1,
+                        onFilePickedCallback: (bytesList, fileNameList) {
+                          selectedDocumentFile.fileNameList = fileNameList;
+                          selectedDocumentFile.fileBytesList = bytesList;
+                        },
+                        onFileDeleteCallback: (
+                          fileBytesList,
+                          fileNameList,
+                          deletedFile,
+                        ) {
+                          selectedDocumentFile.fileNameList = fileNameList;
+                          selectedDocumentFile.fileBytesList = fileBytesList;
+                          selectedDocumentFile.deletedFileList = deletedFile;
+                        },
+                        validator: (value) {
+                          if ((value == null || value.isEmpty)) {
+                            return "Purchase Order is required.";
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             Expanded(
@@ -207,35 +253,11 @@ class _GeneratePurchaseOrderScreenState
               ),
             ),
             CustomButton(
-              text: "Generate PO",
-              onPressed: () {
-                if (widget.type.toUpperCase() == 'GENERATE') {
-                  _purchaseOrderCubit.generatePurchaseOrder(
-                    context: context,
-                    projectId: widget.projectId,
-                    materialRequisitionDetailId:
-                        widget.materialRequisitionDetailId,
-                    materialRequisitionId: widget.materialRequisitionId,
-                    uniqueKey: widget.uniquekey,
-                    remarks: _remarksC.text,
-                    termsCondition:
-                        _selectedTermAndCondition.value != null
-                            ? _selectedTermAndCondition
-                                .value!
-                                .first['Description']
-                            : null,
-                  );
-                } else {
-                  _purchaseOrderCubit.addPurchaseOrder(
-                    context: context,
-                    projectId: widget.projectId,
-                    materialRequisitionDetailId:
-                        widget.materialRequisitionDetailId,
-                    materialRequisitionId: widget.materialRequisitionId,
-                    purchaseOrder: selectedDocumentFile,
-                  );
-                }
-              },
+              text:
+                  widget.type.toUpperCase() == 'GENERATE'
+                      ? "Generate PO"
+                      : "Upload",
+              onPressed: _saveForm,
             ),
           ],
         ),
