@@ -402,7 +402,7 @@ import 'package:k3h_erp_app/features/payroll/resignation/presentation/pages/add_
 import 'package:k3h_erp_app/features/payroll/resignation/presentation/pages/resignation_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/add_material_requisition_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/add_material_screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_view_screen.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/view_material_requisition_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/purchase_order/presentation/cubit/purchase_order_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/purchase_order/presentation/pages/add_purchase_order.screen.dart';
 import 'package:k3h_erp_app/features/profile/presentation/cubit/profile_cubit.dart';
@@ -6941,7 +6941,7 @@ final GoRouter goRouter = GoRouter(
                           Uri.decodeComponent(queryParameterUniquekey),
                         )
                         : "";
-                return MaterialRequisitionViewScreen(
+                return ViewMaterialRequisitionScreen(
                   materialRequisitionId: materialRequisitionId,
                   projectId: projectId,
                   uniquekey: uniquekey,
@@ -7102,11 +7102,6 @@ final GoRouter goRouter = GoRouter(
                           state.uri.queryParameters['index'] ?? '',
                         ) ??
                         0;
-                    final parentEditMode =
-                        bool.tryParse(
-                          state.uri.queryParameters['isEdit'] ?? '',
-                        ) ??
-                        false;
                     final MaterialRequisitionDetailGrnDatum? materialDetails =
                         queryParameterMaterialDetails != null
                             ? MaterialRequisitionDetailGrnDatum.fromJson(
@@ -7123,7 +7118,6 @@ final GoRouter goRouter = GoRouter(
                     return AddGrnMaterialScreen(
                       materialDetails: materialDetails,
                       index: index,
-                      isParentEditMode: parentEditMode,
                     );
                   },
                 ),

@@ -13,6 +13,7 @@ class CustomExpandableCard extends StatefulWidget {
   final bool initiallyExpanded;
   final ValueChanged<bool>? onExpansionChanged;
   final Decoration? decoration;
+  final Widget? headerBottom;
 
   const CustomExpandableCard({
     super.key,
@@ -25,6 +26,7 @@ class CustomExpandableCard extends StatefulWidget {
     this.initiallyExpanded = false,
     this.onExpansionChanged,
     this.decoration,
+    this.headerBottom,
   });
 
   @override
@@ -85,6 +87,8 @@ class _CustomExpandableCardState extends State<CustomExpandableCard>
               ),
             ),
           ),
+          if (widget.headerBottom != null)
+            SizedBox(width: double.infinity, child: widget.headerBottom),
           ClipRect(
             child: AnimatedAlign(
               duration: const Duration(milliseconds: 300),

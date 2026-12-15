@@ -75,13 +75,7 @@ class _AddMaterialRequisitionScreenState
       DialogHelper.showProcessingOverlay(context);
       var overlayShown = true;
       try {
-        final model = await _materialRequisitionCubit
-            .getMaterialRequisitionById(
-              context,
-              initial.projectId,
-              initial.materialRequisitionId,
-            );
-        if (!mounted || model == null) return;
+        final model = initial;
         _details = model;
         selectedDocuments.fileNameList =
             model.attachmentsURL.isNotEmpty

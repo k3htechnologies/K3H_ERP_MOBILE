@@ -333,10 +333,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                         ),
                       ],
                     ),
-                    Text(
-                      vendor.companyName,
-                      style: AppTextStyle.ts12M(color: AppColor.grey),
-                    ),
+                    vendorCompanyTile(companyName: vendor.companyName),
                   ],
                 ),
               ),

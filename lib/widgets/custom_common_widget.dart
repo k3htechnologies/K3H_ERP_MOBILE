@@ -8,6 +8,7 @@ import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/functions/utility_function.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // BUILD ROW TITLE VALUE
 Widget buildRowTitleValue({
@@ -431,6 +432,22 @@ Widget buildSummaryItem({
         height: 1,
         thickness: 0.3,
         color: AppColor.black.withValues(alpha: 0.5),
+      ),
+    ],
+  );
+}
+
+Widget vendorCompanyTile({required String companyName}) {
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(LucideIcons.building2, size: 14.sp, color: AppColor.grey),
+      SizedBox(width: 4.w),
+      Expanded(
+        child: Text(
+          companyName.isEmpty ? "-" : companyName,
+          style: AppTextStyle.ts12M(color: AppColor.grey),
+        ),
       ),
     ],
   );

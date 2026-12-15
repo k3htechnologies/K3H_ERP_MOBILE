@@ -24,7 +24,6 @@ import 'package:k3h_erp_app/widgets/dropdown/custom_dropdown.dart';
 import 'package:k3h_erp_app/widgets/status/status.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MaterialRequisitonScreen extends StatefulWidget {
   const MaterialRequisitonScreen({super.key});
@@ -555,21 +554,8 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                               materialRequisition.projectName,
                               style: AppTextStyle.ts14SB(),
                             ),
-                            Row(
-                              spacing: 5,
-                              children: [
-                                Icon(
-                                  LucideIcons.building,
-                                  size: 12,
-                                  color: AppColor.grey,
-                                ),
-                                Text(
-                                  materialRequisition.companyName,
-                                  style: AppTextStyle.ts12M(
-                                    color: AppColor.grey,
-                                  ),
-                                ),
-                              ],
+                            vendorCompanyTile(
+                              companyName: materialRequisition.companyName,
                             ),
                           ],
                         ),

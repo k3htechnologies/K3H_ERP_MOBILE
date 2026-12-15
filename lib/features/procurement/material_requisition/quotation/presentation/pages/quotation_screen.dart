@@ -126,11 +126,9 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        Text(
-                                          vendorQuotation.companyName,
-                                          style: AppTextStyle.ts12M(
-                                            color: AppColor.grey,
-                                          ),
+                                        vendorCompanyTile(
+                                          companyName:
+                                              vendorQuotation.companyName,
                                         ),
                                       ],
                                     ),

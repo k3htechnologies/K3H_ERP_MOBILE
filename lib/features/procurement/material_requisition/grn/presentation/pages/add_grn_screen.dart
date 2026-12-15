@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,6 +8,7 @@ import 'package:k3h_erp_app/core/models/file_picker.model.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/cubit/grn_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/widgets/grn_material_card.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
@@ -29,6 +31,7 @@ class AddGrnScreen extends StatefulWidget {
   final String uniquekey;
   final GRNModel? grnModel;
   final int? index;
+
   const AddGrnScreen({
     super.key,
     required this.grnModel,
@@ -37,128 +40,195 @@ class AddGrnScreen extends StatefulWidget {
     required this.materialRequisitionId,
     required this.uniquekey,
   });
+
   @override
   State<AddGrnScreen> createState() => _AddGrnScreenState();
 }
 
 class _AddGrnScreenState extends State<AddGrnScreen> {
-  // CUBIT
-  late GrnCubit _grnCubit;
-  late MaterialRequisitionCubit _materialRequisitionCubit;
-  late TextEditingController _challanNumberC, _vehicleNumberC, _remarkC;
-  //EDIT MODE
-  bool get _isEditMode => widget.grnModel != null;
-  MultiFilePickerModel selectedDocuments = MultiFilePickerModel(
+  late final GrnCubit _grnCubit;
+  late final MaterialRequisitionCubit _materialRequisitionCubit;
+  final TextEditingController _challanNumberC = TextEditingController();
+  final TextEditingController _vehicleNumberC = TextEditingController();
+  final TextEditingController _remarkC = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  final MultiFilePickerModel _challan = MultiFilePickerModel(
     fileBytesList: [],
     fileNameList: [],
     deletedFileList: "",
   );
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final MultiFilePickerModel _proof = MultiFilePickerModel(
+    fileBytesList: [],
+    fileNameList: [],
+    deletedFileList: "",
+  );
+  final ValueNotifier<int> _prefillVersion = ValueNotifier<int>(0);
+  bool get _isEditMode => widget.grnModel != null;
+
   @override
   void initState() {
     super.initState();
     _grnCubit = context.read<GrnCubit>();
     _materialRequisitionCubit = context.read<MaterialRequisitionCubit>();
-    _challanNumberC = TextEditingController();
-    _vehicleNumberC = TextEditingController();
-    _remarkC = TextEditingController();
     _prefill();
   }
 
-  void _prefill() {
-    if (!_isEditMode) return;
-    selectedDocuments.fileNameList =
-        widget.grnModel!.uploadChallanUrl.isNotEmpty
-            ? widget.grnModel!.uploadChallanUrl.split(',')
-            : [];
-    _grnCubit.initializeMaterialList(
-      widget.grnModel!.materialRequisitionDetailGrnData,
-    );
-    _remarkC.text = widget.grnModel!.remarks;
-    _challanNumberC.text = widget.grnModel!.challanNumber;
-    _vehicleNumberC.text = widget.grnModel!.vehicleNumber;
-  }
+  Future<void> _prefill() async {
+    final grnModel = widget.grnModel;
+    if (grnModel == null) return;
 
-  void _saveForm() {
-    if (!_formKey.currentState!.validate()) return;
-    if (_grnCubit.state.materialList.isEmpty) {
-      showErrorMessage(context, 'Error', "At least one material is required");
-      return;
-    }
-    if (_isEditMode) {
-      _grnCubit.updateGRN(
-        context: context,
-        projectId:
-            _materialRequisitionCubit
-                .state
-                .materialRequisitionOverview!
-                .projectId,
-        materialRequisitionId:
-            _materialRequisitionCubit
-                .state
-                .materialRequisitionOverview!
-                .materialRequisitionId,
-        materialRequisitionGRNId: widget.grnModel!.materialRequisitionGrnId,
-        materialRequisitionDetailGRNJSON: _grnCubit.state.materialList,
-        challanNumber: _challanNumberC.text.trim(),
-        vehicleNumber: _vehicleNumberC.text.trim(),
-        remark: _remarkC.text.trim(),
-        challan: selectedDocuments,
-        materialRequisitonUniqueKey:
-            _materialRequisitionCubit
-                .state
-                .materialRequisitionOverview!
-                .uniquekey,
-        index: widget.index!,
-        uniquekey: widget.grnModel!.uniquekey,
-      );
-    } else {
-      _grnCubit.addGRN(
-        context: context,
-        projectId:
-            _materialRequisitionCubit
-                .state
-                .materialRequisitionOverview!
-                .projectId,
-        materialRequisitionId:
-            _materialRequisitionCubit
-                .state
-                .materialRequisitionOverview!
-                .materialRequisitionId,
-        materialRequisitionDetailGRNJSON: _grnCubit.state.materialList,
-        challanNumber: _challanNumberC.text.trim(),
-        vehicleNumber: _vehicleNumberC.text.trim(),
-        remark: _remarkC.text.trim(),
-        challan: selectedDocuments,
-        materialRequisitonUniqueKey:
-            _materialRequisitionCubit
-                .state
-                .materialRequisitionOverview!
-                .uniquekey,
-      );
-    }
-  }
+    // SHOW THE OVERLAY AFTER THE FIRST FRAME, AND MAKE SURE IT IS ACTUALLY
+    // ON SCREEN BEFORE WE EVER TRY TO POP IT.
+    final overlayShown = Completer<void>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        DialogHelper.showProcessingOverlay(context);
+      }
+      overlayShown.complete();
+    });
 
-  Future<void> _showPopupToDeleteMaterial(
-    BuildContext context,
-    int index,
-  ) async {
-    var result = await DialogHelper.deleteDialog(
-      context,
-      'You are about to delete a material?',
-      'Deleting this material will permanently remove its contents.',
-    );
-    if (result && context.mounted) {
-      _grnCubit.deleteMaterial(index);
+    try {
+      final grn = await _grnCubit.getGrnById(
+        context: context,
+        projectId: widget.projectId,
+        materialRequisitionId: widget.materialRequisitionId,
+        uniquekey: widget.uniquekey,
+        materialRequisitionGrnId: grnModel.materialRequisitionGrnId,
+      );
+
+      if (!mounted) return;
+
+      if (grn == null) {
+        // DO NOT CARRY MATERIALS OVER FROM AN EARLIER GRN.
+        _grnCubit.clearMaterialList();
+        return;
+      }
+
+      _grnCubit.initializeMaterialList(grn.materialRequisitionDetailGrnData);
+
+      _challan.fileNameList =
+          grn.uploadChallanUrl.isEmpty
+              ? []
+              : grn.uploadChallanUrl
+                  .split(",")
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+      _proof.fileNameList =
+          grn.proofOfDocumentUrl.isEmpty
+              ? []
+              : grn.proofOfDocumentUrl
+                  .split(",")
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+
+      _prefillVersion.value++;
+      _remarkC.text = grn.remarks;
+      _challanNumberC.text = grn.challanNumber;
+      _vehicleNumberC.text = grn.vehicleNumber;
+    } catch (e, st) {
+      debugPrint('GRN prefill failed: $e\n$st');
+    } finally {
+      // NEVER POP BEFORE THE OVERLAY HAS BEEN PUSHED.
+      await overlayShown.future;
+      if (mounted) {
+        goRouter.pop();
+      }
     }
   }
 
   @override
   void dispose() {
+    _prefillVersion.dispose();
     _remarkC.dispose();
     _vehicleNumberC.dispose();
     _challanNumberC.dispose();
     super.dispose();
+  }
+
+  void _saveForm() {
+    if (!_formKey.currentState!.validate()) return;
+    final materials = _grnCubit.state.materialList;
+    if (materials.isEmpty) {
+      showErrorMessage(context, 'Error', "At least one material is required");
+      return;
+    }
+
+    final grn = widget.grnModel;
+    final uniqueKey =
+        _materialRequisitionCubit
+            .state
+            .materialRequisitionOverview
+            ?.uniquekey ??
+        widget.uniquekey;
+    // ONE GRN HOLDS ONE VENDOR AND ONE PO.
+    final vendorId = grn?.vendorId ?? materials.first.vendorId;
+    final poCode =
+        grn?.poSystemGeneratedCode ?? materials.first.poSystemGeneratedCode;
+
+    if (grn != null) {
+      _grnCubit.updateGRN(
+        context: context,
+        projectId: widget.projectId,
+        materialRequisitionId: widget.materialRequisitionId,
+        materialRequisitionGRNId: grn.materialRequisitionGrnId,
+        vendorId: vendorId,
+        poSystemGeneratedCode: poCode,
+        materialRequisitionDetailGRNJSON: materials,
+        challanNumber: _challanNumberC.text.trim(),
+        vehicleNumber: _vehicleNumberC.text.trim(),
+        remark: _remarkC.text.trim(),
+        challan: _challan,
+        proofOfDocument: _proof,
+        materialRequisitonUniqueKey: uniqueKey,
+        index: widget.index!,
+        uniquekey: grn.uniquekey,
+      );
+    } else {
+      _grnCubit.addGRN(
+        context: context,
+        projectId: widget.projectId,
+        materialRequisitionId: widget.materialRequisitionId,
+        vendorId: vendorId,
+        poSystemGeneratedCode: poCode,
+        materialRequisitionDetailGRNJSON: materials,
+        challanNumber: _challanNumberC.text.trim(),
+        vehicleNumber: _vehicleNumberC.text.trim(),
+        remark: _remarkC.text.trim(),
+        challan: _challan,
+        proofOfDocument: _proof,
+        materialRequisitonUniqueKey: uniqueKey,
+      );
+    }
+  }
+
+  Future<void> _openMaterialScreen({
+    MaterialRequisitionDetailGrnDatum? material,
+    int? index,
+  }) async {
+    if (material == null) {
+      await _materialRequisitionCubit.getMaterialRequisitionOverview(
+        context: context,
+        projectId: widget.projectId,
+        materialRequisitionId: widget.materialRequisitionId,
+      );
+    }
+    if (!mounted) return;
+    await goRouter.pushNamed(
+      AppRoutes.addGrnMaterial,
+      queryParameters:
+          material == null
+              ? <String, String>{}
+              : {
+                "material": Uri.encodeQueryComponent(
+                  EncryptionManager.encryptData(jsonEncode(material.toJson())),
+                ),
+                'index': index.toString(),
+                'isEdit': true.toString(),
+              },
+    );
   }
 
   @override
@@ -169,7 +239,7 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
         authorization: AuthorizationModel(),
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
         child: Form(
           key: _formKey,
           child: Column(
@@ -180,6 +250,8 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                 style: AppTextStyle.ts14M(),
               ),
               verticalSpacing(),
+
+              // MATERIAL SECTION
               BlocBuilder<GrnCubit, GrnState>(
                 builder: (context, state) {
                   return Container(
@@ -196,117 +268,98 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                               style: AppTextStyle.ts14M(color: AppColor.black),
                             ),
                             CustomButton(
+                              isDisable: _isEditMode,
                               text: "Add Material",
-                              onPressed: () async {
-                                await _materialRequisitionCubit
-                                    .getMaterialRequisitionOverview(
-                                      context: context,
-                                      projectId: widget.projectId,
-                                      materialRequisitionId:
-                                          widget.materialRequisitionId,
-                                    );
-                                await goRouter.pushNamed(
-                                  AppRoutes.addGrnMaterial,
-                                );
-                              },
+                              onPressed: _openMaterialScreen,
                             ),
                           ],
                         ),
-                        if (state.materialList.isNotEmpty)
-                          SizedBox(
-                            height:
-                                state.materialList.length > 1 ? 350.h : 250.h,
-                            child: ListView.builder(
+                        if (state.materialList.isNotEmpty) ...[
+                          Container(
+                            decoration: BoxDecoration(
+                              color: AppColor.grey2.withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            margin: EdgeInsets.symmetric(vertical: 12),
+                            padding: EdgeInsets.all(12.w),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  state.materialList.first.vendorName,
+                                  style: AppTextStyle.ts14M(),
+                                ),
+                                SizedBox(height: 4.h),
+                                vendorCompanyTile(
+                                  companyName:
+                                      state
+                                          .materialList
+                                          .first
+                                          .vendorCompanyName,
+                                ),
+                              ],
+                            ),
+                          ),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxHeight: 350.h),
+                            child: ListView.separated(
                               shrinkWrap: true,
                               itemCount: state.materialList.length,
+                              separatorBuilder:
+                                  (_, __) => SizedBox(height: 10.h),
                               itemBuilder: (context, index) {
                                 final material = state.materialList[index];
-                                return infoCard(
-                                  bgColor: AppColor.white,
-                                  borderColor: AppColor.primary,
-                                  titleWidget: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      buildColumnTitleValue(
-                                        title: "Material Name",
-                                        value: material.materialName,
-                                      ),
-                                      Row(
-                                        spacing: 10.w,
-                                        children: [
-                                          CustomIconButton.edit(
-                                            onPressed: () async {
-                                              await _materialRequisitionCubit
-                                                  .getMaterialRequisitionOverview(
-                                                    context: context,
-                                                    projectId: widget.projectId,
-                                                    materialRequisitionId:
-                                                        widget
-                                                            .materialRequisitionId,
-                                                  );
-                                              goRouter.pushNamed(
-                                                AppRoutes.addGrnMaterial,
-                                                queryParameters: {
-                                                  "material":
-                                                      Uri.encodeQueryComponent(
-                                                        EncryptionManager.encryptData(
-                                                          jsonEncode(
-                                                            material.toJson(),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                  'index': index.toString(),
-                                                  'isEdit': true.toString(),
-                                                },
-                                              );
-                                            },
-                                          ),
-                                          CustomIconButton.delete(
-                                            isDisabled: _isEditMode,
-                                            onPressed: () {
-                                              _showPopupToDeleteMaterial(
-                                                context,
-                                                index,
-                                              );
-                                            },
-                                          ),
-                                        ],
-                                      ),
-                                    ],
+                                return Container(
+                                  padding: EdgeInsets.all(10.w),
+                                  decoration: BoxDecoration(
+                                    color: AppColor.lightBlue.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
                                   ),
-                                  [
-                                    {
-                                      "title": "Sub Material Name",
-                                      "value": material.subMaterialName,
-                                    },
-                                    {"title": "UOM", "value": material.uomCode},
-                                    {
-                                      "title": "Total Quantity",
-                                      "value":
-                                          material.materialQuantity.addCommas(),
-                                    },
-                                    {
-                                      "title": "Received Quantity",
-                                      "value":
-                                          material.totalReceivedMaterialQuantity
-                                              .addCommas(),
-                                    },
-                                    {
-                                      "title": "Quality Analyst Remark",
-                                      "value": material.qualityAnalysisRemarks,
-                                    },
-                                  ],
+                                  child: GrnMaterialCard(
+                                    material: material,
+                                    actions: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      spacing: 10.w,
+                                      children: [
+                                        CustomIconButton.edit(
+                                          onPressed:
+                                              () => _openMaterialScreen(
+                                                material: material,
+                                                index: index,
+                                              ),
+                                        ),
+                                        CustomIconButton.delete(
+                                          isDisabled: _isEditMode,
+                                          onPressed: () async {
+                                            final result =
+                                                await DialogHelper.deleteDialog(
+                                                  context,
+                                                  'You are about to delete a material?',
+                                                  'Deleting this material will permanently remove its contents.',
+                                                );
+                                            if (result && mounted) {
+                                              _grnCubit.deleteMaterial(index);
+                                            }
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 );
                               },
                             ),
                           ),
+                        ],
                       ],
                     ),
                   );
                 },
               ),
               verticalSpacing(),
+
+              // DOCUMENT SECTION
               Container(
                 padding: EdgeInsets.all(12.w),
                 decoration: commonCardDecoration(),
@@ -319,25 +372,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                     ),
                     verticalSpacing(),
                     CustomTextField(
-                      title: "Vehicle Number",
-                      hint: "Enter Vehicle Number",
-                      textController: _vehicleNumberC,
-                      isRequired: true,
-                      inputFormatterList:
-                          InputValidator.vehicleInputFormatters(),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return "Vehicle Number is required.";
-                        }
-                        if (value.isNotEmpty) {
-                          if (!InputValidator.isValidVehicle(value)) {
-                            return "Vehicle Number is invalid";
-                          }
-                        }
-                        return null;
-                      },
-                    ),
-                    CustomTextField(
                       title: "Challan Number",
                       hint: "Enter Challan Number",
                       isRequired: true,
@@ -348,38 +382,32 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                         if (value == null || value.isEmpty) {
                           return "Challan Number is required.";
                         }
-                        if (value.isNotEmpty) {
-                          if (!InputValidator.isValidChallan(value)) {
-                            return "Challan Number is invalid";
-                          }
+                        return null;
+                      },
+                    ),
+                    _filePicker(
+                      "Challan",
+                      _challan,
+                      "Challan Document is required.",
+                    ),
+                    CustomTextField(
+                      title: "Vehicle Number",
+                      hint: "Enter Vehicle Number",
+                      textController: _vehicleNumberC,
+                      inputFormatterList:
+                          InputValidator.vehicleInputFormatters(),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) return null;
+                        if (!InputValidator.isValidVehicle(value)) {
+                          return "Invalid vehicle number format. Examples: MH12AB1234, 21 BH 0001 AA";
                         }
                         return null;
                       },
                     ),
-                    CustomMultiFilePicker(
-                      title: "Challan",
-                      isRequired: true,
-                      filePickType: FilePickType.both,
-                      initialFileList: selectedDocuments.fileNameList,
-                      onFilePickedCallback: (bytesList, fileNameList) {
-                        selectedDocuments.fileNameList = fileNameList;
-                        selectedDocuments.fileBytesList = bytesList;
-                      },
-                      onFileDeleteCallback: (
-                        fileBytesList,
-                        fileNameList,
-                        deletedFile,
-                      ) {
-                        selectedDocuments.fileNameList = fileNameList;
-                        selectedDocuments.fileBytesList = fileBytesList;
-                        selectedDocuments.deletedFileList = deletedFile;
-                      },
-                      validator: (fileList) {
-                        if (fileList == null || fileList.isEmpty) {
-                          return "Challan Document is required.";
-                        }
-                        return null;
-                      },
+                    _filePicker(
+                      "Proof Of Document (Vehicle Loading & Unloading Images)",
+                      _proof,
+                      "Proof of document (Vehical Loading & Unloading Images) is required.",
                     ),
                     CustomTextField(
                       title: "Remark",
@@ -388,12 +416,11 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                       textController: _remarkC,
                       maxLines: 10,
                       minLines: 3,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return "Remark is required.";
-                        }
-                        return null;
-                      },
+                      validator:
+                          (value) =>
+                              (value == null || value.trim().isEmpty)
+                                  ? "Remark is required."
+                                  : null,
                     ),
                   ],
                 ),
@@ -405,11 +432,46 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
       bottomNavigationBar: SafeArea(
         child: Container(
           height: 70,
-          padding: EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           color: AppColor.white,
-          child: CustomButton(text: "Save", onPressed: _saveForm),
+          child: CustomButton(
+            leading: Icon(
+              _isEditMode ? Icons.edit : Icons.add,
+              size: 18,
+              color: AppColor.white,
+            ),
+            text: _isEditMode ? "Update" : "Add",
+            onPressed: _saveForm,
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _filePicker(String title, MultiFilePickerModel model, String error) {
+    return ValueListenableBuilder<int>(
+      valueListenable: _prefillVersion,
+      builder: (context, version, _) {
+        return CustomMultiFilePicker(
+          key: ValueKey('$title-$version'),
+          title: title,
+          isRequired: true,
+          filePickType: FilePickType.both,
+          initialFileList: model.fileNameList,
+          onFilePickedCallback: (bytesList, fileNameList) {
+            model.fileNameList = fileNameList;
+            model.fileBytesList = bytesList;
+          },
+          onFileDeleteCallback: (fileBytesList, fileNameList, deletedFile) {
+            model.fileNameList = fileNameList;
+            model.fileBytesList = fileBytesList;
+            model.deletedFileList = deletedFile;
+          },
+          validator:
+              (fileList) =>
+                  (fileList == null || fileList.isEmpty) ? error : null,
+        );
+      },
     );
   }
 }

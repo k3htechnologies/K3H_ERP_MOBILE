@@ -8,7 +8,7 @@ abstract interface class GrnDatasource {
     required int materialRequisitionId,
     required String uniqueyKey,
     required int projectId,
-    int? materialGrnId,
+    Map<String, dynamic>? queryParams,
   });
   Future<Map<String, dynamic>> apiCallToAddUpdateGRN({
     required Map<String, String> body,
@@ -33,14 +33,13 @@ class GrnDatasourceImpl implements GrnDatasource {
     required int materialRequisitionId,
     required String uniqueyKey,
     required int projectId,
-    int? materialGrnId,
+    Map<String, dynamic>? queryParams,
   }) async {
     try {
       String pullGetAllGRNUrl({
         required int materialRequisitionId,
         required String uniqueyKey,
         required int projectId,
-        int? materialGrnId,
         Map<String, dynamic>? queryParams,
       }) {
         String url =
@@ -54,6 +53,7 @@ class GrnDatasourceImpl implements GrnDatasource {
           materialRequisitionId: materialRequisitionId,
           uniqueyKey: uniqueyKey,
           projectId: projectId,
+          queryParams: queryParams,
         ),
       );
       return {
@@ -102,7 +102,7 @@ class GrnDatasourceImpl implements GrnDatasource {
   }) async {
     try {
       String deleteGRNUrl =
-          "MaterialRequisitionGRN/DeleteMaterialRequisitionGRN??MaterialRequisitionGRNId=$materialRequisitionGRNId&Uniquekey=$uniqueKey&MaterialRequisitionId=$materialRequisitionId&ProjectId=$projectId";
+          "MaterialRequisitionGRN/DeleteMaterialRequisitionGRN?MaterialRequisitionGRNId=$materialRequisitionGRNId&Uniquekey=$uniqueKey&MaterialRequisitionId=$materialRequisitionId&ProjectId=$projectId";
       var networkResponse = await baseClient.deleteRequestWithAuthentication(
         deleteGRNUrl,
       );

@@ -41,9 +41,7 @@ class _ExpandableTextColumnState extends State<ExpandableTextColumn> {
             : <String>[];
 
     final hasMore =
-        widget.splitByComma
-            ? items.length > widget.collapsedItemCount
-            : widget.value.length > 100;
+        widget.splitByComma ? items.length > widget.collapsedItemCount : false;
 
     final displayValue =
         widget.splitByComma
@@ -62,59 +60,76 @@ class _ExpandableTextColumnState extends State<ExpandableTextColumn> {
         customValueWidget:
             displayValue.isEmpty
                 ? null
-                : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      displayValue,
-                      style: widget.valueTextStyle ?? AppTextStyle.ts14M(),
-                      softWrap: true,
-                      maxLines:
-                          _isExpanded
-                              ? null
-                              : (widget.splitByComma
-                                  ? null
-                                  : widget.collapsedMaxLines),
-                      overflow:
-                          _isExpanded || widget.splitByComma
-                              ? TextOverflow.visible
-                              : TextOverflow.ellipsis,
-                    ),
+                : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final textStyle =
+                        widget.valueTextStyle ?? AppTextStyle.ts14M();
 
-                    if (hasMore)
-                      InkWell(
-                        onTap: () {
-                          setState(() {
-                            _isExpanded = !_isExpanded;
-                          });
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _isExpanded ? 'View less' : 'View more',
-                                style: const TextStyle(
-                                  color: Colors.blue,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Icon(
-                                _isExpanded
-                                    ? Icons.keyboard_arrow_up
-                                    : Icons.keyboard_arrow_down,
-                                size: 17,
-                                color: Colors.blue,
-                              ),
-                            ],
-                          ),
+                    final textPainter = TextPainter(
+                      text: TextSpan(text: displayValue, style: textStyle),
+                      maxLines: widget.collapsedMaxLines,
+                      textDirection: Directionality.of(context),
+                      textScaler: MediaQuery.textScalerOf(context),
+                    )..layout(maxWidth: constraints.maxWidth);
+
+                    final isOverflowing = textPainter.didExceedMaxLines;
+
+                    final showViewMore =
+                        widget.splitByComma ? hasMore : isOverflowing;
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          displayValue,
+                          style: textStyle,
+                          softWrap: true,
+                          maxLines:
+                              _isExpanded || !isOverflowing
+                                  ? null
+                                  : widget.collapsedMaxLines,
+                          overflow:
+                              _isExpanded || !isOverflowing
+                                  ? TextOverflow.visible
+                                  : TextOverflow.ellipsis,
                         ),
-                      ),
-                  ],
+
+                        if (showViewMore)
+                          InkWell(
+                            onTap: () {
+                              setState(() {
+                                _isExpanded = !_isExpanded;
+                              });
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    _isExpanded ? 'View less' : 'View more',
+                                    style: const TextStyle(
+                                      color: Colors.blue,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    _isExpanded
+                                        ? Icons.keyboard_arrow_up
+                                        : Icons.keyboard_arrow_down,
+                                    size: 17,
+                                    color: Colors.blue,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
       ),
     );

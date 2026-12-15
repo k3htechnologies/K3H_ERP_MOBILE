@@ -352,6 +352,9 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                       value: po.vendorCompanyName,
                                       titleTextStyle: AppTextStyle.ts12SB(),
                                       valueTextStyle: greyTitle,
+                                      customValueWidget: vendorCompanyTile(
+                                        companyName: po.vendorCompanyName,
+                                      ),
                                       removeExpanded: true,
                                     ),
                                     const Divider(
@@ -459,9 +462,9 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
+                        color: AppColor.lightBlue.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFDBEAFE)),
+                        border: Border.all(color: AppColor.lightBlue),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,

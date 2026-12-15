@@ -8,7 +8,7 @@ abstract interface class GrnRepository {
     required int materialRequisitionId,
     required String uniqueyKey,
     required int projectId,
-    int? materialGrnId,
+    Map<String, dynamic>? queryParams,
   });
   Future<Either<Failure, Map<String, dynamic>>> addUpdateGRN({
     required Map<String, String> body,
@@ -34,13 +34,14 @@ class GrnRepositoryImpl implements GrnRepository {
     required int materialRequisitionId,
     required String uniqueyKey,
     required int projectId,
-    int? materialGrnId,
+    Map<String, dynamic>? queryParams,
   }) async {
     try {
       var result = await grnDatasource.apiCallToGetAllGRN(
         materialRequisitionId: materialRequisitionId,
         uniqueyKey: uniqueyKey,
         projectId: projectId,
+        queryParams: queryParams,
       );
       return right(result);
     } catch (e) {

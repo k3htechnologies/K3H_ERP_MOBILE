@@ -1,317 +1,228 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:k3h_erp_app/core/models/project.model.dart';
-import 'package:k3h_erp_app/core/models/user.model.dart';
-import 'package:k3h_erp_app/core/repository/utils.repository.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
-import 'package:k3h_erp_app/di/app_dependencies.dart';
-import 'package:k3h_erp_app/features/masters/procurement_master/sub_material_master/data/model/sub_material_master.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/cubit/grn_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/cubit/grn_cubit.dart'; // check path
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
-import 'package:k3h_erp_app/utils/dialog_helper.dart';
-import 'package:k3h_erp_app/utils/input_validator.dart';
-import 'package:k3h_erp_app/utils/functions/utility_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
-import 'package:k3h_erp_app/widgets/dropdown/custom_dropdown.dart';
+import 'package:k3h_erp_app/widgets/expansion_tile/custom_expansion_tile.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class AddGrnMaterialScreen extends StatefulWidget {
   final MaterialRequisitionDetailGrnDatum? materialDetails;
   final int? index;
-  final bool isParentEditMode;
+
   const AddGrnMaterialScreen({
     super.key,
     required this.materialDetails,
     required this.index,
-    this.isParentEditMode = false,
   });
+
   @override
   State<AddGrnMaterialScreen> createState() => _AddGrnMaterialScreenState();
 }
 
 class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
-  // CUBIT
-  late GrnCubit _grnCubit;
-  final ValueNotifier<List<SubMaterialMasterModel>> rawMaterialList =
-      ValueNotifier([]);
-  final ValueNotifier<Map<String, dynamic>?> _selectedMaterial = ValueNotifier(
-    null,
-  );
-  final ValueNotifier<Map<String, dynamic>?> _selectedSubMaterial =
-      ValueNotifier(null);
-  final ValueNotifier<DateTime?> _requiredDate = ValueNotifier(null);
-  //EDIT MODE
-  bool get _isEditMode => widget.materialDetails != null;
-  late MaterialRequisitionCubit _materialRequisitionCubit;
-  late TextEditingController _uomC,
-      _pendingQuantityC,
-      _remarkC,
-      _receivedQuantity;
+  late final MaterialRequisitionCubit _materialRequisitionCubit;
+  late final GrnCubit _grnCubit;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  late ProjectModel _selectedProject;
-  late UserModel user;
-  final ValueNotifier<double> _totalQuantity = ValueNotifier(0.0);
+
+  /// Both keyed by materialRequisitionDetailId.
+  final Map<int, TextEditingController> _quantityControllers = {};
+  final ValueNotifier<Set<int>> _collapsed = ValueNotifier({});
+
+  /// Rows currently shown on this screen.
+  List<MaterialRequisitionDetailGrnDatum> _items = [];
+
+  bool get _isEditMode => widget.materialDetails != null;
+
   @override
   void initState() {
     super.initState();
-    initializeTextEditingController();
     _materialRequisitionCubit = context.read<MaterialRequisitionCubit>();
-    _selectedProject = getProject();
-    loadData();
     _grnCubit = context.read<GrnCubit>();
-  }
-
-  void loadData() async {
-    user = getCurrentUser();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await getMaterialSubMaterialUOMMaster();
-    });
-  }
-
-  final UtilsRepository utilsRepository = serviceLocator<UtilsRepository>();
-  void initializeTextEditingController() {
-    _uomC = TextEditingController();
-    _pendingQuantityC = TextEditingController();
-    _remarkC = TextEditingController();
-    _receivedQuantity = TextEditingController();
-  }
-
-  void _prefill() {
-    if (!_isEditMode) return;
-    final material = materialList.cast<Map<String, dynamic>?>().firstWhere(
-      (e) => e?['DisplayName'] == widget.materialDetails?.materialName,
-      orElse: () => null,
-    );
-    _selectedMaterial.value = material;
-    final subMaterial = subMaterialList
-        .cast<Map<String, dynamic>?>()
-        .firstWhere(
-          (e) => e?['DisplayName'] == widget.materialDetails?.subMaterialName,
-          orElse: () => null,
-        );
-    _selectedSubMaterial.value = subMaterial;
-    _uomC.text = widget.materialDetails?.uomCode ?? '';
-    _requiredDate.value = widget.materialDetails?.requiredDate;
-    _pendingQuantityC.text =
-        widget.materialDetails?.materialQuantity.toString() ?? '';
-    _receivedQuantity.text =
-        widget.materialDetails?.totalReceivedMaterialQuantity.toString() ?? '';
-    _remarkC.text = widget.materialDetails?.qualityAnalysisRemarks ?? '';
-    _totalQuantity.value = widget.materialDetails?.materialQuantity ?? 0;
-  }
-
-  List<Map<String, dynamic>> get materialList {
-    final quotationList =
-        _materialRequisitionCubit
-            .state
-            .materialRequisitionOverview
-            ?.materialRequisitionDetailData ??
-        [];
-    final allowedMaterialIds =
-        quotationList.map((e) => e.materialMasterId).toSet();
-    final seen = <int>{};
-    return rawMaterialList.value
-        .where((e) => allowedMaterialIds.contains(e.materialMasterId))
-        .where((e) => seen.add(e.materialMasterId))
-        .map(
-          (e) => {
-            "zAttributesId": e.materialMasterId,
-            "DisplayName": e.materialName,
-          },
-        )
-        .toList();
-  }
-
-  List<Map<String, dynamic>> get subMaterialList {
-    final selectedId = _selectedMaterial.value?['zAttributesId'];
-    if (selectedId == null) return [];
-    final quotationList =
-        _materialRequisitionCubit
-            .state
-            .materialRequisitionOverview
-            ?.materialRequisitionDetailData ??
-        [];
-    final allowedSubIds =
-        quotationList
-            .where((e) => e.materialMasterId == selectedId)
-            .map((e) => e.subMaterialMasterId)
-            .toSet();
-    return rawMaterialList.value
-        .where(
-          (e) =>
-              e.materialMasterId == selectedId &&
-              allowedSubIds.contains(e.subMaterialMasterId),
-        )
-        .map(
-          (e) => {
-            "zAttributesId": e.subMaterialMasterId,
-            "DisplayName": e.subMaterialName,
-            "IsTolerant": e.isTolerant,
-            // "MaterialTolerant": e.to,
-          },
-        )
-        .toList();
-  }
-
-  double getPendingQuantity({
-    required int materialId,
-    required int subMaterialId,
-  }) {
-    final requisitionList =
-        _materialRequisitionCubit
-            .state
-            .materialRequisitionOverview
-            ?.materialRequisitionDetailData ??
-        [];
-    final detail = requisitionList.firstWhere(
-      (e) =>
-          e.materialMasterId == materialId &&
-          e.subMaterialMasterId == subMaterialId,
-      orElse: () => throw Exception("Detail not found"),
-    );
-    final requestedQty = detail.materialQuantity;
-    _totalQuantity.value = detail.materialQuantity;
-    final grnReceivedQty = _grnCubit.state.allGRNList
-        .expand((grn) => grn.materialRequisitionDetailGrnData)
-        .where(
-          (e) =>
-              e.materialName == detail.materialName &&
-              e.subMaterialName == detail.subMaterialName,
-        )
-        .fold<double>(0, (s, e) => s + e.totalReceivedMaterialQuantity);
-    final currentQty = _grnCubit.state.materialList
-        .where(
-          (e) =>
-              e.materialName == detail.materialName &&
-              e.subMaterialName == detail.subMaterialName,
-        )
-        .fold<double>(0, (s, e) => s + e.totalReceivedMaterialQuantity);
-    return (requestedQty -
-            grnReceivedQty -
-            ((!widget.isParentEditMode) ? 0 : currentQty))
-        .clamp(0.0, double.infinity);
-  }
-
-  void updateUOM() {
-    final materialId = _selectedMaterial.value?['zAttributesId'];
-    final subMaterialId = _selectedSubMaterial.value?['zAttributesId'];
-    if (materialId == null || subMaterialId == null) return;
-    final item = rawMaterialList.value.firstWhere(
-      (e) =>
-          e.materialMasterId == materialId &&
-          e.subMaterialMasterId == subMaterialId,
-    );
-    _uomC.text = item.uomCode;
-    final remainingQty = getPendingQuantity(
-      materialId: materialId,
-      subMaterialId: subMaterialId,
-    );
-    _pendingQuantityC.text = remainingQty.toString();
-  }
-
-  Future<void> getMaterialSubMaterialUOMMaster() async {
-    DialogHelper.showProcessingOverlay(context);
-    var result = await utilsRepository
-        .getMaterialMasterSubMaterialMasterUOMMaster(
-          projectId: _selectedProject.projectId,
-          queryParams: {"ClientRegistrationId": user.clientRegistrationId},
-        );
-    try {
-      return await result.fold(
-        (failure) async {
-          showErrorMessage(context, 'Error', failure.message);
-          rawMaterialList.value = [];
-        },
-        (response) async {
-          final data = response["MaterialMasterSubMaterialMasterData"];
-          if (data == null) {
-            rawMaterialList.value = [];
-          }
-          final parsedList = await compute(
-            (m) =>
-                (m as List<dynamic>)
-                    .map((e) => SubMaterialMasterModel.fromJson(e))
-                    .toList(),
-            data,
-          );
-          rawMaterialList.value = List<SubMaterialMasterModel>.from(parsedList);
-          if (_isEditMode) {
-            _prefill();
-          }
-        },
-      );
-    } finally {
-      if (mounted) {
-        goRouter.pop();
-      }
-    }
-  }
-
-  int getMaterialRequisitionDetailId({required String materialName}) {
-    final requisitionList =
-        _materialRequisitionCubit
-            .state
-            .materialRequisitionOverview
-            ?.materialRequisitionDetailData ??
-        [];
-    final detail = requisitionList.where((e) => e.materialName == materialName);
-    return detail.first.materialRequisitionDetailId;
-  }
-
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    final material = MaterialRequisitionDetailGrnDatum(
-      materialRequisitionDetailId: getMaterialRequisitionDetailId(
-        materialName: _selectedMaterial.value?['DisplayName'],
-      ),
-      uniquekey: _isEditMode ? widget.materialDetails!.uniquekey : '',
-      materialRequisitionGrnId:
-          _isEditMode ? widget.materialDetails!.materialRequisitionGrnId : 0,
-      materialRequisitionDetailGrnId:
-          _isEditMode
-              ? widget.materialDetails!.materialRequisitionDetailGrnId
-              : 0,
-      materialName: _selectedMaterial.value?['DisplayName'] ?? '',
-      subMaterialName: _selectedSubMaterial.value?['DisplayName'] ?? '',
-      materialQuantity: _totalQuantity.value,
-      uomCode: _uomC.text,
-      uom: _uomC.text,
-      requiredDate: _requiredDate.value ?? DateTime.now(),
-      qualityAnalysisRemarks: _remarkC.text.trim(),
-      createdById: _isEditMode ? widget.materialDetails!.createdById : 0,
-      createdBy: _isEditMode ? widget.materialDetails!.createdBy : '',
-      createdDate:
-          _isEditMode ? widget.materialDetails!.createdDate : DateTime.now(),
-      modifiedById: _isEditMode ? widget.materialDetails!.modifiedById : 0,
-      modifiedBy: _isEditMode ? widget.materialDetails!.modifiedBy : "",
-      modifiedDate: _isEditMode ? widget.materialDetails!.modifiedDate : null,
-      totalReceivedMaterialQuantity: double.parse(_receivedQuantity.text),
-    );
-    if (_isEditMode) {
-      _grnCubit.updateMaterialList(material, widget.index);
-    } else {
-      _grnCubit.addMaterial(material);
-    }
-    goRouter.pop();
   }
 
   @override
   void dispose() {
-    _uomC.dispose();
-    _pendingQuantityC.dispose();
-    _receivedQuantity.dispose();
-    _remarkC.dispose();
-    _totalQuantity.dispose();
+    for (final controller in _quantityControllers.values) {
+      controller.dispose();
+    }
+    _collapsed.dispose();
     super.dispose();
+  }
+
+  int _indexInList(int detailId) => _grnCubit.state.materialList.indexWhere(
+    (e) => e.materialRequisitionDetailId == detailId,
+  );
+
+  /// Copy of a GRN row with a new receiving quantity.
+  /// totalReceivedQuantityByRequisition = received till date + this quantity.
+  MaterialRequisitionDetailGrnDatum _withQuantity(
+    MaterialRequisitionDetailGrnDatum item,
+    double quantity,
+  ) => MaterialRequisitionDetailGrnDatum.fromJson({
+    ...item.toJson(),
+    "TotalReceivedMaterialQuantity": quantity,
+    "TotalReceivedQuantityByRequisition": _tillDate(item) + quantity,
+  });
+
+  double _tillDate(MaterialRequisitionDetailGrnDatum item) {
+    final value =
+        item.totalReceivedQuantityByRequisition -
+        item.totalReceivedMaterialQuantity;
+    return value > 0 ? value : 0;
+  }
+
+  double _maxAllowed(MaterialRequisitionDetailGrnDatum item) {
+    final value = item.materialQuantity - _tillDate(item);
+    return value > 0 ? double.parse(value.toStringAsFixed(2)) : 0;
+  }
+
+  /// Reads a quantity that may contain commas, e.g. "1,000".
+  double? _parse(String text) =>
+      double.tryParse(text.replaceAll(',', '').trim());
+
+  double _typed(MaterialRequisitionDetailGrnDatum item) =>
+      _parse(_controllerFor(item).text) ?? 0;
+
+  List<MaterialRequisitionDetailGrnDatum> _itemsFrom(
+    MaterialRequisitionState state,
+  ) {
+    final editing = widget.materialDetails;
+    if (editing != null) return [editing];
+
+    final details =
+        state.materialRequisitionOverview?.materialRequisitionDetailData ?? [];
+    return details
+        .where(
+          (d) =>
+              d.approvalStatus.trim().toUpperCase() == "APPROVED" &&
+              d.purchaseOrderURL.trim().isNotEmpty,
+        )
+        .map((d) {
+          final index = _indexInList(d.materialRequisitionDetailId);
+          if (index != -1) return _grnCubit.state.materialList[index];
+
+          return MaterialRequisitionDetailGrnDatum.fromJson({
+            ...d.toJson(),
+            "MaterialRequisitionDetailGRNId": 0,
+            "MaterialRequisitionGRNId": 0,
+            "TotalReceivedMaterialQuantity": 0.0,
+            "TotalReceivedQuantityByRequisition":
+                d.materialReceivedQuantityTillDate,
+          });
+        })
+        .toList();
+  }
+
+  TextEditingController _controllerFor(MaterialRequisitionDetailGrnDatum item) {
+    return _quantityControllers.putIfAbsent(
+      item.materialRequisitionDetailId,
+      () => TextEditingController(
+        text: item.totalReceivedMaterialQuantity.addCommas(),
+      ),
+    );
+  }
+
+  String _poKey(MaterialRequisitionDetailGrnDatum item) =>
+      '${item.vendorId}|${item.poSystemGeneratedCode}';
+
+  /// Vendor + PO this GRN is locked to, or null if nothing is selected.
+  String? _lockedPoKey() {
+    final shown = _items.map((e) => e.materialRequisitionDetailId).toSet();
+
+    // Saved rows, or rows added to this GRN that aren't on this screen.
+    for (final e in _grnCubit.state.materialList) {
+      if (e.materialRequisitionDetailGrnId != 0 ||
+          !shown.contains(e.materialRequisitionDetailId)) {
+        return _poKey(e);
+      }
+    }
+
+    // Otherwise, the first row with a typed quantity.
+    for (final e in _items) {
+      if (_typed(e) > 0) return _poKey(e);
+    }
+    return null;
+  }
+
+  /// Same as React's `disabled` condition.
+  bool _isLocked(MaterialRequisitionDetailGrnDatum item) {
+    if (_maxAllowed(item) <= 0) return true;
+    final key = _lockedPoKey();
+    return key != null && key != _poKey(item);
+  }
+
+  void _submit() {
+    final form = _formKey.currentState;
+    if (form == null) return;
+    if (!form.validate()) {
+      _collapsed.value = {};
+      return;
+    }
+
+    final items = _itemsFrom(_materialRequisitionCubit.state);
+    final quantities = {
+      for (final item in items) item.materialRequisitionDetailId: _typed(item),
+    };
+    // Rows to keep: a quantity was entered, or the row is already saved.
+    final selected =
+        items
+            .where(
+              (e) =>
+                  quantities[e.materialRequisitionDetailId]! > 0 ||
+                  e.materialRequisitionDetailGrnId != 0,
+            )
+            .toList();
+
+    if (selected.isEmpty) {
+      showErrorMessage(
+        context,
+        "Error",
+        "Please enter Received Quantity for at least one Material",
+      );
+      return;
+    }
+
+    // Only one purchase order can be received in one GRN.
+    final poKeys = {
+      ...selected.map(_poKey),
+      ..._grnCubit.state.materialList
+          .where((e) => !quantities.containsKey(e.materialRequisitionDetailId))
+          .map(_poKey),
+    };
+    if (poKeys.length > 1) {
+      showErrorMessage(
+        context,
+        "Error",
+        "Receive materials of only one Purchase Order at a time.",
+      );
+      return;
+    }
+
+    for (final item in items) {
+      final quantity = quantities[item.materialRequisitionDetailId]!;
+      var index = _indexInList(item.materialRequisitionDetailId);
+      if (_isEditMode) index = widget.index ?? index;
+
+      if (quantity > 0 || item.materialRequisitionDetailGrnId != 0) {
+        final material = _withQuantity(item, quantity);
+        index == -1
+            ? _grnCubit.addMaterial(material)
+            : _grnCubit.updateMaterialList(material, index);
+      } else if (index != -1) {
+        _grnCubit.deleteMaterial(index);
+      }
+    }
+    goRouter.pop();
   }
 
   @override
@@ -321,159 +232,38 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
         screenTitle: "Goods Receipt Note",
         authorization: AuthorizationModel(),
       ),
-      body: ValueListenableBuilder(
-        valueListenable: rawMaterialList,
-        builder: (context, value, child) {
+      body: BlocBuilder<MaterialRequisitionCubit, MaterialRequisitionState>(
+        bloc: _materialRequisitionCubit,
+        builder: (context, state) {
+          if (state.isLoading ?? false) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          _items = _itemsFrom(state);
+
+          final groups =
+              <(String, String), List<MaterialRequisitionDetailGrnDatum>>{};
+          for (final item in _items) {
+            groups
+                .putIfAbsent((
+                  item.vendorName,
+                  item.vendorCompanyName,
+                ), () => [])
+                .add(item);
+          }
+
+          if (groups.isEmpty) {
+            return const Center(child: Text("No materials found."));
+          }
+
           return SingleChildScrollView(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
             child: Form(
               key: _formKey,
               child: Column(
                 children: [
-                  Container(
-                    decoration: commonCardDecoration(),
-                    padding: EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _isEditMode
-                              ? "Update GRN Material"
-                              : "Add GRN Material",
-                          style: AppTextStyle.ts14M(color: AppColor.grey),
-                        ),
-                        verticalSpacing(),
-                        ValueListenableBuilder(
-                          valueListenable: _selectedMaterial,
-                          builder: (context, value, child) {
-                            return CustomDropDownWidget(
-                              title: "Material",
-                              isRequired: true,
-                              hintText: "Select Material",
-                              initialValue: value,
-                              isDisabled: _isEditMode,
-                              dataList: materialList,
-                              onValueClear: () {
-                                _selectedMaterial.value = null;
-                                _selectedSubMaterial.value = null;
-                                _uomC.clear();
-                              },
-                              onSelected: (value) {
-                                _selectedMaterial.value = value;
-                                _selectedSubMaterial.value = null;
-                                _uomC.clear();
-                              },
-                              validator: (value) {
-                                if ((value == null || value.isEmpty) &&
-                                    _selectedMaterial.value == null) {
-                                  return "Material is required.";
-                                }
-                                return null;
-                              },
-                            );
-                          },
-                        ),
-                        ValueListenableBuilder(
-                          valueListenable: _selectedMaterial,
-                          builder: (context, value, child) {
-                            return ValueListenableBuilder(
-                              valueListenable: _selectedSubMaterial,
-                              builder: (context, value, child) {
-                                return CustomDropDownWidget(
-                                  title: "Sub Material",
-                                  isRequired: true,
-                                  hintText: "Select Sub Material",
-                                  initialValue: value,
-                                  dataList: subMaterialList,
-                                  isDisabled: _isEditMode,
-                                  onValueClear: () {
-                                    _selectedSubMaterial.value = null;
-                                    _uomC.clear();
-                                  },
-                                  onSelected: (value) {
-                                    _selectedSubMaterial.value = value;
-                                    updateUOM();
-                                  },
-                                  validator: (value) {
-                                    if ((value == null || value.isEmpty) &&
-                                        _selectedSubMaterial.value == null) {
-                                      return "Sub material is required.";
-                                    }
-                                    return null;
-                                  },
-                                );
-                              },
-                            );
-                          },
-                        ),
-                        CustomTextField(
-                          title: "UOM",
-                          isRequired: true,
-                          readOnly: true,
-                          textController: _uomC,
-                        ),
-                        CustomTextField(
-                          title: "Pending Quantity",
-                          isRequired: true,
-                          readOnly: true,
-                          textController: _pendingQuantityC,
-                          hint: "0",
-                        ),
-                        CustomTextField(
-                          title: "Received Quantity",
-                          hint: "Enter Received Quantity",
-                          isRequired: true,
-                          inputFormatterList: InputValidator.decimal(2),
-                          keyboardType: TextInputType.numberWithOptions(),
-                          textController: _receivedQuantity,
-                          validator: (value) {
-                            if (value == null ||
-                                value.trim().isEmpty ||
-                                value == '0') {
-                              return "Received Quantity is required.";
-                            }
-                            final receivedQty = double.tryParse(value) ?? 0;
-                            final pendingQty =
-                                double.tryParse(_pendingQuantityC.text) ?? 0;
-                            final isTolerant =
-                                _selectedSubMaterial.value?['IsTolerant'] ??
-                                false;
-                            final materialTolerant =
-                                (_selectedSubMaterial
-                                            .value?['MaterialTolerant'] ??
-                                        0)
-                                    .toDouble();
-                            if (isTolerant) {
-                              final maxAllowedQty =
-                                  pendingQty +
-                                  ((pendingQty * materialTolerant) / 100);
-                              if (receivedQty > maxAllowedQty) {
-                                return "Received Quantity cannot be greater than allowed quantity ${maxAllowedQty.toStringAsFixed(2)}";
-                              }
-                            } else {
-                              if (receivedQty > pendingQty) {
-                                return "Received Quantity cannot be greater than pending quantity ${pendingQty.toStringAsFixed(2)}";
-                              }
-                            }
-                            return null;
-                          },
-                        ),
-                        CustomTextField(
-                          title: "Quality Analyst Remark",
-                          hint: "Enter Quality Analyst Remark",
-                          isRequired: true,
-                          maxLines: 3,
-                          minLines: 3,
-                          textController: _remarkC,
-                          validator:
-                              (v) =>
-                                  (v == null || v.isEmpty)
-                                      ? "Quality Analyst Remark is required"
-                                      : null,
-                        ),
-                      ],
-                    ),
-                  ),
+                  for (final entry in groups.entries)
+                    _vendorCard(entry.key.$1, entry.key.$2, entry.value),
                 ],
               ),
             ),
@@ -483,15 +273,199 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
       bottomNavigationBar: SafeArea(
         child: Container(
           height: 70,
-          padding: EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           color: AppColor.white,
-          child: CustomButton(
-            leading: Icon(Icons.add, size: 18, color: AppColor.white),
-            text: _isEditMode ? "Update" : "Add",
-            onPressed: _submit,
-          ),
+          child: CustomButton(text: "Save", onPressed: _submit),
         ),
       ),
+    );
+  }
+
+  Widget _vendorCard(
+    String vendor,
+    String company,
+    List<MaterialRequisitionDetailGrnDatum> items,
+  ) {
+    return Container(
+      padding: EdgeInsets.all(12.w),
+      margin: EdgeInsets.only(bottom: 12.h),
+      decoration: commonCardDecoration(),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: AppColor.grey2.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            padding: EdgeInsets.all(12.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(vendor, style: AppTextStyle.ts14M()),
+                SizedBox(height: 4.h),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.apartment, size: 14.sp, color: AppColor.grey),
+                    SizedBox(width: 4.w),
+                    Expanded(
+                      child: Text(
+                        company,
+                        style: AppTextStyle.ts12M(color: AppColor.grey),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          verticalSpacing(),
+          Column(children: items.map(_materialCard).toList()),
+        ],
+      ),
+    );
+  }
+
+  Widget _materialCard(MaterialRequisitionDetailGrnDatum item) {
+    final id = item.materialRequisitionDetailId;
+    final ordered = item.materialQuantity;
+    final tillDate = _tillDate(item);
+    final progress =
+        ordered > 0 ? (tillDate / ordered).clamp(0.0, 1.0).toDouble() : 0.0;
+
+    return CustomExpandableCard(
+      key: ValueKey(id),
+      initiallyExpanded: true,
+      margin: EdgeInsets.only(bottom: 10.h),
+      padding: EdgeInsets.all(10.w),
+      bodyPadding: EdgeInsets.only(top: 4.h),
+      decoration: BoxDecoration(
+        color: AppColor.white,
+        border: Border.all(color: AppColor.dividerColor),
+        borderRadius: BorderRadius.circular(8.r),
+      ),
+      header: Align(
+        alignment: Alignment.centerLeft,
+        child: _pill(item.materialName, AppColor.lightBlueBg2),
+      ),
+      // Always visible, below the header row.
+      headerBottom: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: 4.h),
+          Text(
+            item.subMaterialName,
+            style: AppTextStyle.ts14M(color: AppColor.darkBlue),
+          ),
+          SizedBox(height: 8.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "Received Till Date",
+                style: AppTextStyle.ts12M(color: AppColor.grey),
+              ),
+              Text.rich(
+                TextSpan(
+                  text: "${tillDate.addCommas()} ${item.uomCode}",
+                  style: AppTextStyle.ts14SB(color: AppColor.primary),
+                  children: [
+                    TextSpan(
+                      text: " / ${ordered.addCommas()}",
+                      style: AppTextStyle.ts14R(color: AppColor.grey),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 4.h),
+          LinearProgressIndicator(
+            value: progress,
+            minHeight: 6.h,
+            color: AppColor.primary,
+            backgroundColor: AppColor.dividerColor,
+            borderRadius: BorderRadius.circular(6.r),
+          ),
+          SizedBox(height: 4.h),
+          // Pending updates while the quantity is typed.
+          Align(
+            alignment: Alignment.centerRight,
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _controllerFor(item),
+              builder: (context, value, _) {
+                final now = _parse(value.text) ?? 0;
+                final pending = ordered - tillDate - now;
+                return Text(
+                  "${(pending > 0 ? pending : 0).addCommas()} ${item.uomCode} pending",
+                  style: AppTextStyle.ts10M(color: AppColor.grey),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+      // Collapsible part.
+      body: _quantityBox(item),
+    );
+  }
+
+  Widget _quantityBox(MaterialRequisitionDetailGrnDatum item) {
+    return Container(
+      margin: EdgeInsets.only(top: 8.h),
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: AppColor.lightBlue.withValues(alpha: 0.5),
+        border: Border.all(color: AppColor.lightBlue),
+        borderRadius: BorderRadius.circular(8.r),
+      ),
+      // Rebuild when any quantity changes, so other rows lock/unlock.
+      child: ListenableBuilder(
+        listenable: Listenable.merge(_items.map(_controllerFor).toList()),
+        builder: (context, _) {
+          final locked = _isLocked(item);
+
+          return CustomTextField(
+            fillColor: locked ? AppColor.grey2 : AppColor.white,
+            title: "Now Received Quantity (${item.uomCode})",
+            hint: "Enter Received Quantity",
+            readOnly: locked,
+            bottomMargin: 0,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textController: _controllerFor(item),
+            suffixWidget: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+              child: _pill(item.uomCode, AppColor.lightBlueBg2),
+            ),
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) return null;
+              final number = _parse(text);
+              if (number == null || !number.isFinite || number < 0) {
+                return "Enter a valid quantity.";
+              }
+              final max = _maxAllowed(item);
+              if (number > max) {
+                return "Received Quantity cannot exceed ${max.addCommas()}.";
+              }
+              return null;
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _pill(String text, Color background) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(6.r),
+      ),
+      child: Text(text, style: AppTextStyle.ts12M(color: AppColor.primary)),
     );
   }
 }

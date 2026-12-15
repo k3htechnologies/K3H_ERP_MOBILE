@@ -545,30 +545,8 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                vendor.vendorName,
-                style: AppTextStyle.ts14M(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Row(
-                spacing: 4,
-                children: [
-                  const Icon(
-                    Icons.business_outlined,
-                    size: 13,
-                    color: AppColor.grey,
-                  ),
-                  Expanded(
-                    child: Text(
-                      vendor.companyName,
-                      style: AppTextStyle.ts12M(color: AppColor.grey),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
+              Text(vendor.vendorName, style: AppTextStyle.ts14M()),
+              vendorCompanyTile(companyName: vendor.companyName),
             ],
           ),
         ),

@@ -8,6 +8,7 @@ import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expandable_text_column.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/presentation/pages/finalize_vendor_screen.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/grn_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/pages/procurement_enquiry_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
@@ -32,23 +33,23 @@ import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 import '../../../../../../utils/common_enums.dart';
 
-class MaterialRequisitionViewScreen extends StatefulWidget {
+class ViewMaterialRequisitionScreen extends StatefulWidget {
   final int materialRequisitionId;
   final int projectId;
   final String uniquekey;
-  const MaterialRequisitionViewScreen({
+  const ViewMaterialRequisitionScreen({
     super.key,
     required this.materialRequisitionId,
     required this.projectId,
     required this.uniquekey,
   });
   @override
-  State<MaterialRequisitionViewScreen> createState() =>
-      _MaterialRequisitionViewScreenState();
+  State<ViewMaterialRequisitionScreen> createState() =>
+      _ViewMaterialRequisitionScreenState();
 }
 
-class _MaterialRequisitionViewScreenState
-    extends State<MaterialRequisitionViewScreen> {
+class _ViewMaterialRequisitionScreenState
+    extends State<ViewMaterialRequisitionScreen> {
   late UtilsCubit _utilsCubit;
   late MaterialRequisitionCubit _materialRequisitionCubit;
   final Set<int> selectedVendorIndex = {};
@@ -444,6 +445,9 @@ class _MaterialRequisitionViewScreenState
                                           overview: overview!,
                                           onLoad: _loadOverview,
                                         ),
+                                      MaterialRequisitionTab.grn => GRNScreen(
+                                        overview: overview!,
+                                      ),
                                       _ => _overView(overview),
                                     },
                                   )
@@ -624,8 +628,6 @@ class _MaterialRequisitionViewScreenState
                                                   const EdgeInsets.symmetric(
                                                     horizontal: 10,
                                                     vertical: 4,
-
-                                                    
                                                   ),
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFFF0F4F9),
@@ -791,17 +793,30 @@ class _MaterialRequisitionViewScreenState
                               ),
                             ),
                             infoCard(
+                              titleWidget: Column(
+                                spacing: 10,
+                                children: [
+                                  buildColumnTitleValue(
+                                    title:
+                                        detail.vendorName.isEmpty
+                                            ? "Vendor Not Finalized"
+                                            : detail.vendorName,
+                                    value: detail.vendorCompanyName,
+                                    titleTextStyle: AppTextStyle.ts14M(),
+                                    customValueWidget: vendorCompanyTile(
+                                      companyName: detail.vendorCompanyName,
+                                    ),
+                                    removeExpanded: true,
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    color: AppColor.dividerColor,
+                                  ),
+                                ],
+                              ),
                               bgColor: AppColor.lightGreyBackground,
                               borderColor: AppColor.grey2,
                               [
-                                {
-                                  "title": "Vendor Name",
-                                  "value": detail.vendorName,
-                                },
-                                {
-                                  "title": "Company Name",
-                                  "value": detail.vendorCompanyName,
-                                },
                                 {
                                   "title": "PO Code",
                                   "value": detail.poSystemGeneratedCode,

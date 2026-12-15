@@ -389,10 +389,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            vendor.companyName,
-            style: AppTextStyle.ts12M(color: AppColor.textSecondary),
-          ),
+          vendorCompanyTile(companyName: vendor.companyName),
         ],
       ),
       body: Column(
