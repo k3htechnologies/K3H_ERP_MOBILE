@@ -178,6 +178,7 @@ const directWalkingSubSourceValues = [
   'SMS',
   'Site Branding',
   'Reference',
+  'WhatsApp',
   'Other',
 ];
 

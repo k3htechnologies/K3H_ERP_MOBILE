@@ -288,3 +288,11 @@ Widget taxTrackerNoticeStatusWidget(String status, {TextStyle? textStyle}) {
     textStyle: textStyle ?? AppTextStyle.ts10M(),
   );
 }
+
+Widget preSaleEnquiryStatusWidget(String status, {TextStyle? textStyle}) {
+  return commonStatusWidget(
+    status: status,
+    config: enquiryStatusConfig,
+    textStyle: textStyle,
+  );
+}

@@ -36,8 +36,18 @@ import 'package:k3h_erp_app/features/estimation_and_budget/construction_area/pre
 import 'package:k3h_erp_app/features/estimation_and_budget/budget/presentation/pages/view_budget_summary_screen.dart';
 import 'package:k3h_erp_app/features/inventory/presentation/pages/inventory_drawing.screen.dart';
 import 'package:k3h_erp_app/features/inventory/presentation/pages/inventory_drawing_document_overall.screen.dart';
+import 'package:k3h_erp_app/features/management_report/module_approval_report/presentation/cubit/module_approval_report_cubit.dart';
+import 'package:k3h_erp_app/features/management_report/module_approval_report/presentation/pages/module_approval_report.screen.dart';
+import 'package:k3h_erp_app/features/management_report/module_approval_report/presentation/pages/view_module_approval_report.screen.dart';
+import 'package:k3h_erp_app/features/management_report/module_approval_report/presentation/pages/view_per_module.screen.dart';
 import 'package:k3h_erp_app/features/masters/compliance_master/notice_section_master/presentation/cubit/notice_section_cubit.dart';
 import 'package:k3h_erp_app/features/masters/compliance_master/notice_section_master/presentation/screen/notice_section_master_screen.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/data/model/customer_info.model.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/cubit/customer_info_cubit.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/add_customer_info.screen.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/customer_info.screen.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/send_customer_info.screen.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/view_customer_info.screen.dart';
 import 'package:k3h_erp_app/features/project_document/drawing_document/data/model/drawing_document.model.dart';
 import 'package:k3h_erp_app/features/project_document/drawing_document/data/model/inventory_drawing_document.model.dart';
 import 'package:k3h_erp_app/features/project_document/drawing_document/presentation/cubit/drawing_document_cubit.dart';
@@ -8256,6 +8266,98 @@ final GoRouter goRouter = GoRouter(
             ),
           ],
         ),
+        //PRE SALE - CUSTOMER INFO
+        ShellRoute(
+          builder: (context, state, child) {
+            return BlocProvider(
+              create: (_) => CustomerInfoCubit(),
+              child: child,
+            );
+          },
+          routes: [
+            GoRoute(
+              name: AppRoutes.customerInfo,
+              path: AppRoutes.customerInfo,
+              builder: (context, state) {
+                return CustomerInfoScreen();
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.viewCustomerInfo,
+              path: AppRoutes.viewCustomerInfo,
+              builder: (context, state) {
+                final encryptedId =
+                    state.uri.queryParameters['preSaleEnquiryId'];
+
+                final preSaleEnquiryId =
+                    encryptedId != null
+                        ? int.tryParse(
+                          EncryptionManager.decryptData(
+                            Uri.decodeComponent(encryptedId),
+                          ),
+                        )
+                        : null;
+
+                return ViewCustomerInfoScreen(
+                  preSaleEnquiryId: preSaleEnquiryId!,
+                );
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.addCustomerInfo,
+              path: AppRoutes.addCustomerInfo,
+              builder: (context, state) {
+                final queryParameterPreSaleEnquiry =
+                    state.uri.queryParameters['preSaleEnquiry'];
+                final preSaleEnquiry =
+                    queryParameterPreSaleEnquiry != null &&
+                            queryParameterPreSaleEnquiry.isNotEmpty
+                        ? PreSaleEnquiryModel.fromJson(
+                          jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeComponent(queryParameterPreSaleEnquiry),
+                            ),
+                          ),
+                        )
+                        : null;
+
+                final index =
+                    int.tryParse(state.uri.queryParameters['index'] ?? '') ?? 0;
+                return AddCustomerInfoScreen(
+                  preSaleEnquiryModel: preSaleEnquiry,
+                  index: index,
+                );
+              },
+            ),
+
+            GoRoute(
+              name: AppRoutes.sendCustomerInfo,
+              path: AppRoutes.sendCustomerInfo,
+              builder: (context, state) {
+                final queryParameterPreSaleEnquiry =
+                    state.uri.queryParameters['preSaleEnquiry'];
+                final preSaleEnquiry =
+                    queryParameterPreSaleEnquiry != null &&
+                            queryParameterPreSaleEnquiry.isNotEmpty
+                        ? PreSaleEnquiryModel.fromJson(
+                          jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeComponent(queryParameterPreSaleEnquiry),
+                            ),
+                          ),
+                        )
+                        : null;
+
+                final index =
+                    int.tryParse(state.uri.queryParameters['index'] ?? '') ?? 0;
+                return SendCustomerInfoScreen(
+                  preSaleEnquiryModel: preSaleEnquiry,
+                  index: index,
+                );
+              },
+            ),
+          ],
+        ),
         //  FINANCE
         ShellRoute(
           builder: (context, state, child) {
@@ -8657,6 +8759,73 @@ final GoRouter goRouter = GoRouter(
             ),
           ],
         ),
+        // MANAGEMENT REPORT
+        ShellRoute(
+          builder: (context, state, child) {
+            return MultiBlocProvider(
+              providers: [
+                BlocProvider(create: (_) => ModuleApprovalReportCubit()),
+              ],
+              child: child,
+            );
+          },
+          routes: [
+            GoRoute(
+              name: AppRoutes.moduleApprovalReport,
+              path: AppRoutes.moduleApprovalReport,
+              builder: (context, state) {
+                return const ModuleApprovalReportScreen();
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.viewModuleApprovalReport,
+              path: AppRoutes.viewModuleApprovalReport,
+              builder: (context, state) {
+                final encryptedId = state.uri.queryParameters['employeeId'];
+
+                final employeeId =
+                    encryptedId != null
+                        ? int.tryParse(
+                          EncryptionManager.decryptData(
+                            Uri.decodeComponent(encryptedId),
+                          ),
+                        )
+                        : null;
+                return ViewModuleApprovalReportScreen(employeeId: employeeId!);
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.viewPerModuleReport,
+              path: AppRoutes.viewPerModuleReport,
+              builder: (context, state) {
+                final param = state.uri.queryParameters['moduleApprovalModel'];
+
+                final List<ModuleApprovalModel> documents = [];
+
+                if (param != null && param.isNotEmpty) {
+                  final decoded =
+                      jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeQueryComponent(param),
+                            ),
+                          )
+                          as List;
+
+                  documents.addAll(
+                    decoded.map(
+                      (item) => ModuleApprovalModel.fromJson(
+                        Map<String, dynamic>.from(item),
+                      ),
+                    ),
+                  );
+                }
+
+                return ViewPerModuleScreen(moduleApprovalModel: documents);
+              },
+            ),
+          ],
+        ),
+
         //  GATE PASS
         ShellRoute(
           builder: (context, state, child) {
@@ -8727,6 +8896,7 @@ final GoRouter goRouter = GoRouter(
             ),
           ],
         ),
+
         //  PROJECT LEAD
         ShellRoute(
           builder: (context, state, child) {
