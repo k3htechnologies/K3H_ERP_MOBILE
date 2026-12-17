@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 
@@ -78,67 +79,68 @@ class MaterialRequisitionModel {
     required this.materialRequisitionDetailData,
     required this.materialRequisitionInvoiceData,
   });
-  factory MaterialRequisitionModel.fromJson(Map<String, dynamic> json) =>
-      MaterialRequisitionModel(
-        materialRequisitionId: parseValue<int>(json, "MaterialRequisitionId"),
-        uniquekey: parseValue<String>(json, "Uniquekey"),
-        systemGeneratedCode: parseValue<String>(json, "SystemGeneratedCode"),
-        materialRequisitionType: parseValue<String>(
-          json,
-          "MaterialRequisitionType",
-        ),
-        projectId: parseValue<int>(json, "ProjectId"),
-        projectName: parseValue<String>(json, "ProjectName"),
-        projectLocation: parseValue<String>(json, "ProjectLocation"),
-        companyName: parseValue<String>(json, "CompanyName"),
-        companyGSTNumber: parseValue<String>(json, "CompanyGSTNumber"),
-        companyPANNumber: parseValue<String>(json, "CompanyPANNumber"),
-        closeCompletionRemark: parseValue<String>(
-          json,
-          "CloseCompletionRemark",
-        ),
-        attachmentsURL: parseValue<String>(json, "AttachmentsURL"),
-        remarks: parseValue<String>(json, "Remarks"),
-        clientRegistrationId: parseValue<int>(json, "ClientRegistrationId"),
-        materialRequisitionStatus: parseValue<String>(
-          json,
-          "MaterialRequisitionStatus",
-        ),
-        isSplit: parseValue<bool>(json, "IsSplit"),
-        isCopy: parseValue<bool>(json, "IsCopy"),
-        isRequisitionAction: parseValue<bool>(json, "IsRequisitionAction"),
-        isApproval: parseValue<bool>(json, "IsApproval"),
-        approvalStatus: parseValue<String>(json, "ApprovalStatus"),
-        createdById: parseValue<int>(json, "CreatedById"),
-        createdBy: parseValue<String>(json, "CreatedBy"),
-        createdDate: parseValue<DateTime>(json, "CreatedDate"),
-        department: parseValue<String>(json, "Department"),
-        departmentMasterId: parseValue<int>(json, "DepartmentMasterId"),
-        modifiedById: parseValue<int>(json, "ModifiedById"),
-        modifiedBy: parseValue<String>(json, "ModifiedBy"),
-        modifiedDate:
-            json["ModifiedDate"] == null
-                ? null
-                : parseValue<DateTime>(json, "ModifiedDate"),
-        paidAmount: parseValue<double>(json, "PaidAmount"),
-        tdsPaidAmount: parseValue<double>(json, "TDSPaidAmount"),
-        totalPoAmount: parseValue<double>(json, "TotalPoAmount"),
-        totalInvoiceAmount: parseValue<double>(json, "TotalInvoiceAmount"),
-        totalInvoice: parseValue<int>(json, "TotalInvoice"),
-        purchaseOrderURL: parseValue<String>(json, "PurchaseOrderURL"),
-        totalInvoiceAdjustmentAmount: parseValue<double>(
-          json,
-          "TotalInvoiceAdjustmentAmount",
-        ),
-        materialRequisitionDetailData:
-            (json["MaterialRequisitionDetailData"] as List? ?? [])
-                .map((e) => MaterialRequisitionDetailModel.fromJson(e))
-                .toList(),
-        materialRequisitionInvoiceData:
-            (json["MaterialRequisitionInvoiceData"] as List? ?? [])
-                .map((e) => MaterialRequisitionInvoiceModel.fromJson(e))
-                .toList(),
-      );
+  factory MaterialRequisitionModel.fromJson(Map<String, dynamic> json) {
+    debugPrint(
+      'DEPT KEYS: ${json.keys.where((k) => k.toString().toLowerCase().contains('depart')).map((k) => '$k=${json[k]}').toList()}',
+    );
+    return MaterialRequisitionModel(
+      materialRequisitionId: parseValue<int>(json, "MaterialRequisitionId"),
+      uniquekey: parseValue<String>(json, "Uniquekey"),
+      systemGeneratedCode: parseValue<String>(json, "SystemGeneratedCode"),
+      materialRequisitionType: parseValue<String>(
+        json,
+        "MaterialRequisitionType",
+      ),
+      projectId: parseValue<int>(json, "ProjectId"),
+      projectName: parseValue<String>(json, "ProjectName"),
+      projectLocation: parseValue<String>(json, "ProjectLocation"),
+      companyName: parseValue<String>(json, "CompanyName"),
+      companyGSTNumber: parseValue<String>(json, "CompanyGSTNumber"),
+      companyPANNumber: parseValue<String>(json, "CompanyPANNumber"),
+      closeCompletionRemark: parseValue<String>(json, "CloseCompletionRemark"),
+      attachmentsURL: parseValue<String>(json, "AttachmentsURL"),
+      remarks: parseValue<String>(json, "Remarks"),
+      clientRegistrationId: parseValue<int>(json, "ClientRegistrationId"),
+      materialRequisitionStatus: parseValue<String>(
+        json,
+        "MaterialRequisitionStatus",
+      ),
+      isSplit: parseValue<bool>(json, "IsSplit"),
+      isCopy: parseValue<bool>(json, "IsCopy"),
+      isRequisitionAction: parseValue<bool>(json, "IsRequisitionAction"),
+      isApproval: parseValue<bool>(json, "IsApproval"),
+      approvalStatus: parseValue<String>(json, "ApprovalStatus"),
+      createdById: parseValue<int>(json, "CreatedById"),
+      createdBy: parseValue<String>(json, "CreatedBy"),
+      createdDate: parseValue<DateTime>(json, "CreatedDate"),
+      department: parseValue<String>(json, "Department"),
+      departmentMasterId: parseValue<int>(json, "DepartmentMasterId"),
+      modifiedById: parseValue<int>(json, "ModifiedById"),
+      modifiedBy: parseValue<String>(json, "ModifiedBy"),
+      modifiedDate:
+          json["ModifiedDate"] == null
+              ? null
+              : parseValue<DateTime>(json, "ModifiedDate"),
+      paidAmount: parseValue<double>(json, "PaidAmount"),
+      tdsPaidAmount: parseValue<double>(json, "TDSPaidAmount"),
+      totalPoAmount: parseValue<double>(json, "TotalPoAmount"),
+      totalInvoiceAmount: parseValue<double>(json, "TotalInvoiceAmount"),
+      totalInvoice: parseValue<int>(json, "TotalInvoice"),
+      purchaseOrderURL: parseValue<String>(json, "PurchaseOrderURL"),
+      totalInvoiceAdjustmentAmount: parseValue<double>(
+        json,
+        "TotalInvoiceAdjustmentAmount",
+      ),
+      materialRequisitionDetailData:
+          (json["MaterialRequisitionDetailData"] as List? ?? [])
+              .map((e) => MaterialRequisitionDetailModel.fromJson(e))
+              .toList(),
+      materialRequisitionInvoiceData:
+          (json["MaterialRequisitionInvoiceData"] as List? ?? [])
+              .map((e) => MaterialRequisitionInvoiceModel.fromJson(e))
+              .toList(),
+    );
+  }
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionId": materialRequisitionId,
     "Uniquekey": uniquekey,

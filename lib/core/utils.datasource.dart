@@ -263,6 +263,9 @@ class UtilsDatasourceImpl implements UtilsDatasource {
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (error) {
+      if (error is TokenExpiredException) {
+        return apiCallToPullProjectSummary(projectId: projectId);
+      }
       rethrow;
     }
   }

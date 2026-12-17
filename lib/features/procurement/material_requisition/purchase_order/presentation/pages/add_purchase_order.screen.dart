@@ -6,6 +6,7 @@ import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/di/app_dependencies.dart';
 import 'package:k3h_erp_app/features/masters/company_setup/terms_and_conditions_master/data/model/terms_and_conditions.model.dart';
 import 'package:k3h_erp_app/features/masters/company_setup/terms_and_conditions_master/data/repository/terms_and_conditions.repository.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/purchase_order/presentation/cubit/purchase_order_cubit.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
@@ -126,25 +127,57 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
         authorization: AuthorizationModel(),
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
         child: Column(
-          spacing: 10,
+          spacing: 12,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            BlocBuilder<MaterialRequisitionCubit, MaterialRequisitionState>(
+              builder: (context, state) {
+                final overview = state.materialRequisitionOverview!;
+                return RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: overview.systemGeneratedCode,
+                        style: AppTextStyle.ts14M(color: AppColor.black),
+                      ),
+                      TextSpan(
+                        text: " > ",
+                        style: AppTextStyle.ts14M(color: AppColor.black),
+                      ),
+                      TextSpan(
+                        text: overview.projectName,
+                        style: AppTextStyle.ts14M(color: AppColor.grey),
+                      ),
+                      TextSpan(
+                        text: " > ",
+                        style: AppTextStyle.ts14M(color: AppColor.black),
+                      ),
+                      TextSpan(
+                        text: overview.materialRequisitionStatus,
+                        style: AppTextStyle.ts14M(color: AppColor.grey),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             Text("Add Purchase Order Details", style: AppTextStyle.ts14M()),
             Container(
               decoration: commonCardDecoration(),
-              padding: const EdgeInsets.all(10.0),
+              padding: const EdgeInsets.all(16.0),
               child: Form(
                 key: _formKey,
                 child: Column(
-                  spacing: 10,
                   children: [
                     if (widget.type.toUpperCase() == 'GENERATE') ...[
                       CustomTextField(
                         title: "Remarks",
                         textController: _remarksC,
                         hint: "Enter Remarks",
+                        minLines: 3,
+                        maxLines: 3,
                         isRequired: true,
                         validator: (v) {
                           if (v == null || v.isEmpty) {
@@ -254,9 +287,7 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
             ),
             CustomButton(
               text:
-                  widget.type.toUpperCase() == 'GENERATE'
-                      ? "Generate PO"
-                      : "Upload",
+                  "${widget.type.toUpperCase() == 'GENERATE' ? 'Generate' : 'Upload'} PO",
               onPressed: _saveForm,
             ),
           ],

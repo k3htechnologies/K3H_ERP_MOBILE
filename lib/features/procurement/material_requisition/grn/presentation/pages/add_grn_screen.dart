@@ -283,19 +283,16 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                             margin: EdgeInsets.symmetric(vertical: 12),
                             padding: EdgeInsets.all(12.w),
                             child: Column(
+                              spacing: 4,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  state.materialList.first.vendorName,
+                                  state.materialList.first.vendorCompanyName,
                                   style: AppTextStyle.ts14M(),
                                 ),
-                                SizedBox(height: 4.h),
-                                vendorCompanyTile(
+                                vendorNameTile(
                                   companyName:
-                                      state
-                                          .materialList
-                                          .first
-                                          .vendorCompanyName,
+                                      state.materialList.first.vendorName,
                                 ),
                               ],
                             ),

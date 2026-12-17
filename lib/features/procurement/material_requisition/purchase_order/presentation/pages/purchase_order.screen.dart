@@ -19,11 +19,11 @@ import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class PurchaseOrderScreen extends StatefulWidget {
   final MaterialRequisitionModel overview;
-  final VoidCallback onLoad;
+  final VoidCallback loadOverview;
   const PurchaseOrderScreen({
     super.key,
     required this.overview,
-    required this.onLoad,
+    required this.loadOverview,
   });
 
   @override
@@ -77,7 +77,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
       },
     );
     if (result == true && mounted) {
-      widget.onLoad();
+      widget.loadOverview();
     }
   }
 
@@ -101,7 +101,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
       );
       if (deleteResult == true && mounted) {
         _toggle(detailIds, false);
-        widget.onLoad();
+        widget.loadOverview();
       }
     }
   }
@@ -111,6 +111,11 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
     return BlocBuilder<MaterialRequisitionCubit, MaterialRequisitionState>(
       builder: (context, state) {
         final overview = state.materialRequisitionOverview ?? widget.overview;
+
+        final isStatusLocked = const [
+          'COMPLETED',
+          'CLOSED',
+        ].contains(overview.materialRequisitionStatus.trim().toUpperCase());
         final items =
             overview.materialRequisitionDetailData
                 .where(
@@ -191,6 +196,24 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                             e.materialRequisitionDetailId.toString(),
                           ),
                         );
+
+                        // Delete rules (same as web)
+                        final hasAnyGrn = group.any(
+                          (e) =>
+                              (num.tryParse(
+                                    e.materialReceivedQuantityTillDate
+                                        .toString(),
+                                  ) ??
+                                  0) >
+                              0,
+                        );
+
+                        final canDeletePo =
+                            _routeAuthorizationModel.isAction &&
+                            hasPo &&
+                            !hasAnyGrn &&
+                            !isStatusLocked;
+
                         final greyTitle = AppTextStyle.ts12M(
                           color: AppColor.grey,
                         );
@@ -200,7 +223,6 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                         final chipText = AppTextStyle.ts12SB(
                           color: AppColor.black.withValues(alpha: 0.9),
                         );
-
                         return Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
@@ -348,12 +370,12 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     buildColumnTitleValue(
-                                      title: po.vendorName,
-                                      value: po.vendorCompanyName,
+                                      title: po.vendorCompanyName,
+                                      value: po.vendorName,
                                       titleTextStyle: AppTextStyle.ts12SB(),
                                       valueTextStyle: greyTitle,
-                                      customValueWidget: vendorCompanyTile(
-                                        companyName: po.vendorCompanyName,
+                                      customValueWidget: vendorNameTile(
+                                        companyName: po.vendorName,
                                       ),
                                       removeExpanded: true,
                                     ),
@@ -424,7 +446,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                               isDisable: !hasPo,
                                             ),
                                             CustomIconButton.delete(
-                                              isDisabled: !hasPo,
+                                              isDisabled: !canDeletePo,
                                               onPressed:
                                                   () => _showPopupToDeletePurchaseOrder(
                                                     context: context,

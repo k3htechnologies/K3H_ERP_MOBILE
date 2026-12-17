@@ -60,12 +60,13 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
             .read<MaterialRequisitionCubit>()
             .state
             .materialRequisitionOverview;
-    final status = overview?.materialRequisitionStatus.trim().toUpperCase();
-    final approval = overview?.approvalStatus.trim().toUpperCase();
-    return status == 'CLOSED' ||
-        status == 'COMPLETED' ||
-        approval != 'APPROVED' ||
-        !_routeAuthorizationModel.isAction;
+
+    final status =
+        overview?.materialRequisitionStatus.trim().toUpperCase() ?? '';
+
+    return !_routeAuthorizationModel.isAction ||
+        status == 'CLOSED' ||
+        status == 'COMPLETED';
   }
 
   void _select(

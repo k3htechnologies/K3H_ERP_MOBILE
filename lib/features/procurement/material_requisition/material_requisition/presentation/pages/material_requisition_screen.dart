@@ -549,12 +549,13 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 4,
                           children: [
                             Text(
                               materialRequisition.projectName,
                               style: AppTextStyle.ts14SB(),
                             ),
-                            vendorCompanyTile(
+                            vendorNameTile(
                               companyName: materialRequisition.companyName,
                             ),
                           ],

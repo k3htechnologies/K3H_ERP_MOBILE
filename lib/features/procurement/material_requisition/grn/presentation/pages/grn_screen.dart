@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/encryption_manager.dart';
+import 'package:k3h_erp_app/core/models/user.model.dart';
 import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expandable_text_column.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/widgets/grn_material_card.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
@@ -9,13 +10,14 @@ import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
+import 'package:k3h_erp_app/utils/app_assets.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
+import 'package:k3h_erp_app/utils/functions/utility_function.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
 import 'package:k3h_erp_app/widgets/expansion_tile/custom_expansion_tile.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/cubit/grn_cubit.dart';
-import 'package:k3h_erp_app/widgets/app_bar/custom_export_button.dart';
 import 'package:k3h_erp_app/widgets/app_bar/search_widget.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
@@ -24,7 +26,12 @@ import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/m
 
 class GRNScreen extends StatefulWidget {
   final MaterialRequisitionModel overview;
-  const GRNScreen({super.key, required this.overview});
+  final VoidCallback loadOverview;
+  const GRNScreen({
+    super.key,
+    required this.overview,
+    required this.loadOverview,
+  });
   @override
   State<GRNScreen> createState() => _GRNScreenState();
 }
@@ -32,13 +39,16 @@ class GRNScreen extends StatefulWidget {
 class _GRNScreenState extends State<GRNScreen> {
   late GrnCubit _grnCubit;
   late TextEditingController _searchC;
+  late UserModel user;
 
   @override
   void initState() {
     super.initState();
     _grnCubit = context.read<GrnCubit>();
     _searchC = TextEditingController();
-    _grnCubit.getAllGRNList(
+
+    user = getCurrentUser();
+    _grnCubit.getGrnList(
       context: context,
       materialRequisitionId: widget.overview.materialRequisitionId,
       uniqueKey: widget.overview.uniquekey,
@@ -55,6 +65,65 @@ class _GRNScreenState extends State<GRNScreen> {
   String _enc(String value) =>
       Uri.encodeQueryComponent(EncryptionManager.encryptData(value));
 
+  // ---------------------------------------------------------------------------
+  // Conditions (mirror React)
+  // ---------------------------------------------------------------------------
+
+  // React: Number(employeeDepartmentMasterId) === Number(listState.departmentMasterId)
+  bool get _canAction {
+    final employeeDept = user.departmentMasterId;
+    final requisitionDept = widget.overview.departmentMasterId;
+    return employeeDept == requisitionDept;
+  }
+
+  // React: ["COMPLETED", "CLOSED"].includes(status?.toUpperCase())
+  bool get _isRequisitionClosed {
+    final status = (widget.overview.materialRequisitionStatus).toUpperCase();
+    return status == 'COMPLETED' || status == 'CLOSED';
+  }
+
+  // React: isAllQuantityReceived
+  // (list not empty && every item received >= required)
+  bool get _isAllQuantityReceived {
+    final details = widget.overview.materialRequisitionDetailData;
+    if (details.isEmpty) return false;
+    return details.every((item) {
+      final required = item.materialQuantity;
+      final received = item.materialReceivedQuantityTillDate;
+      return received >= required;
+    });
+  }
+
+  // React: hasPurchaseOrder
+  // (some item has a non-empty PurchaseOrderURL)
+  bool get _hasPurchaseOrder {
+    final details = widget.overview.materialRequisitionDetailData;
+    if (details.isEmpty) return false;
+    return details.any((item) => (item.purchaseOrderURL).trim().isNotEmpty);
+  }
+
+  bool get _canAdd =>
+      _canAction &&
+      !_isRequisitionClosed &&
+      !_isAllQuantityReceived &&
+      _hasPurchaseOrder;
+
+  // React: GRN.find(item => item.VendorId === row.VendorId)?.GRNId === row.GRNId
+  bool _isFirstRow(GRNModel grn, List<GRNModel> grnList) {
+    final first = grnList.firstWhere(
+      (g) => g.vendorId == grn.vendorId,
+      orElse: () => grn,
+    );
+    return first.materialRequisitionGrnId == grn.materialRequisitionGrnId;
+  }
+
+  // React: canAction && !status && isFirstRow && !row.IsInvoiceCreated
+  bool _canEditDelete(GRNModel grn, List<GRNModel> grnList) =>
+      _canAction &&
+      !_isRequisitionClosed &&
+      _isFirstRow(grn, grnList) &&
+      !(grn.isInvoiceCreated ?? false);
+
   void showDeleteDialogForGrn({
     required GRNModel grnModel,
     required int index,
@@ -65,27 +134,35 @@ class _GRNScreenState extends State<GRNScreen> {
       'Deleting this Material Requisition GRN will permanently remove all associated data.',
     );
     if (result && mounted) {
-      _grnCubit.deleteGRN(
+      final success = await _grnCubit.deleteGRN(
         context: context,
         grnModel: grnModel,
         projectId: grnModel.projectId,
         index: index,
       );
+      if (success == true) {
+        widget.loadOverview();
+      }
     }
   }
 
-  void _editGrn(GRNModel grn, int index) => goRouter.pushNamed(
-    AppRoutes.addGrn,
-    queryParameters: {
-      "grnMaterial": _enc(jsonEncode(grn.toJson())),
-      "index": index.toString(),
-      "materialRequisitionId": _enc(
-        widget.overview.materialRequisitionId.toString(),
-      ),
-      "projectId": _enc(widget.overview.projectId.toString()),
-      "uniquekey": _enc(widget.overview.uniquekey),
-    },
-  );
+  void _editGrn(GRNModel grn, int index) async {
+    final success = await goRouter.pushNamed(
+      AppRoutes.addGrn,
+      queryParameters: {
+        "grnMaterial": _enc(jsonEncode(grn.toJson())),
+        "index": index.toString(),
+        "materialRequisitionId": _enc(
+          widget.overview.materialRequisitionId.toString(),
+        ),
+        "projectId": _enc(widget.overview.projectId.toString()),
+        "uniquekey": _enc(widget.overview.uniquekey),
+      },
+    );
+    if (success == true) {
+      widget.loadOverview();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,27 +174,51 @@ class _GRNScreenState extends State<GRNScreen> {
           children: [
             Expanded(
               child: SearchWidget(
-                onSubmit: (val) {},
+                onSubmit: _grnCubit.search,
                 hintText: "Search By Challan Number",
                 textController: _searchC,
               ),
             ),
-            CustomIconButton.add(
-              onPressed: () async {
-                await _grnCubit.clearMaterialList();
-                await goRouter.pushNamed(
-                  AppRoutes.addGrn,
-                  queryParameters: {
-                    "materialRequisitionId": _enc(
-                      widget.overview.materialRequisitionId.toString(),
-                    ),
-                    "projectId": _enc(widget.overview.projectId.toString()),
-                    "uniquekey": _enc(widget.overview.uniquekey),
-                  },
-                );
-              },
-            ),
-            CustomExportButton(onExport: (v) {}),
+            if (_canAdd)
+              CustomIconButton.add(
+                onPressed: () async {
+                  await _grnCubit.clearMaterialList();
+                  final success = await goRouter.pushNamed(
+                    AppRoutes.addGrn,
+                    queryParameters: {
+                      "materialRequisitionId": _enc(
+                        widget.overview.materialRequisitionId.toString(),
+                      ),
+                      "projectId": _enc(widget.overview.projectId.toString()),
+                      "uniquekey": _enc(widget.overview.uniquekey),
+                    },
+                  );
+                  if (success == true) {
+                    widget.loadOverview();
+                  }
+                },
+              ),
+            if (context.select(
+              (GrnCubit c) => c.state.filteredGRNList.isNotEmpty,
+            )) ...[
+              CustomButton(
+                leading: Image.asset(AppAssets.pdfLogo, height: 20, width: 20),
+                backgroundColor: AppColor.white,
+                borderColor: AppColor.primary,
+                textColor: AppColor.primary,
+                text: "PDF",
+                padding: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                onPressed: () {
+                  _grnCubit.exportPdf(
+                    context,
+                    projectId: widget.overview.projectId,
+                    materialRequisitionId:
+                        widget.overview.materialRequisitionId,
+                    uniquekey: widget.overview.uniquekey,
+                  );
+                },
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 10),
@@ -140,6 +241,7 @@ class _GRNScreenState extends State<GRNScreen> {
                     key: ValueKey(grn.materialRequisitionGrnId),
                     grn: grn,
                     index: index,
+                    grnList: state.filteredGRNList,
                   );
                 },
               );
@@ -154,8 +256,9 @@ class _GRNScreenState extends State<GRNScreen> {
     required Key key,
     required GRNModel grn,
     required int index,
+    required List<GRNModel> grnList,
   }) {
-    final isPaid = grn.isInvoicePaymentCompleted ?? false;
+    final canEditDelete = _canEditDelete(grn, grnList);
     final materials = grn.materialRequisitionDetailGrnData;
 
     return CustomExpandableCard(
@@ -170,19 +273,20 @@ class _GRNScreenState extends State<GRNScreen> {
             children: [
               Expanded(
                 child: Column(
+                  spacing: 4,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(grn.vendorName, style: AppTextStyle.ts14SB()),
-                    vendorCompanyTile(companyName: grn.companyName),
+                    Text(grn.companyName, style: AppTextStyle.ts14SB()),
+                    vendorNameTile(companyName: grn.vendorName),
                   ],
                 ),
               ),
               CustomIconButton.edit(
-                isDisabled: isPaid,
+                isDisabled: !canEditDelete,
                 onPressed: () => _editGrn(grn, index),
               ),
               CustomIconButton.delete(
-                isDisabled: isPaid,
+                isDisabled: !canEditDelete,
                 onPressed:
                     () => showDeleteDialogForGrn(grnModel: grn, index: index),
               ),
@@ -288,6 +392,14 @@ class _GRNScreenState extends State<GRNScreen> {
               ),
             ),
           ],
+        ),
+        Divider(height: 20.h, color: AppColor.dividerColor),
+        buildColumnTitleValue(
+          titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
+          title: "Last Modified By / Date",
+          value:
+              "${grn.modifiedBy.isEmpty ? grn.createdBy : grn.modifiedBy} - ${grn.modifiedDate != null ? formatDate(grn.modifiedDate!) : formatDate(grn.createdDate)}",
+          removeExpanded: true,
         ),
       ],
     ),

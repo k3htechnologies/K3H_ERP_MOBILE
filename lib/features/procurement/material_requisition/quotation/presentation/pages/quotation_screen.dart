@@ -80,6 +80,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                             Expanded(
                               child: Row(
                                 spacing: 10,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   CircleAvatar(
                                     backgroundColor: AppColor.lightBlue,
@@ -118,17 +119,15 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                             _quotationCubit.clearSelection();
                                           },
                                           child: Text(
-                                            vendorQuotation.vendorName,
+                                            vendorQuotation.companyName,
                                             style: AppTextStyle.ts14M(
                                               color: AppColor.primary,
                                             ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        vendorCompanyTile(
+                                        vendorNameTile(
                                           companyName:
-                                              vendorQuotation.companyName,
+                                              vendorQuotation.vendorName,
                                         ),
                                       ],
                                     ),

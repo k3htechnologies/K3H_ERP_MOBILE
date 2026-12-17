@@ -14,31 +14,26 @@ part 'grn_state.dart';
 class GrnCubit extends Cubit<GrnState> {
   GrnCubit() : super(GrnState.initial());
   GrnRepository grnRepository = serviceLocator<GrnRepository>();
+  void search(String query) => emit(state.copyWith(searchText: query));
 
-  Future getAllGRNList({
+  Future getGrnList({
     required BuildContext context,
     required int materialRequisitionId,
     required String uniqueKey,
     required int projectId,
   }) async {
-    var result = await grnRepository.getGRNList(
+    var result = await grnRepository.pullGrnList(
       materialRequisitionId: materialRequisitionId,
       uniqueyKey: uniqueKey,
       projectId: projectId,
     );
     result.fold(
       (failure) {
-        emit(state.copyWith(errorMessage: failure.message, isLoading: false));
+        emit(state.copyWith(isLoading: false, grnList: []));
         showErrorMessage(context, "Error", failure.message);
       },
       (success) {
-        emit(
-          state.copyWith(
-            allGRNList: success['data'],
-            filteredGRNList: success['data'],
-            isLoading: false,
-          ),
-        );
+        emit(state.copyWith(grnList: success['data'], isLoading: false));
       },
     );
   }
@@ -84,7 +79,7 @@ class GrnCubit extends Cubit<GrnState> {
       "RemoveUploadChallanURL": challan.deletedFileList,
       "RemoveProofOfDocumentURL": proofOfDocument.deletedFileList,
     };
-    var result = await grnRepository.addUpdateGRN(
+    var result = await grnRepository.addUpdateGrn(
       body: body,
       fileList: [
         ..._files("UploadChallanURL", challan),
@@ -94,13 +89,13 @@ class GrnCubit extends Cubit<GrnState> {
     goRouter.pop();
     result.fold(
       (failure) {
-        emit(state.copyWith(errorMessage: failure.message, isLoading: false));
+        emit(state.copyWith(isLoading: false));
         showErrorMessage(context, "Error", failure.message);
       },
       (success) {
-        goRouter.pop();
+        goRouter.pop(true);
         showSuccessMessage(context, subTitle: success['message']);
-        getAllGRNList(
+        getGrnList(
           context: context,
           materialRequisitionId: materialRequisitionId,
           uniqueKey: materialRequisitonUniqueKey,
@@ -145,7 +140,7 @@ class GrnCubit extends Cubit<GrnState> {
       "RemoveProofOfDocumentURL": proofOfDocument.deletedFileList,
       "Uniquekey": uniquekey,
     };
-    var result = await grnRepository.addUpdateGRN(
+    var result = await grnRepository.addUpdateGrn(
       body: body,
       fileList: [
         ..._files("UploadChallanURL", challan),
@@ -155,82 +150,48 @@ class GrnCubit extends Cubit<GrnState> {
     goRouter.pop();
     result.fold(
       (failure) {
-        emit(state.copyWith(errorMessage: failure.message, isLoading: false));
         showErrorMessage(context, "Error", failure.message);
       },
       (response) {
         final updated = response['data'][0] as GRNModel;
-        if (index < state.allGRNList.length) {
-          final updatedList = List<GRNModel>.from(state.allGRNList);
+        if (index < state.grnList.length) {
+          final updatedList = List<GRNModel>.from(state.grnList);
           updatedList[index] = updated;
-          emit(
-            state.copyWith(
-              filteredGRNList: updatedList,
-              allGRNList: updatedList,
-              isLoading: false,
-            ),
-          );
+          emit(state.copyWith(grnList: updatedList, isLoading: false));
         }
         showSuccessMessage(context, subTitle: response['message']);
-        goRouter.pop();
+        goRouter.pop(true);
       },
     );
   }
 
-  Future deleteGRN({
+  Future<bool> deleteGRN({
     required BuildContext context,
     required GRNModel grnModel,
     required int projectId,
     required int index,
   }) async {
     DialogHelper.showProcessingOverlay(context);
-    var result = await grnRepository.deleteGRN(
+    var result = await grnRepository.deleteGrn(
       materialRequisitionGRNId: grnModel.materialRequisitionGrnId,
       uniqueKey: grnModel.uniquekey,
       materialRequisitionId: grnModel.materialRequisitionId,
       projectId: projectId,
     );
     goRouter.pop();
-    result.fold(
-      (failure) {
-        emit(state.copyWith(errorMessage: failure.message));
-        showErrorMessage(context, 'error', failure.message);
-      },
-      (success) {
-        emit(state.copyWith(isLoading: false, allGRNList: []));
-        // TODO : CHECK DELETE
-        showSuccessMessage(context, subTitle: success['message']);
-      },
-    );
-  }
-
-  Future<List<GRNModel>?> getGRNSummary(
-    BuildContext context,
-    int materialRequisitionId,
-    String uniqueKey,
-    int projectId,
-  ) async {
-    emit(state.copyWith(isLoading: true));
-    var result = await grnRepository.getGRNList(
-      materialRequisitionId: materialRequisitionId,
-      uniqueyKey: uniqueKey,
-      projectId: projectId,
-    );
     return result.fold(
       (failure) {
-        showErrorMessage(context, "Error", failure.message);
-        emit(state.copyWith(isLoading: false));
-        return null;
+        showErrorMessage(context, 'error', failure.message);
+        return false;
       },
-      (data) {
-        emit(state.copyWith(isLoading: false));
-        return data["data"] as List<GRNModel>;
+      (response) {
+        final updatedGrnList = List<GRNModel>.from(state.grnList);
+        updatedGrnList.removeAt(index);
+        emit(state.copyWith(grnList: updatedGrnList, isLoading: false));
+        showSuccessMessage(context, subTitle: response['message']);
+        return true;
       },
     );
-  }
-
-  Future resetState() async {
-    emit(GrnState.initial());
   }
 
   void initializeMaterialList(
@@ -273,7 +234,7 @@ class GrnCubit extends Cubit<GrnState> {
   }) async {
     if (materialRequisitionGrnId == null) return null;
     emit(state.copyWith(isLoading: true));
-    var result = await grnRepository.getGRNList(
+    var result = await grnRepository.pullGrnList(
       uniqueyKey: uniquekey,
       materialRequisitionId: materialRequisitionId,
       projectId: projectId,
@@ -292,6 +253,39 @@ class GrnCubit extends Cubit<GrnState> {
         final grnDetails = grnList.isNotEmpty ? grnList.first : null;
         emit(state.copyWith(isLoading: false));
         return grnDetails;
+      },
+    );
+  }
+
+  Future exportPdf(
+    BuildContext context, {
+    required int projectId,
+    required int materialRequisitionId,
+    required String uniquekey,
+  }) async {
+    DialogHelper.showProcessingOverlay(context);
+    var result = await grnRepository.generateMaterialRequisitionGrnPDF(
+      projectId: projectId,
+      queryParams: {"ExportType": "MATERIAL REQUISITION GRN PDF"},
+      materialRequisitionId: materialRequisitionId,
+      uniqueyKey: uniquekey,
+    );
+    goRouter.pop();
+    result.fold(
+      (failure) {
+        showErrorMessage(
+          context,
+          'Error',
+          failure.message,
+          isMenuChanged: failure.isMenuChanged,
+        );
+      },
+      (response) {
+        showSuccessMessage(context, subTitle: 'Successfully Exported as PDF');
+        exportExcelOrPdfMobile(
+          response["data"],
+          "Proposed Offer ${DateTime.now()}.pdf",
+        );
       },
     );
   }

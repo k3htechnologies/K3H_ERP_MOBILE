@@ -352,20 +352,18 @@ class _ViewMaterialRequisitionScreenState
                                       color: AppColor.grey,
                                     ),
                                   ),
-                                  if (!_canUpdateMaterialRequisitionStatus) ...[
-                                    TextSpan(
-                                      text: " > ",
-                                      style: AppTextStyle.ts14M(
-                                        color: AppColor.black,
-                                      ),
+                                  TextSpan(
+                                    text: " > ",
+                                    style: AppTextStyle.ts14M(
+                                      color: AppColor.black,
                                     ),
-                                    TextSpan(
-                                      text: overview.materialRequisitionStatus,
-                                      style: AppTextStyle.ts14M(
-                                        color: AppColor.grey,
-                                      ),
+                                  ),
+                                  TextSpan(
+                                    text: overview.materialRequisitionStatus,
+                                    style: AppTextStyle.ts14M(
+                                      color: AppColor.grey,
                                     ),
-                                  ],
+                                  ),
                                 ],
                               ),
                             ),
@@ -438,15 +436,16 @@ class _ViewMaterialRequisitionScreenState
                                       MaterialRequisitionTab.finalizeVendor =>
                                         FinalizeVendorScreen(
                                           overview: overview!,
-                                          onLoad: _loadOverview,
+                                          loadOverview: _loadOverview,
                                         ),
                                       MaterialRequisitionTab.purchaseOrder =>
                                         PurchaseOrderScreen(
                                           overview: overview!,
-                                          onLoad: _loadOverview,
+                                          loadOverview: _loadOverview,
                                         ),
                                       MaterialRequisitionTab.grn => GRNScreen(
                                         overview: overview!,
+                                        loadOverview: _loadOverview,
                                       ),
                                       _ => _overView(overview),
                                     },
@@ -795,19 +794,26 @@ class _ViewMaterialRequisitionScreenState
                             infoCard(
                               titleWidget: Column(
                                 spacing: 10,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  buildColumnTitleValue(
-                                    title:
-                                        detail.vendorName.isEmpty
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    spacing: 4,
+                                    children: [
+                                      Text(
+                                        detail.vendorCompanyName.isEmpty
                                             ? "Vendor Not Finalized"
-                                            : detail.vendorName,
-                                    value: detail.vendorCompanyName,
-                                    titleTextStyle: AppTextStyle.ts14M(),
-                                    customValueWidget: vendorCompanyTile(
-                                      companyName: detail.vendorCompanyName,
-                                    ),
-                                    removeExpanded: true,
+                                            : detail.vendorCompanyName,
+                                        style: AppTextStyle.ts14M(),
+                                      ),
+                                      if (detail.vendorName.isNotEmpty)
+                                        vendorNameTile(
+                                          companyName: detail.vendorName,
+                                        ),
+                                    ],
                                   ),
+
                                   Divider(
                                     height: 1,
                                     color: AppColor.dividerColor,

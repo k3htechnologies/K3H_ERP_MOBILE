@@ -135,7 +135,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
         );
         if (context.mounted) {
           final grnCubit = context.read<GrnCubit>();
-          await grnCubit.getAllGRNList(
+          await grnCubit.getGrnList(
             context: context,
             materialRequisitionId: materialRequisitionId,
             uniqueKey: uniqueKey,
@@ -211,7 +211,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
         );
         if (context.mounted) {
           final grnCubit = context.read<GrnCubit>();
-          await grnCubit.getAllGRNList(
+          await grnCubit.getGrnList(
             context: context,
             materialRequisitionId: materialRequisitionId,
             uniqueKey: uniqueKey,

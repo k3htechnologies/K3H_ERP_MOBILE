@@ -363,7 +363,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        vendor.vendorName,
+                        vendor.companyName,
                         style: AppTextStyle.ts14SB(color: AppColor.black),
                       ),
                     ),
@@ -379,7 +379,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                   ],
                 ),
               ),
-              horizontalSpacing(width: 40),
+              horizontalSpacing(width: 20),
               _chip(
                 label: vendor.vendorBusinessType,
                 background: AppColor.lightGrey,
@@ -389,7 +389,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
             ],
           ),
           const SizedBox(height: 6),
-          vendorCompanyTile(companyName: vendor.companyName),
+          vendorNameTile(companyName: vendor.vendorName),
         ],
       ),
       body: Column(

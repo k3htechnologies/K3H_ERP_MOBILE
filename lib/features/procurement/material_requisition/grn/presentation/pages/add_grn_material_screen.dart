@@ -11,6 +11,7 @@ import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
+import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/expansion_tile/custom_expansion_tile.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
@@ -303,21 +304,9 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(vendor, style: AppTextStyle.ts14M()),
+                Text(company, style: AppTextStyle.ts14M()),
                 SizedBox(height: 4.h),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.apartment, size: 14.sp, color: AppColor.grey),
-                    SizedBox(width: 4.w),
-                    Expanded(
-                      child: Text(
-                        company,
-                        style: AppTextStyle.ts12M(color: AppColor.grey),
-                      ),
-                    ),
-                  ],
-                ),
+                vendorNameTile(companyName: vendor),
               ],
             ),
           ),

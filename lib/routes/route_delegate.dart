@@ -256,7 +256,6 @@ import 'package:k3h_erp_app/features/more/ticket/presentation/pages/ticket_view.
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_material_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/grn_summary_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/view_grn_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/add_invoice.screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/add_make_payment.screen.dart';
@@ -7138,52 +7137,6 @@ final GoRouter goRouter = GoRouter(
                             )
                             : null;
                     return ViewGrnScreen(grnModel: grn!);
-                  },
-                ),
-                GoRoute(
-                  name: AppRoutes.grnSummary,
-                  path: AppRoutes.grnSummary,
-                  builder: (context, state) {
-                    final queryParameterMaterialRequisitionId =
-                        state.uri.queryParameters['materialRequisitionId'];
-                    final queryParameterProjectId =
-                        state.uri.queryParameters['projectId'];
-                    final queryParameterUniquekey =
-                        state.uri.queryParameters['uniquekey'];
-
-                    final materialRequisitionId =
-                        queryParameterMaterialRequisitionId != null &&
-                                queryParameterMaterialRequisitionId.isNotEmpty
-                            ? int.parse(
-                              EncryptionManager.decryptData(
-                                Uri.decodeComponent(
-                                  queryParameterMaterialRequisitionId,
-                                ),
-                              ),
-                            )
-                            : 0;
-                    final projectId =
-                        queryParameterProjectId != null &&
-                                queryParameterProjectId.isNotEmpty
-                            ? int.parse(
-                              EncryptionManager.decryptData(
-                                Uri.decodeComponent(queryParameterProjectId),
-                              ),
-                            )
-                            : 0;
-                    final uniquekey =
-                        queryParameterUniquekey != null &&
-                                queryParameterUniquekey.isNotEmpty
-                            ? EncryptionManager.decryptData(
-                              Uri.decodeComponent(queryParameterUniquekey),
-                            )
-                            : "";
-
-                    return GrnSummaryScreen(
-                      materialRequisitionId: materialRequisitionId,
-                      projectId: projectId,
-                      uniquekey: uniquekey,
-                    );
                   },
                 ),
               ],

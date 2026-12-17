@@ -25,11 +25,11 @@ import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class FinalizeVendorScreen extends StatefulWidget {
   final MaterialRequisitionModel overview;
-  final VoidCallback onLoad;
+  final VoidCallback loadOverview;
   const FinalizeVendorScreen({
     super.key,
     required this.overview,
-    required this.onLoad,
+    required this.loadOverview,
   });
   @override
   State<FinalizeVendorScreen> createState() => _FinalizeVendorScreenState();
@@ -175,7 +175,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
     );
     if (!mounted) return;
     if (success) {
-      widget.onLoad();
+      widget.loadOverview();
     }
   }
 
@@ -197,7 +197,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
     );
     if (!mounted || !success) return;
     await _loadData();
-    widget.onLoad();
+    widget.loadOverview();
   }
 
   Future<void> _openApprovalHistory(
@@ -543,10 +543,11 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
           ),
         Expanded(
           child: Column(
+            spacing: 4,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(vendor.vendorName, style: AppTextStyle.ts14M()),
-              vendorCompanyTile(companyName: vendor.companyName),
+              Text(vendor.companyName, style: AppTextStyle.ts14M()),
+              vendorNameTile(companyName: vendor.vendorName),
             ],
           ),
         ),

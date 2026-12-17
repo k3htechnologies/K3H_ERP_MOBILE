@@ -48,7 +48,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final overview =
         _materialRequisitionCubit.state.materialRequisitionOverview;
     if (overview == null) return;
-    await _grnCubit.getAllGRNList(
+    await _grnCubit.getGrnList(
       context: context,
       materialRequisitionId: overview.materialRequisitionId,
       uniqueKey: overview.uniquekey,
@@ -85,9 +85,9 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 return BlocBuilder<InvoiceCubit, InvoiceState>(
                   builder: (context, invoiceState) {
                     return ListView.builder(
-                      itemCount: grnState.allGRNList.length,
+                      itemCount: grnState.grnList.length,
                       itemBuilder: (context, index) {
-                        final grn = grnState.allGRNList[index];
+                        final grn = grnState.grnList[index];
                         final grnId = grn.materialRequisitionGrnId;
                         final invoice =
                             invoiceState.invoiceList

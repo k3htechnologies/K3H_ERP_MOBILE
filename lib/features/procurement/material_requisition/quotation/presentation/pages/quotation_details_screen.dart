@@ -79,12 +79,21 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
             .read<MaterialRequisitionCubit>()
             .state
             .materialRequisitionOverview;
-    final status = overview?.materialRequisitionStatus.trim().toUpperCase();
-    final approval = overview?.approvalStatus.trim().toUpperCase();
-    return status == 'CLOSED' ||
+
+    final status =
+        overview?.materialRequisitionStatus.trim().toUpperCase() ?? '';
+    final approval = overview?.approvalStatus.trim().toUpperCase() ?? '';
+
+    final isPendingMaterialRequisitionDetail =
+        (overview?.materialRequisitionDetailData ?? []).any(
+          (item) => item.approvalStatus.trim().toUpperCase() == 'PENDING',
+        );
+
+    return !_routeAuthorizationModel.isAction ||
+        !isPendingMaterialRequisitionDetail ||
+        status == 'CLOSED' ||
         status == 'COMPLETED' ||
-        approval != 'APPROVED' ||
-        !_routeAuthorizationModel.isAction;
+        approval != 'APPROVED';
   }
 
   VendorQuotationModel? _vendorOf(QuotationState s) => s.vendorQuotationList
@@ -314,7 +323,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            vendor.vendorName,
+                            vendor.companyName,
                             style: AppTextStyle.ts14M(),
                           ),
                         ),
@@ -333,7 +342,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                         ),
                       ],
                     ),
-                    vendorCompanyTile(companyName: vendor.companyName),
+                    vendorNameTile(companyName: vendor.vendorName),
                   ],
                 ),
               ),

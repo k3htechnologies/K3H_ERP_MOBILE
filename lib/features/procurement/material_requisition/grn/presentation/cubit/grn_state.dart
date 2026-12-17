@@ -1,37 +1,43 @@
 part of 'grn_cubit.dart';
 
 final class GrnState extends BaseState {
-  final List<GRNModel> allGRNList;
-  final List<GRNModel> filteredGRNList;
+  final List<GRNModel> grnList;
   final List<MaterialRequisitionDetailGrnDatum> materialList;
+  final String searchText;
+
   const GrnState({
     super.isLoading,
-    required this.allGRNList,
+    required this.grnList,
     required this.materialList,
-    required this.filteredGRNList,
+    this.searchText = '',
   });
+
   factory GrnState.initial() =>
-      GrnState(allGRNList: [], materialList: [], filteredGRNList: []);
+      const GrnState(grnList: [], materialList: [], searchText: '');
+
+  List<GRNModel> get filteredGRNList {
+    final q = searchText.trim().toLowerCase();
+    if (q.isEmpty) return grnList;
+
+    return grnList
+        .where((g) => (g.challanNumber).toLowerCase().contains(q))
+        .toList();
+  }
+
   GrnState copyWith({
-    List<GRNModel>? allGRNList,
-    List<GRNModel>? filteredGRNList,
+    List<GRNModel>? grnList,
     List<MaterialRequisitionDetailGrnDatum>? materialList,
+    String? searchText,
     bool? isLoading,
-    String? errorMessage,
   }) {
     return GrnState(
-      allGRNList: allGRNList ?? this.allGRNList,
+      grnList: grnList ?? this.grnList,
       materialList: materialList ?? this.materialList,
+      searchText: searchText ?? this.searchText,
       isLoading: isLoading ?? this.isLoading,
-      filteredGRNList: filteredGRNList ?? this.filteredGRNList,
     );
   }
 
   @override
-  List<Object?> get props => [
-    isLoading,
-    allGRNList,
-    materialList,
-    filteredGRNList,
-  ];
+  List<Object?> get props => [isLoading, grnList, materialList, searchText];
 }

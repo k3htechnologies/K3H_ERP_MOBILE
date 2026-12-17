@@ -15,7 +15,16 @@ class GrnMaterialCard extends StatelessWidget {
   /// Optional action buttons (edit / delete) shown next to the material name.
   final Widget? actions;
 
-  const GrnMaterialCard({super.key, required this.material, this.actions});
+  /// Optional running total received up to and including this GRN.
+  /// If null, the API's cumulative value (current status) is used.
+  final double? cumulativeReceived;
+
+  const GrnMaterialCard({
+    super.key,
+    required this.material,
+    this.actions,
+    this.cumulativeReceived,
+  });
 
   BoxDecoration _box(Color color, {Color? border, double radius = 6}) =>
       BoxDecoration(
@@ -42,12 +51,20 @@ class GrnMaterialCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = material;
     final ordered = m.materialQuantity;
-    // Cumulative across the requisition. For this GRN only,
-    // use m.totalReceivedMaterialQuantity.
-    final received = m.totalReceivedMaterialQuantity;
-    final double pending = received < ordered ? ordered - received : 0;
+
+    // Received in THIS GRN only.
+    final receivedInThisGrn = m.totalReceivedMaterialQuantity;
+
+    // Cumulative received across all GRNs of this requisition line.
+    final totalReceived =
+        cumulativeReceived ?? m.totalReceivedQuantityByRequisition;
+
+    final double pending =
+        totalReceived < ordered ? ordered - totalReceived : 0;
     final progress =
-        ordered > 0 ? (received / ordered).clamp(0.0, 1.0).toDouble() : 0.0;
+        ordered > 0
+            ? (totalReceived / ordered).clamp(0.0, 1.0).toDouble()
+            : 0.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,16 +103,34 @@ class GrnMaterialCard extends StatelessWidget {
           ],
         ),
         SizedBox(height: 8.h),
+
+        // Received in this GRN
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              "Received Quantity",
+              "Received (this GRN)",
+              style: AppTextStyle.ts12M(color: AppColor.grey),
+            ),
+            Text(
+              "${_qty(receivedInThisGrn)} ${m.uomCode}",
+              style: AppTextStyle.ts14SB(color: AppColor.primary),
+            ),
+          ],
+        ),
+        SizedBox(height: 8.h),
+
+        // Total received vs ordered
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              "Total Received",
               style: AppTextStyle.ts12M(color: AppColor.grey),
             ),
             Text.rich(
               TextSpan(
-                text: "${_qty(received)} ${m.uomCode}",
+                text: "${_qty(totalReceived)} ${m.uomCode}",
                 style: AppTextStyle.ts14SB(color: AppColor.primary),
                 children: [
                   TextSpan(
@@ -119,7 +154,9 @@ class GrnMaterialCard extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: Text(
-            "${_qty(pending)} ${m.uomCode} pending",
+            pending == 0
+                ? "Fully received"
+                : "${_qty(pending)} ${m.uomCode} pending",
             style: AppTextStyle.ts10M(color: AppColor.grey),
           ),
         ),
