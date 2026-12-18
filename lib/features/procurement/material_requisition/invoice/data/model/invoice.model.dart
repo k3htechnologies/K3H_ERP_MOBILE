@@ -24,7 +24,6 @@ class InvoiceModel {
   String modifiedBy;
   dynamic modifiedDate;
   bool isApproval;
-  // THIS HAS BEEN ADDED ONLY TO SELECT THE FILE DATA
   MultiFilePickerModel? uploadInvoiceFile;
   MultiFilePickerModel? performaInvoiceFile;
   InvoiceModel({

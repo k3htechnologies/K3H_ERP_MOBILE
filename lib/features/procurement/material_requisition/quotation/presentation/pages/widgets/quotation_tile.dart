@@ -8,7 +8,6 @@ import 'package:k3h_erp_app/utils/input_validator.dart';
 import 'package:k3h_erp_app/widgets/expansion_tile/custom_expansion_tile.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 
-// TILE OWNS ITS TEXT CONTROLLERS AND NEVER CALLS setState
 class QuotationLineTile extends StatefulWidget {
   final MaterialRequisitionQuotationModel line;
   final bool editable;
@@ -38,11 +37,9 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
   late final _sgst = _c(widget.line.sgst);
   late final _cgst = _c(widget.line.cgst);
   late final _igst = _c(widget.line.ugst);
-  // GST IS EDITABLE ONLY AFTER THE BASE AMOUNT IS ENTERED
   late final ValueNotifier<bool> _gstEnabled = ValueNotifier(
     _computeGstEnabled(),
   );
-  // STOPS SGST/CGST/IGST CLEARING AND MIRRORING FROM RE-TRIGGERING EACH OTHER
   bool _mirroring = false;
   bool _computeGstEnabled() {
     final l = widget.line;
@@ -80,7 +77,6 @@ class _QuotationLineTileState extends State<QuotationLineTile> {
     _wipe([_sgst, _cgst, _igst]);
   }
 
-  // IGST AND CGST/SGST ARE MUTUALLY EXCLUSIVE
   void _clearIgst() {
     if (widget.line.ugst == 0) return;
     widget.line.ugst = 0;

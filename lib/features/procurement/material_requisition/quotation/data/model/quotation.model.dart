@@ -3,8 +3,6 @@ import 'package:k3h_erp_app/features/masters/specification_and_budget/specificat
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 
 const double _epsilon = 2.220446049250313e-16;
-
-/// ROUNDS TO 2 DECIMAL PLACES (PAISE).
 double round2(double value) => ((value + _epsilon) * 100).round() / 100;
 
 class VendorQuotationModel {
@@ -349,8 +347,6 @@ class MaterialRequisitionQuotationTermsModel {
       round2(materialLines.fold(0.0, (s, r) => s + r.computeGrandTotal));
   double get servicesTotal =>
       round2(serviceLines.fold(0.0, (s, r) => s + r.computeGrandTotal));
-
-  /// A STORED QUOTATION URL MEANS IT WAS SUBMITTED. CHANGE THIS IF YOUR API HAS A STATUS FIELD.
   bool get isSubmitted => quotationUrl.trim().isNotEmpty;
 }
 

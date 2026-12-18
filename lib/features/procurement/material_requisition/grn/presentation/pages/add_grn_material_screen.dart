@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/cubit/grn_cubit.dart'; // check path
+import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/cubit/grn_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
@@ -19,13 +19,11 @@ import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 class AddGrnMaterialScreen extends StatefulWidget {
   final MaterialRequisitionDetailGrnDatum? materialDetails;
   final int? index;
-
   const AddGrnMaterialScreen({
     super.key,
     required this.materialDetails,
     required this.index,
   });
-
   @override
   State<AddGrnMaterialScreen> createState() => _AddGrnMaterialScreenState();
 }
@@ -34,16 +32,10 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
   late final MaterialRequisitionCubit _materialRequisitionCubit;
   late final GrnCubit _grnCubit;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-
-  /// Both keyed by materialRequisitionDetailId.
   final Map<int, TextEditingController> _quantityControllers = {};
   final ValueNotifier<Set<int>> _collapsed = ValueNotifier({});
-
-  /// Rows currently shown on this screen.
   List<MaterialRequisitionDetailGrnDatum> _items = [];
-
   bool get _isEditMode => widget.materialDetails != null;
-
   @override
   void initState() {
     super.initState();
@@ -63,9 +55,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
   int _indexInList(int detailId) => _grnCubit.state.materialList.indexWhere(
     (e) => e.materialRequisitionDetailId == detailId,
   );
-
-  /// Copy of a GRN row with a new receiving quantity.
-  /// totalReceivedQuantityByRequisition = received till date + this quantity.
   MaterialRequisitionDetailGrnDatum _withQuantity(
     MaterialRequisitionDetailGrnDatum item,
     double quantity,
@@ -74,7 +63,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
     "TotalReceivedMaterialQuantity": quantity,
     "TotalReceivedQuantityByRequisition": _tillDate(item) + quantity,
   });
-
   double _tillDate(MaterialRequisitionDetailGrnDatum item) {
     final value =
         item.totalReceivedQuantityByRequisition -
@@ -87,19 +75,15 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
     return value > 0 ? double.parse(value.toStringAsFixed(2)) : 0;
   }
 
-  /// Reads a quantity that may contain commas, e.g. "1,000".
   double? _parse(String text) =>
       double.tryParse(text.replaceAll(',', '').trim());
-
   double _typed(MaterialRequisitionDetailGrnDatum item) =>
       _parse(_controllerFor(item).text) ?? 0;
-
   List<MaterialRequisitionDetailGrnDatum> _itemsFrom(
     MaterialRequisitionState state,
   ) {
     final editing = widget.materialDetails;
     if (editing != null) return [editing];
-
     final details =
         state.materialRequisitionOverview?.materialRequisitionDetailData ?? [];
     return details
@@ -111,7 +95,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
         .map((d) {
           final index = _indexInList(d.materialRequisitionDetailId);
           if (index != -1) return _grnCubit.state.materialList[index];
-
           return MaterialRequisitionDetailGrnDatum.fromJson({
             ...d.toJson(),
             "MaterialRequisitionDetailGRNId": 0,
@@ -135,27 +118,20 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
 
   String _poKey(MaterialRequisitionDetailGrnDatum item) =>
       '${item.vendorId}|${item.poSystemGeneratedCode}';
-
-  /// Vendor + PO this GRN is locked to, or null if nothing is selected.
   String? _lockedPoKey() {
     final shown = _items.map((e) => e.materialRequisitionDetailId).toSet();
-
-    // Saved rows, or rows added to this GRN that aren't on this screen.
     for (final e in _grnCubit.state.materialList) {
       if (e.materialRequisitionDetailGrnId != 0 ||
           !shown.contains(e.materialRequisitionDetailId)) {
         return _poKey(e);
       }
     }
-
-    // Otherwise, the first row with a typed quantity.
     for (final e in _items) {
       if (_typed(e) > 0) return _poKey(e);
     }
     return null;
   }
 
-  /// Same as React's `disabled` condition.
   bool _isLocked(MaterialRequisitionDetailGrnDatum item) {
     if (_maxAllowed(item) <= 0) return true;
     final key = _lockedPoKey();
@@ -169,12 +145,10 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
       _collapsed.value = {};
       return;
     }
-
     final items = _itemsFrom(_materialRequisitionCubit.state);
     final quantities = {
       for (final item in items) item.materialRequisitionDetailId: _typed(item),
     };
-    // Rows to keep: a quantity was entered, or the row is already saved.
     final selected =
         items
             .where(
@@ -183,7 +157,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
                   e.materialRequisitionDetailGrnId != 0,
             )
             .toList();
-
     if (selected.isEmpty) {
       showErrorMessage(
         context,
@@ -192,8 +165,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
       );
       return;
     }
-
-    // Only one purchase order can be received in one GRN.
     final poKeys = {
       ...selected.map(_poKey),
       ..._grnCubit.state.materialList
@@ -208,12 +179,10 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
       );
       return;
     }
-
     for (final item in items) {
       final quantity = quantities[item.materialRequisitionDetailId]!;
       var index = _indexInList(item.materialRequisitionDetailId);
       if (_isEditMode) index = widget.index ?? index;
-
       if (quantity > 0 || item.materialRequisitionDetailGrnId != 0) {
         final material = _withQuantity(item, quantity);
         index == -1
@@ -239,9 +208,7 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
           if (state.isLoading ?? false) {
             return const Center(child: CircularProgressIndicator());
           }
-
           _items = _itemsFrom(state);
-
           final groups =
               <(String, String), List<MaterialRequisitionDetailGrnDatum>>{};
           for (final item in _items) {
@@ -252,11 +219,9 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
                 ), () => [])
                 .add(item);
           }
-
           if (groups.isEmpty) {
             return const Center(child: Text("No materials found."));
           }
-
           return SingleChildScrollView(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
             child: Form(
@@ -323,7 +288,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
     final tillDate = _tillDate(item);
     final progress =
         ordered > 0 ? (tillDate / ordered).clamp(0.0, 1.0).toDouble() : 0.0;
-
     return CustomExpandableCard(
       key: ValueKey(id),
       initiallyExpanded: true,
@@ -339,7 +303,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
         alignment: Alignment.centerLeft,
         child: _pill(item.materialName, AppColor.lightBlueBg2),
       ),
-      // Always visible, below the header row.
       headerBottom: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -379,7 +342,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
             borderRadius: BorderRadius.circular(6.r),
           ),
           SizedBox(height: 4.h),
-          // Pending updates while the quantity is typed.
           Align(
             alignment: Alignment.centerRight,
             child: ValueListenableBuilder<TextEditingValue>(
@@ -396,7 +358,6 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
           ),
         ],
       ),
-      // Collapsible part.
       body: _quantityBox(item),
     );
   }
@@ -410,12 +371,10 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
         border: Border.all(color: AppColor.lightBlue),
         borderRadius: BorderRadius.circular(8.r),
       ),
-      // Rebuild when any quantity changes, so other rows lock/unlock.
       child: ListenableBuilder(
         listenable: Listenable.merge(_items.map(_controllerFor).toList()),
         builder: (context, _) {
           final locked = _isLocked(item);
-
           return CustomTextField(
             fillColor: locked ? AppColor.grey2 : AppColor.white,
             title: "Now Received Quantity (${item.uomCode})",

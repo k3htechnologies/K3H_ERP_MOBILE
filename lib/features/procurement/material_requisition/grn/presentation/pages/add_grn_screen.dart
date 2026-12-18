@@ -31,7 +31,6 @@ class AddGrnScreen extends StatefulWidget {
   final String uniquekey;
   final GRNModel? grnModel;
   final int? index;
-
   const AddGrnScreen({
     super.key,
     required this.grnModel,
@@ -40,7 +39,6 @@ class AddGrnScreen extends StatefulWidget {
     required this.materialRequisitionId,
     required this.uniquekey,
   });
-
   @override
   State<AddGrnScreen> createState() => _AddGrnScreenState();
 }
@@ -52,7 +50,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
   final TextEditingController _vehicleNumberC = TextEditingController();
   final TextEditingController _remarkC = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-
   final MultiFilePickerModel _challan = MultiFilePickerModel(
     fileBytesList: [],
     fileNameList: [],
@@ -65,7 +62,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
   );
   final ValueNotifier<int> _prefillVersion = ValueNotifier<int>(0);
   bool get _isEditMode => widget.grnModel != null;
-
   @override
   void initState() {
     super.initState();
@@ -77,9 +73,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
   Future<void> _prefill() async {
     final grnModel = widget.grnModel;
     if (grnModel == null) return;
-
-    // SHOW THE OVERLAY AFTER THE FIRST FRAME, AND MAKE SURE IT IS ACTUALLY
-    // ON SCREEN BEFORE WE EVER TRY TO POP IT.
     final overlayShown = Completer<void>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -87,7 +80,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
       }
       overlayShown.complete();
     });
-
     try {
       final grn = await _grnCubit.getGrnById(
         context: context,
@@ -96,17 +88,12 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
         uniquekey: widget.uniquekey,
         materialRequisitionGrnId: grnModel.materialRequisitionGrnId,
       );
-
       if (!mounted) return;
-
       if (grn == null) {
-        // DO NOT CARRY MATERIALS OVER FROM AN EARLIER GRN.
         _grnCubit.clearMaterialList();
         return;
       }
-
       _grnCubit.initializeMaterialList(grn.materialRequisitionDetailGrnData);
-
       _challan.fileNameList =
           grn.uploadChallanUrl.isEmpty
               ? []
@@ -123,7 +110,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                   .map((e) => e.trim())
                   .where((e) => e.isNotEmpty)
                   .toList();
-
       _prefillVersion.value++;
       _remarkC.text = grn.remarks;
       _challanNumberC.text = grn.challanNumber;
@@ -131,7 +117,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
     } catch (e, st) {
       debugPrint('GRN prefill failed: $e\n$st');
     } finally {
-      // NEVER POP BEFORE THE OVERLAY HAS BEEN PUSHED.
       await overlayShown.future;
       if (mounted) {
         goRouter.pop();
@@ -155,7 +140,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
       showErrorMessage(context, 'Error', "At least one material is required");
       return;
     }
-
     final grn = widget.grnModel;
     final uniqueKey =
         _materialRequisitionCubit
@@ -167,7 +151,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
     final vendorId = grn?.vendorId ?? materials.first.vendorId;
     final poCode =
         grn?.poSystemGeneratedCode ?? materials.first.poSystemGeneratedCode;
-
     if (grn != null) {
       _grnCubit.updateGRN(
         context: context,
@@ -250,8 +233,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                 style: AppTextStyle.ts14M(),
               ),
               verticalSpacing(),
-
-              // MATERIAL SECTION
               BlocBuilder<GrnCubit, GrnState>(
                 builder: (context, state) {
                   return Container(
@@ -355,8 +336,6 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                 },
               ),
               verticalSpacing(),
-
-              // DOCUMENT SECTION
               Container(
                 padding: EdgeInsets.all(12.w),
                 decoration: commonCardDecoration(),

@@ -256,7 +256,6 @@ import 'package:k3h_erp_app/features/more/ticket/presentation/pages/ticket_view.
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_material_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/view_grn_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/add_invoice.screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/add_make_payment.screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/make_payment.screen.dart';
@@ -6948,23 +6947,8 @@ final GoRouter goRouter = GoRouter(
               },
             ),
             GoRoute(
-              path: AppRoutes.finalizeVendor,
-              name: AppRoutes.finalizeVendor,
-              builder: (context, state) {
-                return MaterialRequisitonScreen();
-              },
-            ),
-
-            GoRoute(
-              path: AppRoutes.finalizeEditVendor,
-              name: AppRoutes.finalizeEditVendor,
-              builder: (context, state) {
-                return MaterialRequisitonScreen();
-              },
-            ),
-            GoRoute(
-              name: AppRoutes.generatePurchaseOrder,
-              path: AppRoutes.generatePurchaseOrder,
+              name: AppRoutes.addPurchaseOrder,
+              path: AppRoutes.addPurchaseOrder,
               builder: (context, state) {
                 final queryParameterMaterialRequisitionId =
                     state.uri.queryParameters['materialRequisitionId'];
@@ -7118,25 +7102,6 @@ final GoRouter goRouter = GoRouter(
                       materialDetails: materialDetails,
                       index: index,
                     );
-                  },
-                ),
-                GoRoute(
-                  name: AppRoutes.viewGrn,
-                  path: AppRoutes.viewGrn,
-                  builder: (context, state) {
-                    final queryParameterGrn = state.uri.queryParameters['grn'];
-
-                    final GRNModel? grn =
-                        queryParameterGrn != null
-                            ? GRNModel.fromJson(
-                              jsonDecode(
-                                EncryptionManager.decryptData(
-                                  Uri.decodeComponent(queryParameterGrn),
-                                ),
-                              ),
-                            )
-                            : null;
-                    return ViewGrnScreen(grnModel: grn!);
                   },
                 ),
               ],

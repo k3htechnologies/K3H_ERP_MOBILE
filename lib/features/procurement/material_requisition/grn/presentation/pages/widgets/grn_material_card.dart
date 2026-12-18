@@ -11,61 +11,78 @@ String _qty(double v) =>
 
 class GrnMaterialCard extends StatelessWidget {
   final MaterialRequisitionDetailGrnDatum material;
-
-  /// Optional action buttons (edit / delete) shown next to the material name.
   final Widget? actions;
-
-  /// Optional running total received up to and including this GRN.
-  /// If null, the API's cumulative value (current status) is used.
   final double? cumulativeReceived;
-
   const GrnMaterialCard({
     super.key,
     required this.material,
     this.actions,
     this.cumulativeReceived,
   });
-
   BoxDecoration _box(Color color, {Color? border, double radius = 6}) =>
       BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(radius.r),
         border: border == null ? null : Border.all(color: border),
       );
-
   Widget _field(String label, String value) => buildColumnTitleValue(
     removeExpanded: true,
     titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
     title: label,
     value: value,
   );
-
   Widget _chip(String text, Color color, {Color? border}) => Container(
     margin: EdgeInsets.only(top: 4.h),
     padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
     decoration: _box(color, border: border),
     child: Text(text, style: AppTextStyle.ts12SB()),
   );
+  Widget _progressBar(double before, double current, double ordered) {
+    if (ordered <= 0) return const SizedBox.shrink();
+    final b = (before / ordered).clamp(0.0, 1.0).toDouble();
+    final c = (current / ordered).clamp(0.0, 1.0 - b).toDouble();
+    final rest = (1.0 - b - c).clamp(0.0, 1.0).toDouble();
+    int flex(double v) => (v * 1000).round();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6.r),
+      child: SizedBox(
+        height: 6.h,
+        child: Row(
+          children: [
+            if (flex(b) > 0)
+              Expanded(
+                flex: flex(b),
+                child: Container(
+                  color: AppColor.primary.withValues(alpha: 0.35),
+                ),
+              ),
+            if (flex(c) > 0)
+              Expanded(
+                flex: flex(c),
+                child: Container(color: AppColor.primary),
+              ),
+            if (flex(rest) > 0)
+              Expanded(
+                flex: flex(rest),
+                child: Container(color: AppColor.dividerColor),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final m = material;
     final ordered = m.materialQuantity;
-
-    // Received in THIS GRN only.
     final receivedInThisGrn = m.totalReceivedMaterialQuantity;
-
-    // Cumulative received across all GRNs of this requisition line.
     final totalReceived =
         cumulativeReceived ?? m.totalReceivedQuantityByRequisition;
-
     final double pending =
         totalReceived < ordered ? ordered - totalReceived : 0;
-    final progress =
-        ordered > 0
-            ? (totalReceived / ordered).clamp(0.0, 1.0).toDouble()
-            : 0.0;
-
+    final before =
+        (totalReceived - receivedInThisGrn).clamp(0.0, ordered).toDouble();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -102,9 +119,7 @@ class GrnMaterialCard extends StatelessWidget {
             _field("Ordered / Target", "${_qty(ordered)} ${m.uomCode}"),
           ],
         ),
-        SizedBox(height: 8.h),
-
-        // Received in this GRN
+        SizedBox(height: 10.h),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -118,47 +133,23 @@ class GrnMaterialCard extends StatelessWidget {
             ),
           ],
         ),
-        SizedBox(height: 8.h),
-
-        // Total received vs ordered
+        SizedBox(height: 6.h),
+        _progressBar(before, receivedInThisGrn, ordered),
+        SizedBox(height: 4.h),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              "Total Received",
-              style: AppTextStyle.ts12M(color: AppColor.grey),
+              "Total till this GRN: ${_qty(totalReceived)} / ${_qty(ordered)}",
+              style: AppTextStyle.ts10M(color: AppColor.grey),
             ),
-            Text.rich(
-              TextSpan(
-                text: "${_qty(totalReceived)} ${m.uomCode}",
-                style: AppTextStyle.ts14SB(color: AppColor.primary),
-                children: [
-                  TextSpan(
-                    text: " / ${_qty(ordered)}",
-                    style: AppTextStyle.ts14R(color: AppColor.grey),
-                  ),
-                ],
-              ),
+            Text(
+              pending == 0
+                  ? "Completed"
+                  : "${_qty(pending)} ${m.uomCode} pending",
+              style: AppTextStyle.ts10M(color: AppColor.grey),
             ),
           ],
-        ),
-        SizedBox(height: 4.h),
-        LinearProgressIndicator(
-          value: progress,
-          minHeight: 6.h,
-          color: AppColor.primary,
-          backgroundColor: AppColor.dividerColor,
-          borderRadius: BorderRadius.circular(6.r),
-        ),
-        SizedBox(height: 4.h),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Text(
-            pending == 0
-                ? "Fully received"
-                : "${_qty(pending)} ${m.uomCode} pending",
-            style: AppTextStyle.ts10M(color: AppColor.grey),
-          ),
         ),
       ],
     );

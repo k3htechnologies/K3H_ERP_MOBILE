@@ -813,7 +813,6 @@ class _ViewMaterialRequisitionScreenState
                                         ),
                                     ],
                                   ),
-
                                   Divider(
                                     height: 1,
                                     color: AppColor.dividerColor,

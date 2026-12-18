@@ -10,6 +10,5 @@ void registerMaterialRequisitionInvoiceDependencies(GetIt serviceLocator) {
       invoiceDatasource: serviceLocator<InvoiceDatasource>(),
     ),
   );
-  //- CUBITS -
   serviceLocator.registerSingleton<InvoiceCubit>(InvoiceCubit());
 }

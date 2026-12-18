@@ -4,21 +4,17 @@ final class GrnState extends BaseState {
   final List<GRNModel> grnList;
   final List<MaterialRequisitionDetailGrnDatum> materialList;
   final String searchText;
-
   const GrnState({
     super.isLoading,
     required this.grnList,
     required this.materialList,
     this.searchText = '',
   });
-
   factory GrnState.initial() =>
       const GrnState(grnList: [], materialList: [], searchText: '');
-
   List<GRNModel> get filteredGRNList {
     final q = searchText.trim().toLowerCase();
     if (q.isEmpty) return grnList;
-
     return grnList
         .where((g) => (g.challanNumber).toLowerCase().contains(q))
         .toList();

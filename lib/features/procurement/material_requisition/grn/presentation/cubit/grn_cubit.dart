@@ -15,7 +15,6 @@ class GrnCubit extends Cubit<GrnState> {
   GrnCubit() : super(GrnState.initial());
   GrnRepository grnRepository = serviceLocator<GrnRepository>();
   void search(String query) => emit(state.copyWith(searchText: query));
-
   Future getGrnList({
     required BuildContext context,
     required int materialRequisitionId,
@@ -38,7 +37,6 @@ class GrnCubit extends Cubit<GrnState> {
     );
   }
 
-  /// Files to upload under one form-data key.
   List<Map<String, dynamic>> _files(String key, MultiFilePickerModel model) => [
     for (int i = 0; i < model.fileBytesList.length; i++)
       {
@@ -47,7 +45,6 @@ class GrnCubit extends Cubit<GrnState> {
         "fileName": model.fileNameList[i],
       },
   ];
-
   Future addGRN({
     required BuildContext context,
     required int projectId,
@@ -224,7 +221,6 @@ class GrnCubit extends Cubit<GrnState> {
     emit(state.copyWith(materialList: list));
   }
 
-  // PULL GRN BY ID
   Future<GRNModel?> getGrnById({
     required BuildContext context,
     required int projectId,

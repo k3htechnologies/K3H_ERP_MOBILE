@@ -25,7 +25,6 @@ class PurchaseOrderScreen extends StatefulWidget {
     required this.overview,
     required this.loadOverview,
   });
-
   @override
   State<PurchaseOrderScreen> createState() => _PurchaseOrderScreenState();
 }
@@ -34,7 +33,6 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
   late PurchaseOrderCubit _purchaseOrderCubit;
   late AuthorizationModel _routeAuthorizationModel;
   final _selected = ValueNotifier<Set<String>>({});
-
   @override
   void initState() {
     super.initState();
@@ -58,14 +56,12 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
   }
 
   void _generatePo(Set<String> selected) => _openPoScreen(selected, 'Generate');
-
   void _uploadPo(Set<String> selected) => _openPoScreen(selected, 'Upload');
-
   Future<void> _openPoScreen(Set<String> selected, String type) async {
     String encrypt(String value) =>
         Uri.encodeQueryComponent(EncryptionManager.encryptData(value));
     final result = await goRouter.pushNamed(
-      AppRoutes.generatePurchaseOrder,
+      AppRoutes.addPurchaseOrder,
       queryParameters: {
         "materialRequisitionId": encrypt(
           widget.overview.materialRequisitionId.toString(),
@@ -111,7 +107,6 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
     return BlocBuilder<MaterialRequisitionCubit, MaterialRequisitionState>(
       builder: (context, state) {
         final overview = state.materialRequisitionOverview ?? widget.overview;
-
         final isStatusLocked = const [
           'COMPLETED',
           'CLOSED',
@@ -146,13 +141,11 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
           groups.putIfAbsent(key, () => []).add(i);
         }
         final groupList = groups.values.toList();
-
         return ValueListenableBuilder<Set<String>>(
           valueListenable: _selected,
           builder: (context, value, _) {
             // IGNORE SELECTIONS THAT ARE NO LONGER SELECTABLE
             final selected = value.intersection(ids);
-
             return Padding(
               padding: const EdgeInsets.only(bottom: 10.0),
               child: Column(
@@ -196,8 +189,6 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                             e.materialRequisitionDetailId.toString(),
                           ),
                         );
-
-                        // Delete rules (same as web)
                         final hasAnyGrn = group.any(
                           (e) =>
                               (num.tryParse(
@@ -207,13 +198,11 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                   0) >
                               0,
                         );
-
                         final canDeletePo =
                             _routeAuthorizationModel.isAction &&
                             hasPo &&
                             !hasAnyGrn &&
                             !isStatusLocked;
-
                         final greyTitle = AppTextStyle.ts12M(
                           color: AppColor.grey,
                         );

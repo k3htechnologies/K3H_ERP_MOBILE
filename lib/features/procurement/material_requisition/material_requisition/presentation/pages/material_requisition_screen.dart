@@ -65,7 +65,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
     _initializeTextEditingController();
   }
 
-  // INITIALIZE TEXT EDITING CONTROLLERS
   void _initializeTextEditingController() {
     _searchC = TextEditingController();
   }
@@ -78,7 +77,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
           !_materialRequisitionCubit.state.isLoading! &&
           _materialRequisitionCubit.state.materialRequisitionList.length <
               _materialRequisitionCubit.state.totalNumberOfRecord) {
-        // TO HANDLE MULTIPLE TIME API CALLS
         if (_debounce?.isActive ?? false) _debounce?.cancel();
         _debounce = Timer(const Duration(milliseconds: 300), () {
           _materialRequisitionCubit.getMaterialRequisitionList(

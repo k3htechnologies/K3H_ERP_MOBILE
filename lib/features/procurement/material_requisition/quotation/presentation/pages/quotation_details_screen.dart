@@ -22,7 +22,6 @@ import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/custom_multi_file_picker.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 
-// _editing REBUILDS THE LIST. _revision REBUILDS ONLY THE COMPUTED NUMBERS (NOT THE FIELDS)
 class QuotationDetailScreen extends StatefulWidget {
   final int vendorId;
   final int materialRequisitionId;
@@ -52,7 +51,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   final ValueNotifier<bool> _editMode = ValueNotifier(false);
   final ValueNotifier<int> _revision = ValueNotifier(0);
   final Set<String> _expanded = {};
-  // JSON COPY TAKEN WHEN EDIT STARTS. CANCEL RESTORES FROM IT
   String? _snapshot;
   @override
   void initState() {
@@ -79,16 +77,13 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
             .read<MaterialRequisitionCubit>()
             .state
             .materialRequisitionOverview;
-
     final status =
         overview?.materialRequisitionStatus.trim().toUpperCase() ?? '';
     final approval = overview?.approvalStatus.trim().toUpperCase() ?? '';
-
     final isPendingMaterialRequisitionDetail =
         (overview?.materialRequisitionDetailData ?? []).any(
           (item) => item.approvalStatus.trim().toUpperCase() == 'PENDING',
         );
-
     return !_routeAuthorizationModel.isAction ||
         !isPendingMaterialRequisitionDetail ||
         status == 'CLOSED' ||
@@ -100,7 +95,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       .firstWhereOrNull((v) => v.vendorId == widget.vendorId);
   MaterialRequisitionQuotationTermsModel? _termsOf(QuotationState s) =>
       _vendorOf(s)?.materialRequisitionQuotationTermsData.firstOrNull;
-  // CANCEL REPLACES THE MODEL, SO ALWAYS READ THE CURRENT ONE
   MaterialRequisitionQuotationTermsModel? _currentTerms() =>
       _termsOf(_cubit.state);
   Widget _live(
@@ -115,7 +109,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     );
   }
 
-  // DEFER THE BUMP IF A FIELD CALLBACK FIRES MID-FRAME
   void _onFieldChanged() {
     if (!mounted) return;
     final phase = SchedulerBinding.instance.schedulerPhase;
@@ -277,7 +270,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     bool editing,
     bool igstEditable,
   ) {
-    // QUOTATION ID IS 0 FOR UNSAVED LINES, SO ADD DETAIL ID AND POSITION TO MAKE THE KEY UNIQUE
     final pos =
         _currentTerms()?.materialRequisitionQuotationData.indexOf(line) ?? -1;
     final id =
@@ -497,7 +489,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     );
   }
 
-  // pinned = TRUE: BOTTOM BAR (VIEW MODE). FALSE: INSIDE THE LIST (EDIT MODE)
   Widget _totalSummary(
     MaterialRequisitionQuotationTermsModel terms, {
     bool pinned = true,

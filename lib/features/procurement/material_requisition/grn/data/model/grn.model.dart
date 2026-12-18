@@ -25,7 +25,6 @@ class GRNModel {
   String modifiedBy;
   DateTime? modifiedDate;
   List<MaterialRequisitionDetailGrnDatum> materialRequisitionDetailGrnData;
-
   GRNModel({
     required this.materialRequisitionGrnId,
     required this.uniquekey,
@@ -52,7 +51,6 @@ class GRNModel {
     required this.modifiedDate,
     required this.materialRequisitionDetailGrnData,
   });
-
   factory GRNModel.fromJson(Map<String, dynamic> json) => GRNModel(
     materialRequisitionGrnId: parseValue<int>(json, "MaterialRequisitionGRNId"),
     uniquekey: parseValue<String>(json, "Uniquekey"),
@@ -92,7 +90,6 @@ class GRNModel {
               ),
             ),
   );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionGRNId": materialRequisitionGrnId,
     "Uniquekey": uniquekey,
@@ -161,7 +158,6 @@ class MaterialRequisitionDetailGrnDatum {
   String purchaseOrderUrl;
   String purchaseOrderCreatedBy;
   String purchaseOrderCreatedDate;
-
   MaterialRequisitionDetailGrnDatum({
     required this.materialRequisitionDetailGrnId,
     required this.uniquekey,
@@ -202,7 +198,6 @@ class MaterialRequisitionDetailGrnDatum {
     required this.purchaseOrderCreatedBy,
     required this.purchaseOrderCreatedDate,
   });
-
   factory MaterialRequisitionDetailGrnDatum.fromJson(
     Map<String, dynamic> json,
   ) => MaterialRequisitionDetailGrnDatum(
@@ -269,7 +264,6 @@ class MaterialRequisitionDetailGrnDatum {
       "PurchaseOrderCreatedDate",
     ),
   );
-
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionDetailGRNId": materialRequisitionDetailGrnId,
     "Uniquekey": uniquekey,
@@ -310,7 +304,6 @@ class MaterialRequisitionDetailGrnDatum {
     "PurchaseOrderCreatedBy": purchaseOrderCreatedBy,
     "PurchaseOrderCreatedDate": purchaseOrderCreatedDate,
   };
-
   Map<String, dynamic> toJsonPayload() => {
     "MaterialRequisitionPurchaseOrderId": materialRequisitionPurchaseOrderId,
     "MaterialRequisitionDetailGRNId": materialRequisitionDetailGrnId,

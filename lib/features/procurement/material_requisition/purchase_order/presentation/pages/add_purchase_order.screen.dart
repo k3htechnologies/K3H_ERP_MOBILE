@@ -48,7 +48,6 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
     deletedFileList: "",
   );
   final _formKey = GlobalKey<FormState>();
-
   @override
   void initState() {
     super.initState();
@@ -254,11 +253,9 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
                   if (value == null || value.isEmpty) {
                     return const SizedBox.shrink();
                   }
-
                   final String description = value.first['Description'] ?? "";
                   final isHtml =
                       description.contains('<') && description.contains('>');
-
                   return SingleChildScrollView(
                     child: Container(
                       width: double.infinity,

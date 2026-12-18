@@ -40,13 +40,11 @@ class _GRNScreenState extends State<GRNScreen> {
   late GrnCubit _grnCubit;
   late TextEditingController _searchC;
   late UserModel user;
-
   @override
   void initState() {
     super.initState();
     _grnCubit = context.read<GrnCubit>();
     _searchC = TextEditingController();
-
     user = getCurrentUser();
     _grnCubit.getGrnList(
       context: context,
@@ -64,26 +62,37 @@ class _GRNScreenState extends State<GRNScreen> {
 
   String _enc(String value) =>
       Uri.encodeQueryComponent(EncryptionManager.encryptData(value));
+  String _lineKey(MaterialRequisitionDetailGrnDatum m) =>
+      '${m.materialName}|${m.subMaterialName}';
+  Map<String, double> _buildCumulative(List<GRNModel> allGrns) {
+    final sorted = [...allGrns]..sort(
+      (a, b) =>
+          a.materialRequisitionGrnId.compareTo(b.materialRequisitionGrnId),
+    );
+    final running = <String, double>{};
+    final result = <String, double>{};
+    for (final g in sorted) {
+      for (final m in g.materialRequisitionDetailGrnData) {
+        final line = _lineKey(m);
+        final total = (running[line] ?? 0) + m.totalReceivedMaterialQuantity;
+        running[line] = total;
+        result['${g.materialRequisitionGrnId}|$line'] = total;
+      }
+    }
+    return result;
+  }
 
-  // ---------------------------------------------------------------------------
-  // Conditions (mirror React)
-  // ---------------------------------------------------------------------------
-
-  // React: Number(employeeDepartmentMasterId) === Number(listState.departmentMasterId)
   bool get _canAction {
     final employeeDept = user.departmentMasterId;
     final requisitionDept = widget.overview.departmentMasterId;
     return employeeDept == requisitionDept;
   }
 
-  // React: ["COMPLETED", "CLOSED"].includes(status?.toUpperCase())
   bool get _isRequisitionClosed {
     final status = (widget.overview.materialRequisitionStatus).toUpperCase();
     return status == 'COMPLETED' || status == 'CLOSED';
   }
 
-  // React: isAllQuantityReceived
-  // (list not empty && every item received >= required)
   bool get _isAllQuantityReceived {
     final details = widget.overview.materialRequisitionDetailData;
     if (details.isEmpty) return false;
@@ -94,8 +103,6 @@ class _GRNScreenState extends State<GRNScreen> {
     });
   }
 
-  // React: hasPurchaseOrder
-  // (some item has a non-empty PurchaseOrderURL)
   bool get _hasPurchaseOrder {
     final details = widget.overview.materialRequisitionDetailData;
     if (details.isEmpty) return false;
@@ -107,8 +114,6 @@ class _GRNScreenState extends State<GRNScreen> {
       !_isRequisitionClosed &&
       !_isAllQuantityReceived &&
       _hasPurchaseOrder;
-
-  // React: GRN.find(item => item.VendorId === row.VendorId)?.GRNId === row.GRNId
   bool _isFirstRow(GRNModel grn, List<GRNModel> grnList) {
     final first = grnList.firstWhere(
       (g) => g.vendorId == grn.vendorId,
@@ -117,13 +122,11 @@ class _GRNScreenState extends State<GRNScreen> {
     return first.materialRequisitionGrnId == grn.materialRequisitionGrnId;
   }
 
-  // React: canAction && !status && isFirstRow && !row.IsInvoiceCreated
   bool _canEditDelete(GRNModel grn, List<GRNModel> grnList) =>
       _canAction &&
       !_isRequisitionClosed &&
       _isFirstRow(grn, grnList) &&
       !(grn.isInvoiceCreated ?? false);
-
   void showDeleteDialogForGrn({
     required GRNModel grnModel,
     required int index,
@@ -226,11 +229,12 @@ class _GRNScreenState extends State<GRNScreen> {
           child: BlocBuilder<GrnCubit, GrnState>(
             builder: (context, state) {
               if (state.isLoading ?? true) {
-                return const Center(child: CircularProgressIndicator());
+                return Center(child: loader());
               }
               if (state.filteredGRNList.isEmpty) {
                 return Center(child: noDataWidget());
               }
+              final cumulative = _buildCumulative(state.grnList);
               return ListView.separated(
                 itemCount: state.filteredGRNList.length,
                 separatorBuilder:
@@ -242,6 +246,7 @@ class _GRNScreenState extends State<GRNScreen> {
                     grn: grn,
                     index: index,
                     grnList: state.filteredGRNList,
+                    cumulative: cumulative,
                   );
                 },
               );
@@ -257,10 +262,10 @@ class _GRNScreenState extends State<GRNScreen> {
     required GRNModel grn,
     required int index,
     required List<GRNModel> grnList,
+    required Map<String, double> cumulative,
   }) {
     final canEditDelete = _canEditDelete(grn, grnList);
     final materials = grn.materialRequisitionDetailGrnData;
-
     return CustomExpandableCard(
       key: key,
       padding: EdgeInsets.all(10.w),
@@ -311,7 +316,11 @@ class _GRNScreenState extends State<GRNScreen> {
                     Text("Material Details", style: AppTextStyle.ts12SB()),
                     for (final m in materials) ...[
                       Divider(height: 20.h, color: AppColor.dividerColor),
-                      GrnMaterialCard(material: m),
+                      GrnMaterialCard(
+                        material: m,
+                        cumulativeReceived:
+                            cumulative['${grn.materialRequisitionGrnId}|${_lineKey(m)}'],
+                      ),
                     ],
                   ],
                 ),

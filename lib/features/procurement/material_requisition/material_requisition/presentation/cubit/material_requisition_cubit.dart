@@ -102,7 +102,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     );
   }
 
-  //  Needed for Overview
   Future<void> getMaterialRequisitionOverview({
     required BuildContext context,
     required int projectId,
@@ -299,7 +298,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
       },
       (response) {
         goRouter.pop();
-        //LEAD TO LISTING SCREEN
         goRouter.pop();
         getMaterialRequisitionList(context, 1);
         showSuccessMessage(context, subTitle: response['message']);
