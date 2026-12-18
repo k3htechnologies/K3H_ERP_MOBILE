@@ -465,6 +465,22 @@ class _ViewMaterialRequisitionScreenState
   }
 
   Widget _overView(MaterialRequisitionModel? materialRequisition) {
+    final invoices = materialRequisition?.materialRequisitionInvoiceData ?? [];
+    double sum(num Function(dynamic i) pick) =>
+        invoices.fold<double>(0, (total, i) => total + pick(i).toDouble());
+    // Per-invoice payable = Amount - Debit Note - Credit Note - Retention
+    double payableOf(dynamic i) =>
+        i.invoiceAmount -
+        i.debitNoteAmount -
+        i.creditNoteAmount -
+        i.retentionAmount;
+    final totalAmount = sum((i) => i.invoiceAmount);
+    final totalPaid = sum((i) => i.invoiceAmountPaidTillDate);
+    final totalTds = sum((i) => i.invoiceTDSPaidTillDate);
+    final totalDebitNote = sum((i) => i.debitNoteAmount);
+    final totalCreditNote = sum((i) => i.creditNoteAmount);
+    final totalRetention = sum((i) => i.retentionAmount);
+    final totalPayable = sum(payableOf);
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -494,6 +510,44 @@ class _ViewMaterialRequisitionScreenState
                 title: "Company Name",
                 value: materialRequisition?.companyName,
                 removeExpanded: true,
+              ),
+              Row(
+                spacing: 10,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  buildColumnTitleValue(
+                    title: "MR Approval Status",
+                    value: materialRequisition?.approvalStatus,
+                  ),
+                  buildColumnTitleValue(
+                    title: "Attachment",
+                    value: materialRequisition?.companyPANNumber,
+                    customValueWidget: CustomIconButton(
+                      backgroundColor: Colors.transparent,
+                      icon: Icon(
+                        Icons.remove_red_eye_outlined,
+                        color:
+                            (materialRequisition?.attachmentsURL ?? '').isEmpty
+                                ? AppColor.grey2
+                                : AppColor.primary,
+                        size: 18,
+                      ),
+                      onPressed: () {
+                        if ((materialRequisition?.attachmentsURL ?? '')
+                            .isNotEmpty) {
+                          showFilePreviewDialog(
+                            title:
+                                "Attachment - ${materialRequisition?.projectName} - ${materialRequisition?.systemGeneratedCode}",
+                            context,
+                            (materialRequisition?.attachmentsURL ?? '').split(
+                              ",",
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ],
               ),
               Row(
                 spacing: 10,
@@ -578,7 +632,9 @@ class _ViewMaterialRequisitionScreenState
                     width: 20,
                     color: AppColor.red,
                   ),
-                  onPressed: () {},
+                  onPressed: () {
+                    _materialRequisitionCubit.exportOverviewPdf(context);
+                  },
                 ),
               ],
             ),
@@ -596,9 +652,7 @@ class _ViewMaterialRequisitionScreenState
                         ),
                         decoration: BoxDecoration(
                           color: AppColor.white,
-                          border: Border.all(
-                            color: AppColor.grey2.withValues(alpha: 0.6),
-                          ),
+                          border: Border.all(color: AppColor.grey2),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         margin: EdgeInsets.only(bottom: 16),
@@ -649,8 +703,8 @@ class _ViewMaterialRequisitionScreenState
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 6,
+                                        horizontal: 12,
+                                        vertical: 4,
                                       ),
                                       decoration: BoxDecoration(
                                         color: AppColor.lightBlue.withValues(
@@ -855,10 +909,17 @@ class _ViewMaterialRequisitionScreenState
                                   "value": detail.amount.toIndianCurrency(),
                                 },
                                 {
+                                  "title": "Service Charges",
+                                  "value":
+                                      detail.totalVendorServicesExtraCharges
+                                          .toIndianCurrency(),
+                                },
+                                {
                                   "title": "Received Quantity (GRN)",
                                   "value":
                                       "${detail.materialReceivedQuantityTillDate.addCommas()} ${detail.materialRequisitionType == 'Direct' ? detail.level4SubMaterialUomCode : detail.uomCode}",
                                 },
+                                {"spacer": true},
                                 {
                                   "title": "PO Created By / Date",
                                   "value":
@@ -913,367 +974,409 @@ class _ViewMaterialRequisitionScreenState
           SectionCard(
             title: "Invoice Details",
             titleTextColor: AppColor.red,
-            maxContentHeight: 500,
             headerBackgroundColor: AppColor.lightRed.withValues(alpha: 0.5),
             children: [
-              Column(
-                children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: AppColor.lightGreyBackground,
-                      border: Border.all(
-                        color: AppColor.grey2.withValues(alpha: 0.6),
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    margin: EdgeInsets.only(bottom: 16),
-                    child: Row(
-                      children: [
-                        buildColumnTitleValue(
-                          title: "Total Amount",
-                          titleTextStyle: AppTextStyle.ts12M(
-                            color: AppColor.grey,
-                          ),
-                          value:
-                              materialRequisition?.totalInvoiceAmount
-                                  .toIndianCurrency(),
-                        ),
-                        buildColumnTitleValue(
-                          title: "Total Paid",
-                          titleTextStyle: AppTextStyle.ts12M(
-                            color: AppColor.grey,
-                          ),
-                          value:
-                              materialRequisition?.paidAmount
-                                  .toIndianCurrency(),
-                        ),
-                        buildColumnTitleValue(
-                          title: "Total TDS",
-                          titleTextStyle: AppTextStyle.ts12M(
-                            color: AppColor.grey,
-                          ),
-                          value:
-                              materialRequisition?.tdsPaidAmount
-                                  .toIndianCurrency(),
-                        ),
+              if (invoices.isNotEmpty)
+                Column(
+                  spacing: 12,
+                  children: [
+                    infoCard(
+                      borderColor: AppColor.grey2.withValues(alpha: 0.6),
+                      bgColor: AppColor.lightGreyBackground,
+                      [
+                        {
+                          "title": "Total Amount",
+                          "value": totalAmount.toIndianCurrency(),
+                        },
+                        {
+                          "title": "Total Paid",
+                          "value": totalPaid.toIndianCurrency(),
+                        },
+                        {
+                          "title": "Total TDS",
+                          "value": totalTds.toIndianCurrency(),
+                        },
+                        {
+                          "title": "Total Debit Note",
+                          "value": totalDebitNote.toIndianCurrency(),
+                        },
+                        {
+                          "title": "Total Credit Note",
+                          "value": totalCreditNote.toIndianCurrency(),
+                        },
+                        {
+                          "title": "Total Retention",
+                          "value": totalRetention.toIndianCurrency(),
+                        },
+                        {
+                          "title": "Total Payable",
+                          "value": totalPayable.toIndianCurrency(),
+                        },
                       ],
                     ),
-                  ),
-                  if (materialRequisition
-                          ?.materialRequisitionInvoiceData
-                          .isNotEmpty ??
-                      false)
-                    Column(
-                      children:
-                          (materialRequisition?.materialRequisitionInvoiceData ?? []).map((
-                            invoice,
-                          ) {
-                            return Container(
-                              width: double.infinity,
-                              margin: const EdgeInsets.only(bottom: 16),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 13,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                border: Border.all(
-                                  color: const Color(0xFFD3DCE9),
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    invoice.vendorCompanyName,
-                                    style: AppTextStyle.ts14M(),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFEAF1FF),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      invoice.vendorName,
-                                      style: AppTextStyle.ts12M(
-                                        color: AppColor.primary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 1,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Invoice Number',
-                                    value: invoice.invoiceNumber,
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Invoice',
-                                    value: '',
-                                    customValueWidget: CustomIconButton(
-                                      backgroundColor: AppColor.white,
-                                      icon: Icon(
-                                        Icons.visibility_outlined,
-                                        size: 18,
-                                        color:
-                                            invoice.uploadInvoiceURL.isNotEmpty
-                                                ? AppColor.primary
-                                                : AppColor.grey2,
-                                      ),
-                                      onPressed: () {
-                                        if (invoice
-                                            .uploadInvoiceURL
-                                            .isNotEmpty) {
-                                          showFilePreviewDialog(
-                                            context,
-                                            title: "Invoice Document",
-                                            invoice.uploadInvoiceURL.split(','),
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Proforma',
-                                    value: '',
-                                    customValueWidget: CustomIconButton(
-                                      backgroundColor: AppColor.white,
-                                      icon: Icon(
-                                        Icons.visibility_outlined,
-                                        size: 18,
-                                        color:
-                                            invoice
-                                                    .performaInvoiceURL
-                                                    .isNotEmpty
-                                                ? AppColor.primary
-                                                : AppColor.grey2,
-                                      ),
-                                      onPressed: () {
-                                        if (invoice
-                                            .performaInvoiceURL
-                                            .isNotEmpty) {
-                                          showFilePreviewDialog(
-                                            context,
-                                            title: "Proforma Document",
-                                            invoice.uploadInvoiceURL.split(','),
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Amount',
-                                    value:
-                                        invoice.invoiceAmount
-                                            .toIndianCurrency(),
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Paid',
-                                    value:
-                                        invoice.invoiceAmountPaidTillDate
-                                            .toIndianCurrency(),
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'TDS',
-                                    value:
-                                        invoice.invoiceTDSPaidTillDate
-                                            .toIndianCurrency(),
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Debit Note',
-                                    value:
-                                        invoice.debitNoteAmount
-                                            .toIndianCurrency(),
-                                    customValueWidget: buildDocumentRow(
-                                      context: context,
-                                      docNumber:
-                                          invoice.debitNoteAmount
-                                              .toIndianCurrency(),
-                                      url: invoice.debitNoteURL,
-                                      title: "Debit Note Document",
-                                    ),
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Credit Note',
-                                    value:
-                                        invoice.creditNoteAmount
-                                            .toIndianCurrency(),
-                                    customValueWidget: buildDocumentRow(
-                                      context: context,
-                                      docNumber:
-                                          invoice.creditNoteAmount
-                                              .toIndianCurrency(),
-                                      url: invoice.creditNoteURL,
-                                      title: "Credit Note Document",
-                                    ),
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Retention',
-                                    value:
-                                        invoice.invoiceTDSPaidTillDate
-                                            .toIndianCurrency(),
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Payable',
-                                    value:
-                                        invoice.invoiceTDSPaidTillDate
-                                            .toIndianCurrency(),
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Invoice Date',
-                                    value:
-                                        invoice.invoiceDate != null
-                                            ? formatDate(invoice.invoiceDate)
-                                            : "-",
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildRowTitleValue(
-                                    singleLine: false,
-                                    title: 'Invoice Due Date',
-                                    value:
-                                        invoice.invoiceDueDate != null
-                                            ? formatDate(invoice.invoiceDueDate)
-                                            : "-",
-                                  ),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 10,
-                                  ),
-                                  buildColumnTitleValue(
-                                    title: "Invoice Status",
-                                    removeExpanded: true,
-                                    value: invoice.invoiceStatus,
-                                    customValueWidget: ApproveRejectWidget(
-                                      actionTitle:
-                                          invoice.invoiceStatus.isEmpty
-                                              ? "Pending"
-                                              : invoice.invoiceStatus,
-                                      showApproval: false,
-                                      popupTitle: "",
-                                      isActionAlreadyPerformed: true,
-                                      onApprove: (val) async {},
-                                      onReject: (val) async {},
-                                      onThirdTap: () async {
-                                        final approvalLogHistoryList =
-                                            await _utilsCubit.getApprovalLogHistory(
-                                              context: context,
-                                              projectId: widget.projectId,
-                                              id: widget.materialRequisitionId,
-                                              subId:
-                                                  invoice
-                                                      .materialRequisitionInvoiceId,
-                                              moduleName: "INVOICE APPROVAL",
-                                            );
-                                        if (context.mounted) {
-                                          goRouter.pushNamed(
-                                            AppRoutes.approvalLogHistory,
-                                            queryParameters: {
-                                              "subTitle": Uri.encodeComponent(
-                                                EncryptionManager.encryptData(
-                                                  "${invoice.invoiceNumber} ${invoice.invoiceAmount > 0 ? " > ${invoice.invoiceAmount.toIndianCurrency()}" : ""}",
-                                                ),
-                                              ),
-                                              "title": Uri.encodeComponent(
-                                                EncryptionManager.encryptData(
-                                                  "Invoice Approval Log History",
-                                                ),
-                                              ),
-                                              "approvalList": Uri.encodeComponent(
-                                                EncryptionManager.encryptData(
-                                                  jsonEncode(
-                                                    approvalLogHistoryList
-                                                        .map((e) => e.toJson())
-                                                        .toList(),
+                    if (materialRequisition
+                            ?.materialRequisitionInvoiceData
+                            .isNotEmpty ??
+                        false)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 500),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children:
+                                (materialRequisition
+                                            ?.materialRequisitionInvoiceData ??
+                                        [])
+                                    .map((invoice) {
+                                      return Container(
+                                        width: double.infinity,
+                                        margin: const EdgeInsets.only(
+                                          bottom: 16,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 13,
+                                          vertical: 12,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          border: Border.all(
+                                            color: const Color(0xFFD3DCE9),
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              invoice.vendorCompanyName,
+                                              style: AppTextStyle.ts14M(),
+                                            ),
+                                            const SizedBox(height: 5),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 7,
+                                                    vertical: 3,
                                                   ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFEAF1FF),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                invoice.vendorName,
+                                                style: AppTextStyle.ts12M(
+                                                  color: AppColor.primary,
                                                 ),
                                               ),
-                                            },
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  ),
-                                  verticalSpacing(height: 12),
-                                  const Divider(
-                                    color: AppColor.dividerColor,
-                                    height: 1,
-                                  ),
-                                  verticalSpacing(height: 8),
-                                  ExpandableTextColumn(
-                                    title: "Remark",
-                                    value: invoice.remarks ?? "-",
-                                    splitByComma: false,
-                                  ),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                    ),
-                ],
-              ),
+                                            ),
+                                            const SizedBox(height: 10),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 1,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Invoice Number',
+                                              value: invoice.invoiceNumber,
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Invoice',
+                                              value: '',
+                                              customValueWidget: CustomIconButton(
+                                                backgroundColor: AppColor.white,
+                                                icon: Icon(
+                                                  Icons.visibility_outlined,
+                                                  size: 18,
+                                                  color:
+                                                      invoice
+                                                              .uploadInvoiceURL
+                                                              .isNotEmpty
+                                                          ? AppColor.primary
+                                                          : AppColor.grey2,
+                                                ),
+                                                onPressed: () {
+                                                  if (invoice
+                                                      .uploadInvoiceURL
+                                                      .isNotEmpty) {
+                                                    showFilePreviewDialog(
+                                                      context,
+                                                      title: "Invoice Document",
+                                                      invoice.uploadInvoiceURL
+                                                          .split(','),
+                                                    );
+                                                  }
+                                                },
+                                              ),
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Proforma',
+                                              value: '',
+                                              customValueWidget: CustomIconButton(
+                                                backgroundColor: AppColor.white,
+                                                icon: Icon(
+                                                  Icons.visibility_outlined,
+                                                  size: 18,
+                                                  color:
+                                                      invoice
+                                                              .performaInvoiceURL
+                                                              .isNotEmpty
+                                                          ? AppColor.primary
+                                                          : AppColor.grey2,
+                                                ),
+                                                onPressed: () {
+                                                  if (invoice
+                                                      .performaInvoiceURL
+                                                      .isNotEmpty) {
+                                                    showFilePreviewDialog(
+                                                      context,
+                                                      title:
+                                                          "Proforma Document",
+                                                      invoice.uploadInvoiceURL
+                                                          .split(','),
+                                                    );
+                                                  }
+                                                },
+                                              ),
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Amount',
+                                              value:
+                                                  invoice.invoiceAmount
+                                                      .toIndianCurrency(),
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Paid',
+                                              value:
+                                                  invoice
+                                                      .invoiceAmountPaidTillDate
+                                                      .toIndianCurrency(),
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'TDS',
+                                              value:
+                                                  invoice.invoiceTDSPaidTillDate
+                                                      .toIndianCurrency(),
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Debit Note',
+                                              value:
+                                                  invoice.debitNoteAmount
+                                                      .toIndianCurrency(),
+                                              customValueWidget:
+                                                  buildDocumentRow(
+                                                    context: context,
+                                                    docNumber:
+                                                        invoice.debitNoteAmount
+                                                            .toIndianCurrency(),
+                                                    url: invoice.debitNoteURL,
+                                                    title:
+                                                        "Debit Note Document",
+                                                  ),
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Credit Note',
+                                              value:
+                                                  invoice.creditNoteAmount
+                                                      .toIndianCurrency(),
+                                              customValueWidget:
+                                                  buildDocumentRow(
+                                                    context: context,
+                                                    docNumber:
+                                                        invoice.creditNoteAmount
+                                                            .toIndianCurrency(),
+                                                    url: invoice.creditNoteURL,
+                                                    title:
+                                                        "Credit Note Document",
+                                                  ),
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Retention',
+                                              value:
+                                                  invoice.invoiceTDSPaidTillDate
+                                                      .toIndianCurrency(),
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Payable',
+                                              value:
+                                                  invoice.invoiceTDSPaidTillDate
+                                                      .toIndianCurrency(),
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Invoice Date',
+                                              value:
+                                                  invoice.invoiceDate != null
+                                                      ? formatDateTimeAsDDMMMYYYY(
+                                                        invoice.invoiceDate,
+                                                      )
+                                                      : "-",
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildRowTitleValue(
+                                              singleLine: false,
+                                              title: 'Invoice Due Date',
+                                              value:
+                                                  invoice.invoiceDueDate != null
+                                                      ? formatDateTimeAsDDMMMYYYY(
+                                                        invoice.invoiceDueDate,
+                                                      )
+                                                      : "-",
+                                            ),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 10,
+                                            ),
+                                            buildColumnTitleValue(
+                                              title: "Invoice Status",
+                                              removeExpanded: true,
+                                              value: invoice.invoiceStatus,
+                                              customValueWidget: ApproveRejectWidget(
+                                                actionTitle:
+                                                    invoice
+                                                            .invoiceStatus
+                                                            .isEmpty
+                                                        ? "Pending"
+                                                        : invoice.invoiceStatus,
+                                                showApproval: false,
+                                                popupTitle: "",
+                                                isActionAlreadyPerformed: true,
+                                                onApprove: (val) async {},
+                                                onReject: (val) async {},
+                                                onThirdTap: () async {
+                                                  final approvalLogHistoryList =
+                                                      await _utilsCubit
+                                                          .getApprovalLogHistory(
+                                                            context: context,
+                                                            projectId:
+                                                                widget
+                                                                    .projectId,
+                                                            id:
+                                                                widget
+                                                                    .materialRequisitionId,
+                                                            subId:
+                                                                invoice
+                                                                    .materialRequisitionInvoiceId,
+                                                            moduleName:
+                                                                "INVOICE APPROVAL",
+                                                          );
+                                                  if (context.mounted) {
+                                                    goRouter.pushNamed(
+                                                      AppRoutes
+                                                          .approvalLogHistory,
+                                                      queryParameters: {
+                                                        "subTitle": Uri.encodeComponent(
+                                                          EncryptionManager.encryptData(
+                                                            "${invoice.invoiceNumber} ${invoice.invoiceAmount > 0 ? " > ${invoice.invoiceAmount.toIndianCurrency()}" : ""}",
+                                                          ),
+                                                        ),
+                                                        "title": Uri.encodeComponent(
+                                                          EncryptionManager.encryptData(
+                                                            "Invoice Approval Log History",
+                                                          ),
+                                                        ),
+                                                        "approvalList": Uri.encodeComponent(
+                                                          EncryptionManager.encryptData(
+                                                            jsonEncode(
+                                                              approvalLogHistoryList
+                                                                  .map(
+                                                                    (e) =>
+                                                                        e.toJson(),
+                                                                  )
+                                                                  .toList(),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      },
+                                                    );
+                                                  }
+                                                },
+                                              ),
+                                            ),
+                                            verticalSpacing(height: 12),
+                                            const Divider(
+                                              color: AppColor.dividerColor,
+                                              height: 1,
+                                            ),
+                                            verticalSpacing(height: 8),
+                                            ExpandableTextColumn(
+                                              title: "Remark",
+                                              value: invoice.remarks ?? "-",
+                                              splitByComma: false,
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    })
+                                    .toList(),
+                          ),
+                        ),
+                      ),
+                  ],
+                )
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10.0),
+                  child: noDataWidget(
+                    iconSize: 110,
+                    message: "No Invoice Created",
+                  ),
+                ),
+              ],
             ],
           ),
           SectionCard(

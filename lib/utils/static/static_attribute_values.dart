@@ -298,21 +298,9 @@ const courtTypeValues = [
 
 const genderValues = ['Male', 'Female', 'Other'];
 
-const materialRequisitionStagesValues = [
-  'Get Quotation',
-  'Finalize Vendor',
-  'Get Purchase Order',
-  'Add GRN',
-  'Add Invoice',
-];
+const materialRequisitionTypeValues = ['Direct', 'In - Direct'];
 
-const materialRequisitionStatusValues = [
-  'Pending',
-  'Approved',
-  'Rejected',
-  'Completed',
-  'Cancelled',
-];
+const materialRequisitionStatusValues = ['Closed', 'Completed', 'Ongoing'];
 
 const projectStatusValues = [
   'On-Going',
@@ -632,7 +620,7 @@ const drawingStatusTypeValues = ['Advance', 'Good For Construction (GFC)'];
 
 const budgetLevelTypeValues = ['L1', 'L2', 'L3', 'L4'];
 
-  const otherChargesApplicableForValues = ['Sale', 'Tenant'];
+const otherChargesApplicableForValues = ['Sale', 'Tenant'];
 
 const noticeSectionTypeValues = [
   'GST (Government Service Tax)',

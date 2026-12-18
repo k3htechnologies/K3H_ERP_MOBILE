@@ -36,8 +36,12 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     required BuildContext context,
     required int projectId,
     String? filterByUniqueId,
-    required String? filterByMaterialRequisitionStage,
+    required int? filterByProjectId,
     required String? filterByMaterialRequisitionStatus,
+    required String? filterByCompanyName,
+    required String? filterByDepartment,
+    required String? filterByMrApprovalStatus,
+    required String? filterByType,
     required DateTime? filterByFromDate,
     required DateTime? filterByToDate,
     String? sortColumn,
@@ -46,8 +50,12 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     emit(
       state.copyWith(
         searchText: filterByUniqueId,
-        filterByMaterialRequisitionStage: filterByMaterialRequisitionStage,
+        filterByProjectId: filterByProjectId,
         filterByMaterialRequisitionStatus: filterByMaterialRequisitionStatus,
+        filterByCompanyName: filterByCompanyName,
+        filterByDepartment: filterByDepartment,
+        filterByMrApprovalStatus: filterByMrApprovalStatus,
+        filterByType: filterByType,
         filterByFromDate: filterByFromDate,
         filterByToDate: filterByToDate,
         currentSortColumn: sortColumn ?? "",
@@ -65,11 +73,15 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
   ) async {
     emit(state.copyWith(isLoading: true));
     Map<String, dynamic> queryParams = {
+      if (state.filterByProjectId != 0) "ProjectId": state.filterByProjectId,
       "SystemGeneratedCode": state.searchText,
-      "MaterialRequisitionStage": state.filterByMaterialRequisitionStage,
       "MaterialRequisitionStatus": state.filterByMaterialRequisitionStatus,
-      "FromDate": state.filterByFromDate,
-      "ToDate": state.filterByToDate,
+      "MaterialRequisitionType": state.filterByType,
+      "Department": state.filterByDepartment,
+      "CompanyName": state.filterByCompanyName,
+      "ApprovalStatus": state.filterByMrApprovalStatus,
+      "FromDate": state.filterByFromDate.apiDate,
+      "ToDate": state.filterByToDate.apiDate,
       "SortBy": "${state.currentSortColumn} ${state.currentSortDirection}",
     };
     var result = await _materialRequisitionRepository
@@ -307,17 +319,18 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
 
   Future exportExcelPdf(BuildContext context, String exportType) async {
     DialogHelper.showProcessingOverlay(context);
-    var result = await _materialRequisitionRepository.exportRequisition(
-      pageNumber: 1,
-      pageSize: state.totalNumberOfRecord,
-      queryParams:
-          state.searchText != ""
-              ? {
-                "SystemGeneratedCode": state.searchText,
-                "ExportType": exportType,
-              }
-              : {"ExportType": exportType},
-    );
+    var result = await _materialRequisitionRepository
+        .getMaterialRequisitionForExport(
+          pageNumber: 1,
+          pageSize: state.totalNumberOfRecord,
+          queryParams:
+              state.searchText != ""
+                  ? {
+                    "SystemGeneratedCode": state.searchText,
+                    "ExportType": exportType,
+                  }
+                  : {"ExportType": exportType},
+        );
     goRouter.pop();
     result.fold(
       (failure) {
@@ -374,13 +387,17 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
 
   int updateFilterCount(MaterialRequisitionState state) {
     final hasSort =
-        state.currentSortColumn == "SystemGeneratedCode" &&
+        state.currentSortColumn == "MR Code" &&
         (state.currentSortDirection == "ASC" ||
             state.currentSortDirection == "DESC");
     return getActiveFilterCount([
       state.searchText.trim().isNotEmpty,
-      state.filterByMaterialRequisitionStage.trim().isNotEmpty,
+      state.filterByProjectId != 0,
       state.filterByMaterialRequisitionStatus.trim().isNotEmpty,
+      state.filterByCompanyName.trim().isNotEmpty,
+      state.filterByDepartment.trim().isNotEmpty,
+      state.filterByMrApprovalStatus.trim().isNotEmpty,
+      state.filterByType.trim().isNotEmpty,
       state.filterByFromDate != null,
       state.filterByToDate != null,
       hasSort,
@@ -410,6 +427,30 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
             projectSetupStatus.isNotEmpty ? projectSetupStatus.first : null;
         if (showLoader) goRouter.pop();
         return projectSetup;
+      },
+    );
+  }
+
+  Future exportOverviewPdf(BuildContext context) async {
+    DialogHelper.showProcessingOverlay(context);
+    var result = await _materialRequisitionRepository
+        .getMaterialRequisitionOverviewForExport(
+          materialRequisitionId:
+              state.materialRequisitionOverview?.materialRequisitionId ?? 0,
+          projectId: state.materialRequisitionOverview?.projectId ?? 0,
+          queryParams: {"ExportType": "MATERIAL REQUISITION PDF"},
+        );
+    goRouter.pop();
+    result.fold(
+      (failure) {
+        showErrorMessage(context, 'Error', failure.message);
+      },
+      (response) {
+        showSuccessMessage(context, subTitle: 'Successfully Exported as PDF');
+        exportExcelOrPdfMobile(
+          response["data"],
+          "Material Requisition PDF ${DateTime.now()}.pdf",
+        );
       },
     );
   }

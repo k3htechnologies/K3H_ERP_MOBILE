@@ -25,7 +25,8 @@ abstract interface class MaterialRequisitionRepository {
     required String type,
     required String closeCompletionRemark,
   });
-  Future<Either<Failure, Map<String, dynamic>>> exportRequisition({
+  Future<Either<Failure, Map<String, dynamic>>>
+  getMaterialRequisitionForExport({
     required int pageNumber,
     required int pageSize,
     Map<String, dynamic>? queryParams,
@@ -42,6 +43,12 @@ abstract interface class MaterialRequisitionRepository {
   Future<Either<Failure, Map<String, dynamic>>> getMaterialRequisitionOverview({
     required int materialRequisitionId,
     required int projectId,
+  });
+  Future<Either<Failure, Map<String, dynamic>>>
+  getMaterialRequisitionOverviewForExport({
+    required int materialRequisitionId,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
   });
 }
 
@@ -127,7 +134,8 @@ class MaterialRequisitionRepositoryImpl
   }
 
   @override
-  Future<Either<Failure, Map<String, dynamic>>> exportRequisition({
+  Future<Either<Failure, Map<String, dynamic>>>
+  getMaterialRequisitionForExport({
     required int pageNumber,
     required int pageSize,
     Map<String, dynamic>? queryParams,
@@ -191,6 +199,26 @@ class MaterialRequisitionRepositoryImpl
           .apicallPullMaterialRequisitionOverview(
             materialRequisitionId: materialRequisitionId,
             projectId: projectId,
+          );
+      return right(result);
+    } catch (error) {
+      return left(Failure(message: ErrorHandler.getErrorMessage(error)));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>>
+  getMaterialRequisitionOverviewForExport({
+    required int materialRequisitionId,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    try {
+      var result = await materialRequisitionDatasource
+          .apicallPullMaterialRequisitionOverviewForExport(
+            materialRequisitionId: materialRequisitionId,
+            projectId: projectId,
+            queryParams: queryParams,
           );
       return right(result);
     } catch (error) {

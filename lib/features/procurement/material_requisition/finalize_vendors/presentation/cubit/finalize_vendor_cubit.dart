@@ -57,7 +57,7 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
       },
       (response) async {
         emit(state.copyWith(isLoading: false));
-        showSuccessMessage(context, subTitle: response['message']);
+        showSuccessMessage(context, subTitle: 'Vendor finalized successfully');
         await getMaterialWiseQuotation(
           context: context,
           materialRequisitionId: materialRequisitionId,

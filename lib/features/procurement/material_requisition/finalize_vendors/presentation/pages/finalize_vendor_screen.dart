@@ -435,7 +435,9 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
               ),
             ],
           ),
+          verticalSpacing(height: 5),
           _divider(),
+          verticalSpacing(height: 5),
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 330),
             child: Scrollbar(

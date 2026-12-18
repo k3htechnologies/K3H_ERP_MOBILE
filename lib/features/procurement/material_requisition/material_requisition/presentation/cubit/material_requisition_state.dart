@@ -7,10 +7,14 @@ final class MaterialRequisitionState extends BaseState {
   final String searchText;
   final int currentPage;
   final MaterialRequisitionModel? materialRequisitionOverview;
-  final String filterByMaterialRequisitionStage;
+  final int filterByProjectId;
   final String filterByMaterialRequisitionStatus;
   final DateTime? filterByFromDate;
   final DateTime? filterByToDate;
+  final String filterByCompanyName;
+  final String filterByDepartment;
+  final String filterByMrApprovalStatus;
+  final String filterByType;
   final String currentSortColumn;
   final String currentSortDirection;
   const MaterialRequisitionState({
@@ -21,8 +25,12 @@ final class MaterialRequisitionState extends BaseState {
     required this.searchText,
     required this.materialList,
     required this.materialRequisitionOverview,
-    required this.filterByMaterialRequisitionStage,
+    required this.filterByProjectId,
     required this.filterByMaterialRequisitionStatus,
+    required this.filterByCompanyName,
+    required this.filterByDepartment,
+    required this.filterByMrApprovalStatus,
+    required this.filterByType,
     required this.filterByFromDate,
     required this.filterByToDate,
     required this.currentSortColumn,
@@ -37,8 +45,12 @@ final class MaterialRequisitionState extends BaseState {
       currentPage: 1,
       searchText: "",
       materialRequisitionOverview: null,
-      filterByMaterialRequisitionStage: "",
+      filterByProjectId: 0,
       filterByMaterialRequisitionStatus: "",
+      filterByCompanyName: "",
+      filterByDepartment: "",
+      filterByMrApprovalStatus: "",
+      filterByType: "",
       filterByFromDate: null,
       filterByToDate: null,
       currentSortColumn: '',
@@ -56,10 +68,14 @@ final class MaterialRequisitionState extends BaseState {
     MaterialRequisitionModel? materialRequisitionOverview,
     String? currentSortColumn,
     String? currentSortDirection,
-    Object? filterByMaterialRequisitionStage = _noChange,
+    Object? filterByProjectId = _noChange,
     Object? filterByMaterialRequisitionStatus = _noChange,
     Object? filterByFromDate = _noChange,
     Object? filterByToDate = _noChange,
+    Object? filterByCompanyName = _noChange,
+    Object? filterByDepartment = _noChange,
+    Object? filterByMrApprovalStatus = _noChange,
+    Object? filterByType = _noChange,
   }) {
     return MaterialRequisitionState(
       isLoading: isLoading ?? this.isLoading,
@@ -71,10 +87,10 @@ final class MaterialRequisitionState extends BaseState {
       materialList: materialList ?? this.materialList,
       materialRequisitionOverview:
           materialRequisitionOverview ?? this.materialRequisitionOverview,
-      filterByMaterialRequisitionStage:
-          filterByMaterialRequisitionStage == _noChange
-              ? this.filterByMaterialRequisitionStage
-              : filterByMaterialRequisitionStage as String? ?? "",
+      filterByProjectId:
+          filterByProjectId == _noChange
+              ? this.filterByProjectId
+              : filterByProjectId as int? ?? 0,
       filterByMaterialRequisitionStatus:
           filterByMaterialRequisitionStatus == _noChange
               ? this.filterByMaterialRequisitionStatus
@@ -87,6 +103,22 @@ final class MaterialRequisitionState extends BaseState {
           filterByToDate == _noChange
               ? this.filterByToDate
               : filterByToDate as DateTime?,
+      filterByCompanyName:
+          filterByCompanyName == _noChange
+              ? this.filterByCompanyName
+              : filterByCompanyName as String? ?? "",
+      filterByDepartment:
+          filterByDepartment == _noChange
+              ? this.filterByDepartment
+              : filterByDepartment as String? ?? "",
+      filterByMrApprovalStatus:
+          filterByMrApprovalStatus == _noChange
+              ? this.filterByMrApprovalStatus
+              : filterByMrApprovalStatus as String? ?? "",
+      filterByType:
+          filterByType == _noChange
+              ? this.filterByType
+              : filterByType as String? ?? "",
       currentSortColumn: currentSortColumn ?? this.currentSortColumn,
       currentSortDirection: currentSortDirection ?? this.currentSortDirection,
     );
@@ -101,9 +133,13 @@ final class MaterialRequisitionState extends BaseState {
     currentPage,
     searchText,
     materialRequisitionOverview,
-    filterByMaterialRequisitionStage,
+    filterByProjectId,
     filterByMaterialRequisitionStatus,
     filterByFromDate,
     filterByToDate,
+    filterByCompanyName,
+    filterByDepartment,
+    filterByMrApprovalStatus,
+    filterByType,
   ];
 }

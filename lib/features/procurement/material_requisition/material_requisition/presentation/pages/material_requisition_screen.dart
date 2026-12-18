@@ -14,6 +14,7 @@ import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
+import 'package:k3h_erp_app/utils/functions/utility_function.dart';
 import 'package:k3h_erp_app/utils/static/static_dropdown_data.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar.dart';
 import 'package:k3h_erp_app/widgets/approve_reject_widget.dart';
@@ -41,7 +42,10 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
   Timer? _debounce;
   //AUTHORIZATION
   late AuthorizationModel _routeAuthorizationModel;
-  late TextEditingController _searchC;
+  late TextEditingController _searchC,
+      _filterCompanyName,
+      _filterDepartment,
+      _filterMrApprovalStatus;
   // FILTER
   final ValueNotifier<DateTime?> _startDateNotifier = ValueNotifier<DateTime?>(
     null,
@@ -50,7 +54,8 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
     null,
   );
   final ValueNotifier<int> _filterCount = ValueNotifier(0);
-  Map<String, dynamic>? selectedMaterialRequisitionStage;
+  Map<String, dynamic>? selectedProject;
+  Map<String, dynamic>? selectedType;
   Map<String, dynamic>? selectedMaterialRequisitionStatus;
   @override
   void initState() {
@@ -67,6 +72,9 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
 
   void _initializeTextEditingController() {
     _searchC = TextEditingController();
+    _filterCompanyName = TextEditingController();
+    _filterDepartment = TextEditingController();
+    _filterMrApprovalStatus = TextEditingController();
   }
 
   void _onScroll() {
@@ -121,15 +129,45 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
   ) async {
     final s = _materialRequisitionCubit.state;
     String? selectedDirection =
-        s.currentSortColumn == "SystemGeneratedCode"
-            ? s.currentSortDirection
-            : null;
+        s.currentSortColumn == "MR Code" ? s.currentSortDirection : null;
     final String initialUniqueId = s.searchText;
-    final String initialStage = s.filterByMaterialRequisitionStage;
+    final int initialProject = s.filterByProjectId;
     final String initialStatus = s.filterByMaterialRequisitionStatus;
+    final String initialCompany = s.filterByCompanyName;
+    final String initialDepartment = s.filterByDepartment;
+    final String initialApprovalStatus = s.filterByMrApprovalStatus;
+    final String initialType = s.filterByType;
     final DateTime? initialFromDate = s.filterByFromDate;
     final DateTime? initialToDate = s.filterByToDate;
     final String? initialDirection = selectedDirection;
+    Map<String, dynamic>? findByName(List<dynamic> list, String name) {
+      if (name.isEmpty) return null;
+      for (final item in list) {
+        if (item is Map && item['DisplayName'] == name) {
+          return Map<String, dynamic>.from(item);
+        }
+      }
+      return null;
+    }
+
+    final projectMatches = projectList.where(
+      (p) => p['zAttributesId'] == initialProject,
+    );
+    _searchC.text = initialUniqueId;
+    _filterCompanyName.text = initialCompany;
+    _filterDepartment.text = initialDepartment;
+    _filterMrApprovalStatus.text = initialApprovalStatus;
+    _startDateNotifier.value = initialFromDate;
+    _endDateNotifier.value = initialToDate;
+    selectedProject =
+        initialProject == 0 || projectMatches.isEmpty
+            ? null
+            : projectMatches.first;
+    selectedType = findByName(materialRequisitionTypeList, initialType);
+    selectedMaterialRequisitionStatus = findByName(
+      materialRequisitionStatusList,
+      initialStatus,
+    );
     bool manualClose = false;
     bool applied = false;
     final ValueNotifier<bool> applyEnabled = ValueNotifier<bool>(false);
@@ -142,10 +180,13 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                 _endDateNotifier.value != null);
         manualClose =
             _searchC.text.trim() != initialUniqueId ||
+            _filterCompanyName.text.trim() != initialCompany ||
+            _filterDepartment.text.trim() != initialDepartment ||
+            _filterMrApprovalStatus.text.trim() != initialApprovalStatus ||
             _startDateNotifier.value != initialFromDate ||
             _endDateNotifier.value != initialToDate ||
-            (selectedMaterialRequisitionStage?['DisplayName'] ?? '') !=
-                initialStage ||
+            (selectedProject?['zAttributesId'] ?? 0) != initialProject ||
+            (selectedType?['DisplayName'] ?? '') != initialType ||
             (selectedMaterialRequisitionStatus?['DisplayName'] ?? '') !=
                 initialStatus ||
             selectedDirection != initialDirection;
@@ -215,28 +256,60 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                 ),
                 verticalSpacing(height: 20),
                 CustomTextField(
-                  title: "Unique Id",
-                  hint: "Enter Unique Id",
+                  title: "MR Code",
+                  hint: "Enter MR Code",
                   textController: _searchC,
                   onChangeFunction: (_) => updateApplyState(innerState),
                 ),
                 CustomDropDownWidget(
-                  title: "Material Requisition Stage",
-                  hintText: "Select Stage",
-                  initialValue: selectedMaterialRequisitionStage,
-                  dataList: materialRequisitionStagesList,
+                  title: "Project",
+                  hintText: "Select Project",
+                  initialValue: selectedProject,
+                  dataList: projectList,
                   onSelected: (v) {
-                    selectedMaterialRequisitionStage = v;
+                    selectedProject = v;
                     updateApplyState(innerState);
                   },
                   onValueClear: () {
-                    selectedMaterialRequisitionStage = null;
+                    selectedProject = null;
+                    updateApplyState(innerState);
+                  },
+                ),
+                CustomTextField(
+                  title: "Company Name",
+                  hint: "Enter Company Name",
+                  textController: _filterCompanyName,
+                  onChangeFunction: (_) => updateApplyState(innerState),
+                ),
+                CustomTextField(
+                  title: "Department",
+                  hint: "Enter Department",
+                  textController: _filterDepartment,
+                  onChangeFunction: (_) => updateApplyState(innerState),
+                ),
+                CustomTextField(
+                  title: "MR Approval Status",
+                  hint: "Enter Approval Status",
+                  textController: _filterMrApprovalStatus,
+                  onChangeFunction: (_) => updateApplyState(innerState),
+                ),
+                CustomDropDownWidget(
+                  title: "Type",
+                  hintText: "Select Type",
+                  initialValue: selectedType,
+                  dataList: materialRequisitionTypeList,
+                  onSelected: (v) {
+                    selectedType = v;
+                    updateApplyState(innerState);
+                  },
+                  onValueClear: () {
+                    selectedType = null;
                     updateApplyState(innerState);
                   },
                 ),
                 CustomDropDownWidget(
-                  title: "Material Requisition Status",
-                  hintText: "Select Status",
+                  title: "MR Status",
+                  hintText: "Select MR Status",
                   initialValue: selectedMaterialRequisitionStatus,
                   dataList: materialRequisitionStatusList,
                   onSelected: (v) {
@@ -275,25 +348,33 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
         },
       ),
       onClear: () {
+        applied = true;
         _searchC.clear();
-        selectedMaterialRequisitionStage = null;
+        _filterCompanyName.clear();
+        _filterDepartment.clear();
+        _filterMrApprovalStatus.clear();
+        selectedProject = null;
+        selectedType = null;
         selectedMaterialRequisitionStatus = null;
         _startDateNotifier.value = null;
         _endDateNotifier.value = null;
         _materialRequisitionCubit.applyFilterAndSort(
           context: context,
           filterByUniqueId: "",
-          filterByMaterialRequisitionStage: "",
+          filterByProjectId: 0,
           filterByMaterialRequisitionStatus: "",
+          filterByCompanyName: "",
+          filterByDepartment: "",
+          filterByMrApprovalStatus: "",
+          filterByType: "",
           filterByFromDate: null,
           filterByToDate: null,
-          sortColumn: "Created Date",
-          sortDirection: "DESC",
+          sortColumn: "",
+          sortDirection: "",
           projectId: 0,
         );
       },
       onApply: () {
-        applied = true;
         final startDate = _startDateNotifier.value;
         final endDate = _endDateNotifier.value;
         if (startDate != null && endDate != null) {
@@ -312,16 +393,20 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
             return;
           }
         }
+        applied = true;
         _materialRequisitionCubit.applyFilterAndSort(
           context: context,
           filterByUniqueId: _searchC.text.trim(),
-          filterByMaterialRequisitionStage:
-              selectedMaterialRequisitionStage?['DisplayName'],
+          filterByProjectId: selectedProject?['zAttributesId'] ?? 0,
           filterByMaterialRequisitionStatus:
               selectedMaterialRequisitionStatus?['DisplayName'],
+          filterByCompanyName: _filterCompanyName.text.trim(),
+          filterByDepartment: _filterDepartment.text.trim(),
+          filterByMrApprovalStatus: _filterMrApprovalStatus.text.trim(),
+          filterByType: selectedType?['DisplayName'],
           filterByFromDate: startDate,
           filterByToDate: endDate,
-          sortColumn: selectedDirection != null ? "SystemGeneratedCode" : null,
+          sortColumn: selectedDirection != null ? "MR Code" : null,
           sortDirection: selectedDirection,
           projectId: 0,
         );
@@ -330,7 +415,21 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
       applyEnabledNotifier: applyEnabled,
     );
     if (!applied && manualClose) {
-      _searchC.clear();
+      _searchC.text = initialUniqueId;
+      _filterCompanyName.text = initialCompany;
+      _filterDepartment.text = initialDepartment;
+      _filterMrApprovalStatus.text = initialApprovalStatus;
+      _startDateNotifier.value = initialFromDate;
+      _endDateNotifier.value = initialToDate;
+      selectedProject =
+          initialProject == 0 || projectMatches.isEmpty
+              ? null
+              : projectMatches.first;
+      selectedType = findByName(materialRequisitionTypeList, initialType);
+      selectedMaterialRequisitionStatus = findByName(
+        materialRequisitionStatusList,
+        initialStatus,
+      );
     }
   }
 
@@ -608,7 +707,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                             },
                           ],
                         ),
-                        Divider(height: 1, color: AppColor.lightGrey),
                         buildRowTitleValue(
                           title: "Total Invoices",
                           value: materialRequisition.totalInvoice.addCommas(),
@@ -643,6 +741,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                             ],
                           ),
                         ),
+                        Divider(height: 1, color: AppColor.lightGrey),
                         buildColumnTitleValue(
                           title: "MR Approval Status",
                           value: "",

@@ -362,9 +362,10 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                       },
                     ),
                     _filePicker(
-                      "Challan",
-                      _challan,
-                      "Challan Document is required.",
+                      title: "Challan",
+                      document: _challan,
+                      error: "Challan Document is required.",
+                      maxFiles: 1,
                     ),
                     CustomTextField(
                       title: "Vehicle Number",
@@ -381,9 +382,12 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                       },
                     ),
                     _filePicker(
-                      "Proof Of Document (Vehicle Loading & Unloading Images)",
-                      _proof,
-                      "Proof of document (Vehical Loading & Unloading Images) is required.",
+                      title:
+                          "Proof Of Document (Vehicle Loading & Unloading Images)",
+                      document: _proof,
+                      error:
+                          "Proof of document (Vehical Loading & Unloading Images) is required.",
+                      maxFiles: 10,
                     ),
                     CustomTextField(
                       title: "Remark",
@@ -424,7 +428,12 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
     );
   }
 
-  Widget _filePicker(String title, MultiFilePickerModel model, String error) {
+  Widget _filePicker({
+    required String title,
+    required MultiFilePickerModel document,
+    required String error,
+    required int maxFiles,
+  }) {
     return ValueListenableBuilder<int>(
       valueListenable: _prefillVersion,
       builder: (context, version, _) {
@@ -432,16 +441,17 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
           key: ValueKey('$title-$version'),
           title: title,
           isRequired: true,
-          filePickType: FilePickType.both,
-          initialFileList: model.fileNameList,
+          maxFiles: maxFiles,
+          filePickType: FilePickType.kycDocument,
+          initialFileList: document.fileNameList,
           onFilePickedCallback: (bytesList, fileNameList) {
-            model.fileNameList = fileNameList;
-            model.fileBytesList = bytesList;
+            document.fileNameList = fileNameList;
+            document.fileBytesList = bytesList;
           },
           onFileDeleteCallback: (fileBytesList, fileNameList, deletedFile) {
-            model.fileNameList = fileNameList;
-            model.fileBytesList = fileBytesList;
-            model.deletedFileList = deletedFile;
+            document.fileNameList = fileNameList;
+            document.fileBytesList = fileBytesList;
+            document.deletedFileList = deletedFile;
           },
           validator:
               (fileList) =>

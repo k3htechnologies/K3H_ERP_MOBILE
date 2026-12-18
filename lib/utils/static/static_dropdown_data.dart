@@ -157,8 +157,8 @@ final List<Map<String, dynamic>> courtTypeList = createAttributeList(
 
 final List<Map<String, dynamic>> genderList = createAttributeList(genderValues);
 
-final List<Map<String, dynamic>> materialRequisitionStagesList =
-    createAttributeList(materialRequisitionStagesValues);
+final List<Map<String, dynamic>> materialRequisitionTypeList =
+    createAttributeList(materialRequisitionTypeValues);
 
 final List<Map<String, dynamic>> materialRequisitionStatusList =
     createAttributeList(materialRequisitionStatusValues);

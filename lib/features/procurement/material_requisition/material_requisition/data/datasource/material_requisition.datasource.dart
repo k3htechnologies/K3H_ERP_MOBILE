@@ -44,6 +44,11 @@ abstract interface class MaterialRequisitionDatasource {
     required int materialRequisitionId,
     required int projectId,
   });
+  Future<Map<String, dynamic>> apicallPullMaterialRequisitionOverviewForExport({
+    required int materialRequisitionId,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
+  });
 }
 
 class MaterialRequisitionDataSourceImpl
@@ -270,6 +275,13 @@ class MaterialRequisitionDataSourceImpl
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apicallPullCheckProjectSetupStatus(
+          projectId: projectId,
+          pageName: pageName,
+          queryParams: queryParams,
+        );
+      }
       rethrow;
     }
   }
@@ -328,6 +340,49 @@ class MaterialRequisitionDataSourceImpl
         return await apicallPullMaterialRequisitionOverview(
           materialRequisitionId: materialRequisitionId,
           projectId: projectId,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> apicallPullMaterialRequisitionOverviewForExport({
+    required int materialRequisitionId,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    try {
+      String pullMaterialRequisitionOverviewUrl({
+        required int projectId,
+        required int materialRequisitionId,
+        Map<String, dynamic>? queryParams,
+      }) {
+        String url =
+            "MaterialRequisition/PullMaterialRequisitionOverview"
+            "?MaterialRequisitionId=$materialRequisitionId"
+            "&ProjectId=$projectId";
+        url += queryParamsFormatter(queryParams: queryParams);
+        return url;
+      }
+
+      var networkResponse = await baseClient.getRequestWithAuthentication(
+        pullMaterialRequisitionOverviewUrl(
+          projectId: projectId,
+          materialRequisitionId: materialRequisitionId,
+          queryParams: queryParams,
+        ),
+      );
+      return {
+        'data': networkResponse["data"],
+        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
+      };
+    } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apicallPullMaterialRequisitionOverviewForExport(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          queryParams: queryParams,
         );
       }
       rethrow;

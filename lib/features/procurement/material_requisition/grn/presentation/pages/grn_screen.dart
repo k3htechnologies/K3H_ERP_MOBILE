@@ -232,7 +232,9 @@ class _GRNScreenState extends State<GRNScreen> {
                 return Center(child: loader());
               }
               if (state.filteredGRNList.isEmpty) {
-                return Center(child: noDataWidget());
+                return Center(
+                  child: noDataWidget(message: 'No data available'),
+                );
               }
               final cumulative = _buildCumulative(state.grnList);
               return ListView.separated(
