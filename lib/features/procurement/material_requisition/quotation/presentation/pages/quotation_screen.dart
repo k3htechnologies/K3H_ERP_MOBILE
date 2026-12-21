@@ -160,7 +160,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                           (
                             'Grand Total',
                             vendorQuotation.grandTotal.toIndianCurrency(),
-                            AppColor.primary,
+                            AppColor.darkGreen10,
                           ),
                         ]),
                         verticalSpacing(height: 5),

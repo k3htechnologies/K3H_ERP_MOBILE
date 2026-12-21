@@ -36,6 +36,11 @@ class FinalizeVendorDatasourceImpl implements FinalizeVendorDatasource {
       );
       return {
         'message': networkResponse['message'],
+        'data': List<MaterialWiseQuotationModel>.from(
+          networkResponse["data"].map(
+            (e) => MaterialWiseQuotationModel.fromJson(e),
+          ),
+        ),
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (error) {

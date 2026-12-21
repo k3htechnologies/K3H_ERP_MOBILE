@@ -116,7 +116,7 @@ class GrnMaterialCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             _field("Required Date", formatDateTimeAsDDMMMYYYY(m.requiredDate)),
-            _field("Ordered / Target", "${_qty(ordered)} ${m.uomCode}"),
+            _field("Quantity", "${_qty(ordered)} ${m.uomCode}"),
           ],
         ),
         SizedBox(height: 10.h),
@@ -124,7 +124,7 @@ class GrnMaterialCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              "Received (this GRN)",
+              "GRN Quantity",
               style: AppTextStyle.ts12M(color: AppColor.grey),
             ),
             Text(
@@ -140,7 +140,7 @@ class GrnMaterialCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              "Total till this GRN: ${_qty(totalReceived)} / ${_qty(ordered)}",
+              "Total Received : ${_qty(totalReceived)} / ${_qty(ordered)}",
               style: AppTextStyle.ts10M(color: AppColor.grey),
             ),
             Text(

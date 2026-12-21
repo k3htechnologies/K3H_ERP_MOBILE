@@ -1,4 +1,5 @@
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition_stages_summary_model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/project_setup_status.model.dart';
 import 'package:k3h_erp_app/service/base_client.dart';
 import 'package:k3h_erp_app/service/exceptions.dart';
@@ -48,6 +49,11 @@ abstract interface class MaterialRequisitionDatasource {
     required int materialRequisitionId,
     required int projectId,
     Map<String, dynamic>? queryParams,
+  });
+
+  Future<Map<String, dynamic>> apicallPullMaterialRequisitionStagesSummary({
+    required int materialRequisitionId,
+    required int projectId,
   });
 }
 
@@ -383,6 +389,36 @@ class MaterialRequisitionDataSourceImpl
           materialRequisitionId: materialRequisitionId,
           projectId: projectId,
           queryParams: queryParams,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> apicallPullMaterialRequisitionStagesSummary({
+    required int materialRequisitionId,
+    required int projectId,
+  }) async {
+    try {
+      String url =
+          "MaterialRequisition/PullMaterialRequisitionStagesSummary"
+          "?MaterialRequisitionId=$materialRequisitionId"
+          "&ProjectId=$projectId";
+      var networkResponse = await baseClient.getRequestWithAuthentication(url);
+      return {
+        'data': List<MaterialRequisitionStagesSummaryModel>.from(
+          networkResponse["data"].map(
+            (e) => MaterialRequisitionStagesSummaryModel.fromJson(e),
+          ),
+        ),
+        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
+      };
+    } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apicallPullMaterialRequisitionStagesSummary(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
         );
       }
       rethrow;

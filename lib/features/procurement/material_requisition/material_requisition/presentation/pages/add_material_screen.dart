@@ -607,10 +607,8 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
           dataList: items(),
           onValueClear: () => onChanged(null),
           onSelected: onChanged,
-          validator: (value) {
-            if (value == null || value.isEmpty) return "$title is required.";
-            return null;
-          },
+          validator:
+              (_) => selected.value == null ? "$title is required." : null,
         );
       },
     );
@@ -650,7 +648,9 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
       keyboardType: TextInputType.numberWithOptions(),
       textController: _quantityC,
       validator: (value) {
-        if (value == null || value == "") return "Quantity is required.";
+        if (value == null || value == "" || double.tryParse(value) == 0) {
+          return "Quantity is required.";
+        }
         return null;
       },
     );
@@ -765,7 +765,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
                   },
                   {
                     'title': 'Required Quantity',
-                    'value': item.quantity.addCommas(),
+                    'value': (item.quantity * item.l3Quantity).addCommas(),
                   },
                   {
                     'title': 'Order Quantity',

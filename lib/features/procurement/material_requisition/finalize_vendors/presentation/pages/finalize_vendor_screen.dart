@@ -337,7 +337,10 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
   Widget _buildMaterialList() {
     return BlocBuilder<FinalizeVendorCubit, FinalizeVendorState>(
       builder: (context, state) {
-        if (state.isLoading ?? false) return loader();
+        if ((state.isLoading ?? false) &&
+            state.materialWiseQuotationList.isEmpty) {
+          return loader();
+        }
         if (state.materialWiseQuotationList.isEmpty) {
           return Center(
             child: noDataWidget(
@@ -580,12 +583,12 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
           children: [
             buildColumnTitleValue(
               titleTextStyle: titleStyle,
-              title: 'Installation',
+              title: 'Install / Unit',
               value: vendor.installation.toIndianCurrency(),
             ),
             buildColumnTitleValue(
               titleTextStyle: titleStyle,
-              title: 'Per Piece Amount',
+              title: 'Price / Unit',
               value: vendor.perPieceAmount.toIndianCurrency(),
             ),
           ],

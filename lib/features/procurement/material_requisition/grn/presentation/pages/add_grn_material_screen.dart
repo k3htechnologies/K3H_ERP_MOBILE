@@ -222,16 +222,54 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
           if (groups.isEmpty) {
             return const Center(child: Text("No materials found."));
           }
-          return SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  for (final entry in groups.entries)
-                    _vendorCard(entry.key.$1, entry.key.$2, entry.value),
-                ],
-              ),
+          return Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            child: Column(
+              children: [
+                BlocBuilder<MaterialRequisitionCubit, MaterialRequisitionState>(
+                  builder: (context, state) {
+                    final overview = state.materialRequisitionOverview!;
+                    return RichText(
+                      text: TextSpan(
+                        children: [
+                          TextSpan(
+                            text: overview.systemGeneratedCode,
+                            style: AppTextStyle.ts14M(color: AppColor.black),
+                          ),
+                          TextSpan(
+                            text: " > ",
+                            style: AppTextStyle.ts14M(color: AppColor.black),
+                          ),
+                          TextSpan(
+                            text: overview.projectName,
+                            style: AppTextStyle.ts14M(color: AppColor.grey),
+                          ),
+                          TextSpan(
+                            text: " > ",
+                            style: AppTextStyle.ts14M(color: AppColor.black),
+                          ),
+                          TextSpan(
+                            text: overview.materialRequisitionStatus,
+                            style: AppTextStyle.ts14M(color: AppColor.grey),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                verticalSpacing(),
+                SingleChildScrollView(
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
+                        for (final entry in groups.entries)
+                          _vendorCard(entry.key.$1, entry.key.$2, entry.value),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           );
         },
@@ -288,6 +326,7 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
     final tillDate = _tillDate(item);
     final progress =
         ordered > 0 ? (tillDate / ordered).clamp(0.0, 1.0).toDouble() : 0.0;
+    final isDirect = item.materialRequisitionType.toUpperCase() == 'DIRECT';
     return CustomExpandableCard(
       key: ValueKey(id),
       initiallyExpanded: true,
@@ -321,7 +360,8 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
               ),
               Text.rich(
                 TextSpan(
-                  text: "${tillDate.addCommas()} ${item.uomCode}",
+                  text:
+                      "${tillDate.addCommas()} ${isDirect ? item.level4SubMaterialUomCode : item.uomCode}",
                   style: AppTextStyle.ts14SB(color: AppColor.primary),
                   children: [
                     TextSpan(
@@ -350,7 +390,7 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
                 final now = _parse(value.text) ?? 0;
                 final pending = ordered - tillDate - now;
                 return Text(
-                  "${(pending > 0 ? pending : 0).addCommas()} ${item.uomCode} pending",
+                  "${(pending > 0 ? pending : 0).addCommas()} ${isDirect ? item.level4SubMaterialUomCode : item.uomCode} pending",
                   style: AppTextStyle.ts10M(color: AppColor.grey),
                 );
               },
@@ -363,6 +403,8 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
   }
 
   Widget _quantityBox(MaterialRequisitionDetailGrnDatum item) {
+    final isDirect = item.materialRequisitionType.toUpperCase() == 'DIRECT';
+
     return Container(
       margin: EdgeInsets.only(top: 8.h),
       padding: EdgeInsets.all(12.w),
@@ -377,7 +419,8 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
           final locked = _isLocked(item);
           return CustomTextField(
             fillColor: locked ? AppColor.grey2 : AppColor.white,
-            title: "Now Received Quantity (${item.uomCode})",
+            title:
+                "Now Received Quantity (${isDirect ? item.level4SubMaterialUomCode : item.uomCode})",
             hint: "Enter Received Quantity",
             readOnly: locked,
             bottomMargin: 0,
@@ -385,7 +428,10 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
             textController: _controllerFor(item),
             suffixWidget: Padding(
               padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
-              child: _pill(item.uomCode, AppColor.lightBlueBg2),
+              child: _pill(
+                (isDirect ? item.level4SubMaterialUomCode : item.uomCode) ?? '',
+                AppColor.lightBlueBg2,
+              ),
             ),
             validator: (value) {
               final text = value?.trim() ?? '';

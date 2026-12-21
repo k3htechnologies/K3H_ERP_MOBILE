@@ -118,7 +118,11 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                 )
                 .toList();
         if (items.isEmpty) {
-          return Center(child: noDataWidget(message: "No materials found"));
+          return Center(
+            child: noDataWidget(
+              message: "No Material Requisition Details Found",
+            ),
+          );
         }
         final ids =
             items

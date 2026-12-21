@@ -228,6 +228,38 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              BlocBuilder<MaterialRequisitionCubit, MaterialRequisitionState>(
+                builder: (context, state) {
+                  final overview = state.materialRequisitionOverview!;
+                  return RichText(
+                    text: TextSpan(
+                      children: [
+                        TextSpan(
+                          text: overview.systemGeneratedCode,
+                          style: AppTextStyle.ts14M(color: AppColor.black),
+                        ),
+                        TextSpan(
+                          text: " > ",
+                          style: AppTextStyle.ts14M(color: AppColor.black),
+                        ),
+                        TextSpan(
+                          text: overview.projectName,
+                          style: AppTextStyle.ts14M(color: AppColor.grey),
+                        ),
+                        TextSpan(
+                          text: " > ",
+                          style: AppTextStyle.ts14M(color: AppColor.black),
+                        ),
+                        TextSpan(
+                          text: overview.materialRequisitionStatus,
+                          style: AppTextStyle.ts14M(color: AppColor.grey),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              verticalSpacing(),
               Text(
                 _isEditMode ? "Update GRN Details" : "Add GRN Details",
                 style: AppTextStyle.ts14M(),
@@ -392,15 +424,9 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                     CustomTextField(
                       title: "Remark",
                       hint: "Enter Remark",
-                      isRequired: true,
                       textController: _remarkC,
                       maxLines: 10,
                       minLines: 3,
-                      validator:
-                          (value) =>
-                              (value == null || value.trim().isEmpty)
-                                  ? "Remark is required."
-                                  : null,
                     ),
                   ],
                 ),

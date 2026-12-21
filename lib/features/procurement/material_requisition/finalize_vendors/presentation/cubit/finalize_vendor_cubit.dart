@@ -56,14 +56,28 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
         return false;
       },
       (response) async {
-        emit(state.copyWith(isLoading: false));
-        showSuccessMessage(context, subTitle: 'Vendor finalized successfully');
-        await getMaterialWiseQuotation(
-          context: context,
-          materialRequisitionId: materialRequisitionId,
-          projectId: projectId,
-          uniquekey: uniqueKey,
+        final updatedById = {
+          for (final item in List<MaterialWiseQuotationModel>.from(
+            response['data'],
+          ))
+            item.materialRequisitionDetailId: item,
+        };
+        final updatedList = [
+          for (final item in state.materialWiseQuotationList)
+            updatedById[item.materialRequisitionDetailId] ?? item,
+        ];
+        emit(
+          state.copyWith(
+            materialWiseQuotationList: updatedList,
+            isLoading: false,
+          ),
         );
+        if (context.mounted) {
+          showSuccessMessage(
+            context,
+            subTitle: 'Vendor finalized successfully',
+          );
+        }
         return true;
       },
     );

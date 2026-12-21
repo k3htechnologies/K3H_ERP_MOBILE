@@ -25,6 +25,7 @@ import 'package:k3h_erp_app/widgets/dropdown/custom_dropdown.dart';
 import 'package:k3h_erp_app/widgets/status/status.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MaterialRequisitonScreen extends StatefulWidget {
   const MaterialRequisitonScreen({super.key});
@@ -448,7 +449,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
           onFilterTap: () {
             _showBottomSheetToFilterMaterialRequisition(context);
           },
-          searchHintText: "Search By Unique ID",
+          searchHintText: "Search By MR Code",
           onSearchSubmit: (value) {
             _materialRequisitionCubit.searchMaterialRequisition(context, value);
           },
@@ -640,6 +641,14 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                     );
                                   },
                                 ),
+                                CustomIconButton(
+                                  onPressed: () {},
+                                  icon: Icon(
+                                    LucideIcons.listChecks,
+                                    size: 16,
+                                    color: AppColor.primary,
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -660,6 +669,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                         infoCard(
                           bgColor: AppColor.lightGreyBackground,
                           borderColor: AppColor.grey2,
+                          margin: EdgeInsets.zero,
                           [
                             {
                               'title': 'Department',
@@ -673,6 +683,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                           ],
                         ),
                         infoCard(
+                          margin: EdgeInsets.only(top: 5),
                           bgColor: AppColor.lightGreyBackground,
                           borderColor: AppColor.grey2,
                           [

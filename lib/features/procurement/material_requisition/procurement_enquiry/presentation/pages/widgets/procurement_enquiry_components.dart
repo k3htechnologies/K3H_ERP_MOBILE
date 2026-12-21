@@ -330,6 +330,37 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
 
   Widget _vendorCard(VendorModel vendor, bool selected) {
     final id = vendor.vendorId.toString();
+    final ownershipColor = StatusConfig(
+      backgroundColor:
+          vendor.ownershipType.toUpperCase() == "OWNER"
+              ? AppColor.lightGreen100
+              : vendor.ownershipType.toUpperCase() == "PARTNER"
+              ? AppColor.lightBlue
+              : AppColor.lightGreyBackground,
+      textColor:
+          vendor.ownershipType.toUpperCase() == "OWNER"
+              ? AppColor.darkGreen50
+              : vendor.ownershipType.toUpperCase() == "PARTNER"
+              ? AppColor.mediumBlue
+              : AppColor.grey,
+      label: vendor.ownershipType,
+    );
+
+    final categoryColor = StatusConfig(
+      backgroundColor:
+          vendor.vendorBusinessType.toUpperCase() == "DEALER"
+              ? AppColor.lightPurpleBg2
+              : vendor.vendorBusinessType.toUpperCase() == "MANUFACTURER"
+              ? AppColor.lightGreen100
+              : AppColor.lightGreyBackground,
+      textColor:
+          vendor.vendorBusinessType.toUpperCase() == "DEALER"
+              ? AppColor.purpleColor
+              : vendor.vendorBusinessType.toUpperCase() == "MANUFACTURER"
+              ? AppColor.darkGreen50
+              : AppColor.grey,
+      label: vendor.vendorBusinessType,
+    );
     return CustomExpandableCard(
       key: ValueKey(vendor.vendorId),
       margin: EdgeInsets.zero,
@@ -369,11 +400,11 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
                     ),
                     const SizedBox(width: 8),
                     _chip(
-                      label: vendor.ownershipType,
-                      background: AppColor.lightGreen100,
-                      foreground: AppColor.darkGreen50,
+                      label: ownershipColor.label,
+                      background: ownershipColor.backgroundColor,
+                      foreground: ownershipColor.textColor,
                       textStyle: AppTextStyle.ts12M(
-                        color: AppColor.darkGreen50,
+                        color: ownershipColor.textColor,
                       ),
                     ),
                   ],
@@ -381,10 +412,10 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
               ),
               horizontalSpacing(width: 20),
               _chip(
-                label: vendor.vendorBusinessType,
-                background: AppColor.lightGrey,
-                foreground: AppColor.textSecondary,
-                textStyle: AppTextStyle.ts12M(color: AppColor.textSecondary),
+                label: categoryColor.label,
+                background: categoryColor.backgroundColor,
+                foreground: categoryColor.textColor,
+                textStyle: AppTextStyle.ts12M(color: categoryColor.textColor),
               ),
             ],
           ),

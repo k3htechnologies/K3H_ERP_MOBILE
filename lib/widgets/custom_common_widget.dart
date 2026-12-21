@@ -282,11 +282,12 @@ Widget infoCard(
   Widget? titleWidget,
   Color? bgColor,
   Color? borderColor,
+  EdgeInsets? margin,
 }) {
   return Container(
     width: double.infinity,
     padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-    margin: EdgeInsets.symmetric(vertical: 5.h),
+    margin: margin ?? EdgeInsets.symmetric(vertical: 5.h),
     decoration: BoxDecoration(
       color: bgColor ?? AppColor.lightBlue.withValues(alpha: 0.6),
       borderRadius: BorderRadius.circular(8),
