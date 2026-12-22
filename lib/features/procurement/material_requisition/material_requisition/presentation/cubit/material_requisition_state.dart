@@ -17,6 +17,10 @@ final class MaterialRequisitionState extends BaseState {
   final String filterByType;
   final String currentSortColumn;
   final String currentSortDirection;
+  final List<MaterialRequisitionStagesSummaryModel>
+  materialRequisitionStagesSummaryList;
+  final String searchTextSummary;
+
   const MaterialRequisitionState({
     super.isLoading,
     required this.materialRequisitionList,
@@ -35,6 +39,8 @@ final class MaterialRequisitionState extends BaseState {
     required this.filterByToDate,
     required this.currentSortColumn,
     required this.currentSortDirection,
+    required this.materialRequisitionStagesSummaryList,
+    required this.searchTextSummary,
   });
   factory MaterialRequisitionState.initial() {
     return const MaterialRequisitionState(
@@ -55,6 +61,8 @@ final class MaterialRequisitionState extends BaseState {
       filterByToDate: null,
       currentSortColumn: '',
       currentSortDirection: '',
+      materialRequisitionStagesSummaryList: [],
+      searchTextSummary: '',
     );
   }
   static const _noChange = Object();
@@ -76,6 +84,9 @@ final class MaterialRequisitionState extends BaseState {
     Object? filterByDepartment = _noChange,
     Object? filterByMrApprovalStatus = _noChange,
     Object? filterByType = _noChange,
+    List<MaterialRequisitionStagesSummaryModel>?
+    materialRequisitionStagesSummaryList,
+    String? searchTextSummary,
   }) {
     return MaterialRequisitionState(
       isLoading: isLoading ?? this.isLoading,
@@ -121,6 +132,10 @@ final class MaterialRequisitionState extends BaseState {
               : filterByType as String? ?? "",
       currentSortColumn: currentSortColumn ?? this.currentSortColumn,
       currentSortDirection: currentSortDirection ?? this.currentSortDirection,
+      materialRequisitionStagesSummaryList:
+          materialRequisitionStagesSummaryList ??
+          this.materialRequisitionStagesSummaryList,
+      searchTextSummary: searchTextSummary ?? this.searchTextSummary,
     );
   }
 
@@ -141,5 +156,7 @@ final class MaterialRequisitionState extends BaseState {
     filterByDepartment,
     filterByMrApprovalStatus,
     filterByType,
+    materialRequisitionStagesSummaryList,
+    searchTextSummary,
   ];
 }

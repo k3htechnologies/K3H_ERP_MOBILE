@@ -50,6 +50,12 @@ abstract interface class MaterialRequisitionRepository {
     required int projectId,
     Map<String, dynamic>? queryParams,
   });
+  Future<Either<Failure, Map<String, dynamic>>>
+  getMaterialRequisitionStagesSummary({
+    required int materialRequisitionId,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
+  });
 }
 
 class MaterialRequisitionRepositoryImpl
@@ -216,6 +222,26 @@ class MaterialRequisitionRepositoryImpl
     try {
       var result = await materialRequisitionDatasource
           .apicallPullMaterialRequisitionOverviewForExport(
+            materialRequisitionId: materialRequisitionId,
+            projectId: projectId,
+            queryParams: queryParams,
+          );
+      return right(result);
+    } catch (error) {
+      return left(Failure(message: ErrorHandler.getErrorMessage(error)));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>>
+  getMaterialRequisitionStagesSummary({
+    required int materialRequisitionId,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    try {
+      var result = await materialRequisitionDatasource
+          .apicallPullMaterialRequisitionStagesSummary(
             materialRequisitionId: materialRequisitionId,
             projectId: projectId,
             queryParams: queryParams,

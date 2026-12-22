@@ -54,6 +54,7 @@ abstract interface class MaterialRequisitionDatasource {
   Future<Map<String, dynamic>> apicallPullMaterialRequisitionStagesSummary({
     required int materialRequisitionId,
     required int projectId,
+    Map<String, dynamic>? queryParams,
   });
 }
 
@@ -399,13 +400,29 @@ class MaterialRequisitionDataSourceImpl
   Future<Map<String, dynamic>> apicallPullMaterialRequisitionStagesSummary({
     required int materialRequisitionId,
     required int projectId,
+    Map<String, dynamic>? queryParams,
   }) async {
     try {
-      String url =
-          "MaterialRequisition/PullMaterialRequisitionStagesSummary"
-          "?MaterialRequisitionId=$materialRequisitionId"
-          "&ProjectId=$projectId";
-      var networkResponse = await baseClient.getRequestWithAuthentication(url);
+      String pullMaterialRequisitionStagesSummaryUrl({
+        required int materialRequisitionId,
+        required int projectId,
+        Map<String, dynamic>? queryParams,
+      }) {
+        String url =
+            "MaterialRequisition/PullMaterialRequisitionStagesSummary"
+            "?MaterialRequisitionId=$materialRequisitionId"
+            "&ProjectId=$projectId";
+        url += queryParamsFormatter(queryParams: queryParams);
+        return url;
+      }
+
+      var networkResponse = await baseClient.getRequestWithAuthentication(
+        pullMaterialRequisitionStagesSummaryUrl(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          queryParams: queryParams,
+        ),
+      );
       return {
         'data': List<MaterialRequisitionStagesSummaryModel>.from(
           networkResponse["data"].map(
@@ -419,6 +436,7 @@ class MaterialRequisitionDataSourceImpl
         return await apicallPullMaterialRequisitionStagesSummary(
           materialRequisitionId: materialRequisitionId,
           projectId: projectId,
+          queryParams: queryParams,
         );
       }
       rethrow;

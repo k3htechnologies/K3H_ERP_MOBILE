@@ -7,6 +7,7 @@ import 'package:k3h_erp_app/di/app_dependencies.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/data/repository/finalize_vendor.repository.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/repository/invoice.repository.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition_stages_summary_model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/project_setup_status.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/repository/material_requisition.repository.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
@@ -35,7 +36,7 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
   void applyFilterAndSort({
     required BuildContext context,
     required int projectId,
-    String? filterByUniqueId,
+    required String filterBySystemGeneratedCode,
     required int? filterByProjectId,
     required String? filterByMaterialRequisitionStatus,
     required String? filterByCompanyName,
@@ -49,7 +50,7 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
   }) {
     emit(
       state.copyWith(
-        searchText: filterByUniqueId,
+        searchText: filterBySystemGeneratedCode,
         filterByProjectId: filterByProjectId,
         filterByMaterialRequisitionStatus: filterByMaterialRequisitionStatus,
         filterByCompanyName: filterByCompanyName,
@@ -323,13 +324,20 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
         .getMaterialRequisitionForExport(
           pageNumber: 1,
           pageSize: state.totalNumberOfRecord,
-          queryParams:
-              state.searchText != ""
-                  ? {
-                    "SystemGeneratedCode": state.searchText,
-                    "ExportType": exportType,
-                  }
-                  : {"ExportType": exportType},
+          queryParams: {
+            "SystemGeneratedCode": state.searchText,
+            "ExportType": exportType,
+            if (state.filterByProjectId != 0)
+              "ProjectId": state.filterByProjectId,
+            "MaterialRequisitionStatus":
+                state.filterByMaterialRequisitionStatus,
+            "MaterialRequisitionType": state.filterByType,
+            "Department": state.filterByDepartment,
+            "CompanyName": state.filterByCompanyName,
+            "ApprovalStatus": state.filterByMrApprovalStatus,
+            "FromDate": state.filterByFromDate.apiDate,
+            "ToDate": state.filterByToDate.apiDate,
+          },
         );
     goRouter.pop();
     result.fold(
@@ -452,6 +460,61 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
           "Material Requisition PDF ${DateTime.now()}.pdf",
         );
       },
+    );
+  }
+
+  Future getMaterialRequisitionStagesSummaryList({
+    required BuildContext context,
+    required int materialRequisitionId,
+    required int projectId,
+  }) async {
+    emit(state.copyWith(isLoading: true));
+    Map<String, dynamic> queryParams = {
+      "MaterialSubMaterial": state.searchTextSummary,
+    };
+    var result = await _materialRequisitionRepository
+        .getMaterialRequisitionStagesSummary(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          queryParams: queryParams,
+        );
+    result.fold(
+      (failure) {
+        emit(state.copyWith(isLoading: false));
+        showErrorMessage(context, 'Error', failure.message);
+      },
+      (response) {
+        final List<MaterialRequisitionStagesSummaryModel> newData =
+            List<MaterialRequisitionStagesSummaryModel>.from(
+              response['data'] ?? [],
+            );
+
+        emit(
+          state.copyWith(
+            materialRequisitionStagesSummaryList: newData,
+            isLoading: false,
+          ),
+        );
+      },
+    );
+  }
+
+  Future searchSummary({
+    required BuildContext context,
+    required String searchText,
+    required int materialRequisitionId,
+    required int projectId,
+  }) async {
+    emit(
+      state.copyWith(
+        searchTextSummary: searchText,
+        materialRequisitionStagesSummaryList: [],
+      ),
+    );
+    await getMaterialRequisitionStagesSummaryList(
+      context: context,
+      materialRequisitionId: materialRequisitionId,
+      projectId: projectId,
     );
   }
 }

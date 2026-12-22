@@ -103,6 +103,7 @@ class AppRoutes {
   static String makePayment = "/makePayment";
   static String makePaymentScreen = "/makePaymentScreen";
   static String viewPayment = "/viewPayment";
+  static String materialRequisitionSummary = '/materialRequisitionSummary';
 
   // TAB ACCESS ROUTES (MATERIAL MASTER VIEW TABS)
   static String getMaterialRequisition = 'Get Material Requisition';

@@ -361,7 +361,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
         _endDateNotifier.value = null;
         _materialRequisitionCubit.applyFilterAndSort(
           context: context,
-          filterByUniqueId: "",
+          filterBySystemGeneratedCode: "",
           filterByProjectId: 0,
           filterByMaterialRequisitionStatus: "",
           filterByCompanyName: "",
@@ -397,7 +397,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
         applied = true;
         _materialRequisitionCubit.applyFilterAndSort(
           context: context,
-          filterByUniqueId: _searchC.text.trim(),
+          filterBySystemGeneratedCode: _searchC.text.trim(),
           filterByProjectId: selectedProject?['zAttributesId'] ?? 0,
           filterByMaterialRequisitionStatus:
               selectedMaterialRequisitionStatus?['DisplayName'],
@@ -642,7 +642,21 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                   },
                                 ),
                                 CustomIconButton(
-                                  onPressed: () {},
+                                  onPressed: () {
+                                    goRouter.pushNamed(
+                                      AppRoutes.materialRequisitionSummary,
+                                      queryParameters: {
+                                        "materialRequisition":
+                                            Uri.encodeQueryComponent(
+                                              EncryptionManager.encryptData(
+                                                jsonEncode(
+                                                  materialRequisition.toJson(),
+                                                ),
+                                              ),
+                                            ),
+                                      },
+                                    );
+                                  },
                                   icon: Icon(
                                     LucideIcons.listChecks,
                                     size: 16,

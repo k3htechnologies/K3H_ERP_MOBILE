@@ -39,6 +39,7 @@ import 'package:k3h_erp_app/features/inventory/presentation/pages/inventory_draw
 import 'package:k3h_erp_app/features/masters/compliance_master/notice_section_master/presentation/cubit/notice_section_cubit.dart';
 import 'package:k3h_erp_app/features/masters/compliance_master/notice_section_master/presentation/screen/notice_section_master_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_screen.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_stages_summary_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/cubit/procurement_enquiry_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/pages/quotation_details_screen.dart';
@@ -7153,6 +7154,30 @@ final GoRouter goRouter = GoRouter(
                 return ViewPaymentScreen(
                   systemgeneratedCode: systemGeneratedCode,
                   invoiceNumber: invoiceNumber,
+                );
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.materialRequisitionSummary,
+              path: AppRoutes.materialRequisitionSummary,
+              builder: (context, state) {
+                final queryParameterMaterialRequisition =
+                    state.uri.queryParameters['materialRequisition'];
+
+                final MaterialRequisitionModel? materialRequisition =
+                    queryParameterMaterialRequisition != null
+                        ? MaterialRequisitionModel.fromJson(
+                          jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeComponent(
+                                queryParameterMaterialRequisition,
+                              ),
+                            ),
+                          ),
+                        )
+                        : null;
+                return MaterialRequisitionStagesSummaryScreen(
+                  materialRequisitionModel: materialRequisition!,
                 );
               },
             ),
