@@ -6,8 +6,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/cubit/utils_cubit.dart';
 import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/presentation/cubit/finalize_vendor_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/cubit/grn_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/presentation/cubit/quotation_cubit.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
@@ -434,6 +437,15 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
     }
   }
 
+  Future resetViewState() async {
+    await _materialRequisitionCubit.resetOverview();
+    if (mounted) {
+      context.read<QuotationCubit>().resetState();
+      context.read<FinalizeVendorCubit>().resetState();
+      context.read<GrnCubit>().resetState();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<MaterialRequisitionCubit, MaterialRequisitionState>(
@@ -488,7 +500,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                   child: noDataWidget(message: "No Material Data Found"),
                 );
               }
-              return ListView.builder(
+              return ListView.separated(
                 controller: scrollController,
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 itemCount:
@@ -497,6 +509,8 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                         .materialRequisitionList
                         .length +
                     1,
+                separatorBuilder:
+                    (context, index) => verticalSpacing(height: 12),
                 itemBuilder: (context, index) {
                   if (index == state.materialRequisitionList.length) {
                     return state.materialRequisitionList.length <
@@ -516,7 +530,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                               materialRequisition
                                   .totalInvoiceAdjustmentAmount));
                   return Container(
-                    margin: EdgeInsets.only(bottom: 10),
                     padding: EdgeInsets.all(16),
                     decoration: commonCardDecoration(),
                     child: Column(
@@ -535,8 +548,6 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                   children: [
                                     GestureDetector(
                                       onTap: () async {
-                                        await _materialRequisitionCubit
-                                            .resetOverview();
                                         await goRouter.pushNamed(
                                           AppRoutes.viewMaterialRequisition,
                                           queryParameters: {
@@ -565,6 +576,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                                 ),
                                           },
                                         );
+                                        await resetViewState();
                                       },
                                       child: Text(
                                         materialRequisition.systemGeneratedCode,
@@ -642,8 +654,8 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                   },
                                 ),
                                 CustomIconButton(
-                                  onPressed: () {
-                                    goRouter.pushNamed(
+                                  onPressed: () async {
+                                    await goRouter.pushNamed(
                                       AppRoutes.materialRequisitionSummary,
                                       queryParameters: {
                                         "materialRequisition":
@@ -656,6 +668,8 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                                             ),
                                       },
                                     );
+                                    await _materialRequisitionCubit
+                                        .clearSummary();
                                   },
                                   icon: Icon(
                                     LucideIcons.listChecks,

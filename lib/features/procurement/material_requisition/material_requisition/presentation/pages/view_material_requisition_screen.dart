@@ -468,7 +468,6 @@ class _ViewMaterialRequisitionScreenState
     final invoices = materialRequisition?.materialRequisitionInvoiceData ?? [];
     double sum(num Function(dynamic i) pick) =>
         invoices.fold<double>(0, (total, i) => total + pick(i).toDouble());
-    // Per-invoice payable = Amount - Debit Note - Credit Note - Retention
     double payableOf(dynamic i) =>
         i.invoiceAmount -
         i.debitNoteAmount -

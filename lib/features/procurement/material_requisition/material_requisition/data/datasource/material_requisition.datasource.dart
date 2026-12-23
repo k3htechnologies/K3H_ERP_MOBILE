@@ -56,6 +56,12 @@ abstract interface class MaterialRequisitionDatasource {
     required int projectId,
     Map<String, dynamic>? queryParams,
   });
+  Future<Map<String, dynamic>>
+  apicallPullMaterialRequisitionStagesSummaryForExport({
+    required int materialRequisitionId,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
+  });
 }
 
 class MaterialRequisitionDataSourceImpl
@@ -434,6 +440,50 @@ class MaterialRequisitionDataSourceImpl
     } catch (error) {
       if (error is TokenExpiredException) {
         return await apicallPullMaterialRequisitionStagesSummary(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          queryParams: queryParams,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>>
+  apicallPullMaterialRequisitionStagesSummaryForExport({
+    required int materialRequisitionId,
+    required int projectId,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    try {
+      String pullMaterialRequisitionStagesSummaryUrl({
+        required int materialRequisitionId,
+        required int projectId,
+        Map<String, dynamic>? queryParams,
+      }) {
+        String url =
+            "MaterialRequisition/PullMaterialRequisitionStagesSummary"
+            "?MaterialRequisitionId=$materialRequisitionId"
+            "&ProjectId=$projectId";
+        url += queryParamsFormatter(queryParams: queryParams);
+        return url;
+      }
+
+      var networkResponse = await baseClient.getRequestWithAuthentication(
+        pullMaterialRequisitionStagesSummaryUrl(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          queryParams: queryParams,
+        ),
+      );
+      return {
+        'data': networkResponse["data"],
+        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
+      };
+    } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apicallPullMaterialRequisitionStagesSummaryForExport(
           materialRequisitionId: materialRequisitionId,
           projectId: projectId,
           queryParams: queryParams,

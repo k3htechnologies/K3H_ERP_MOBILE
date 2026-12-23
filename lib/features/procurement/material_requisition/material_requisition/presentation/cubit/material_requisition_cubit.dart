@@ -463,6 +463,10 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     );
   }
 
+  Future clearSummary() async {
+    emit(state.copyWith(materialRequisitionStagesSummaryList: []));
+  }
+
   Future getMaterialRequisitionStagesSummaryList({
     required BuildContext context,
     required int materialRequisitionId,
@@ -515,6 +519,36 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
       context: context,
       materialRequisitionId: materialRequisitionId,
       projectId: projectId,
+    );
+  }
+
+  Future exportMaterialRequisitionSummaryExcel(
+    BuildContext context, {
+    required int materialRequisitionId,
+    required int projectId,
+  }) async {
+    DialogHelper.showProcessingOverlay(context);
+    var result = await _materialRequisitionRepository
+        .getMaterialRequisitionStagesSummaryForExport(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          queryParams: {
+            "ExportType": "Excel",
+            "MaterialSubMaterial": state.searchTextSummary,
+          },
+        );
+    goRouter.pop();
+    result.fold(
+      (failure) {
+        showErrorMessage(context, 'Error', failure.message);
+      },
+      (response) {
+        showSuccessMessage(context, subTitle: 'Successfully Exported as EXCEL');
+        exportExcelOrPdfMobile(
+          response["data"],
+          "Material Requisition Stages Summary ${DateTime.now()}.xlsx",
+        );
+      },
     );
   }
 }

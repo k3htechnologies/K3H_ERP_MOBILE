@@ -15,6 +15,10 @@ class GrnCubit extends Cubit<GrnState> {
   GrnCubit() : super(GrnState.initial());
   GrnRepository grnRepository = serviceLocator<GrnRepository>();
   void search(String query) => emit(state.copyWith(searchText: query));
+  Future resetState() async {
+    emit(state.copyWith(grnList: [], materialList: []));
+  }
+
   Future getGrnList({
     required BuildContext context,
     required int materialRequisitionId,

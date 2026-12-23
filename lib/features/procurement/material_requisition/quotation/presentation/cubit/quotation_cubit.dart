@@ -40,6 +40,10 @@ class QuotationCubit extends Cubit<QuotationState> {
     );
   }
 
+  Future resetState() async {
+    emit(state.copyWith(vendorQuotationList: [],));
+  }
+
   Future<void> getSelectedVendorForQuotation({
     required BuildContext context,
     required int materialRequisitionId,

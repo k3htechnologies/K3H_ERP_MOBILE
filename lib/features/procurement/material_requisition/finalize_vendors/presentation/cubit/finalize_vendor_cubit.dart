@@ -14,6 +14,11 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
   FinalizeVendorCubit() : super(FinalizeVendorState.initial());
   final FinalizeVendorRepository finalizeVendorRepository =
       serviceLocator<FinalizeVendorRepository>();
+
+  Future resetState() async {
+    emit(state.copyWith(materialWiseQuotationList: []));
+  }
+
   Future<bool> addFinalizedVendor({
     required BuildContext context,
     required int materialRequisitionId,
