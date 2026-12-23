@@ -551,4 +551,33 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
       },
     );
   }
+
+  Future<MaterialRequisitionModel?> getMaterialRequisitionDetails({
+    required BuildContext context,
+    required int projectId,
+    required int materialRequisitionId,
+  }) async {
+    emit(state.copyWith(isLoading: true));
+    var result = await _materialRequisitionRepository
+        .getMaterialRequisitionDetails(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+        );
+    return result.fold(
+      (failure) {
+        emit(state.copyWith(isLoading: false));
+        showErrorMessage(context, 'Error', failure.message);
+        return null;
+      },
+      (response) {
+        emit(state.copyWith(isLoading: false));
+        final list = response['data'] as List<MaterialRequisitionModel>;
+        if (list.isEmpty) {
+          showErrorMessage(context, 'Error', 'Material requisition not found');
+          return null;
+        }
+        return list.first;
+      },
+    );
+  }
 }

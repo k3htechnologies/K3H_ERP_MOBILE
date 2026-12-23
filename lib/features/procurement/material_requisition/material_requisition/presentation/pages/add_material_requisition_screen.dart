@@ -70,12 +70,21 @@ class _AddMaterialRequisitionScreenState
   void _prefill() {
     if (!_isEditMode) return;
     final initial = widget.materialRequisitionModel!;
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       DialogHelper.showProcessingOverlay(context);
-      var overlayShown = true;
+
       try {
-        final model = initial;
+        final model = await _materialRequisitionCubit
+            .getMaterialRequisitionDetails(
+              context: context,
+              projectId: initial.projectId,
+              materialRequisitionId: initial.materialRequisitionId,
+            );
+
+        if (!mounted || model == null) return;
+
         _details = model;
         selectedDocuments.fileNameList =
             model.attachmentsURL.isNotEmpty
@@ -89,6 +98,7 @@ class _AddMaterialRequisitionScreenState
           (e) => e['zAttributesId'] == model.projectId,
           orElse: () => {'zAttributesId': model.projectId, 'DisplayName': ''},
         );
+
         final status = await _materialRequisitionCubit.fetchProjectSetupStatus(
           context: context,
           projectId: model.projectId,
@@ -96,12 +106,10 @@ class _AddMaterialRequisitionScreenState
         );
         if (!mounted) return;
         _projectSetupStatus.value = status;
-      } catch (e) {
-        debugPrint(e.toString());
+      } catch (e, stackTrace) {
+        debugPrint('$e\n$stackTrace');
       } finally {
-        if (overlayShown && mounted) {
-          goRouter.pop();
-        }
+        if (mounted) goRouter.pop();
       }
     });
   }
