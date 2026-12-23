@@ -22,6 +22,7 @@ import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
 import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class FinalizeVendorScreen extends StatefulWidget {
   final MaterialRequisitionModel overview;
@@ -608,33 +609,46 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
     MaterialWiseQuotationModel item,
     MaterialWiseVendorQuotationModel vendor,
   ) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {},
-      child: ApproveRejectWidget(
-        actionTitle: vendor.approvalStatus,
-        showApproval: vendor.isApproval,
-        popupTitle: 'Finalize Vendor',
-        subTitle: _vendorSubTitle(vendor),
-        onApprove:
-            (value) => _submitApproval(
-              item: item,
-              vendor: vendor,
-              isApproved: true,
-              remark: value,
+    return Row(
+      spacing: 10,
+      children: [
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {},
+            child: ApproveRejectWidget(
+              actionTitle: vendor.approvalStatus,
+              showApproval: vendor.isApproval,
+              popupTitle: 'Finalize Vendor',
+              subTitle: _vendorSubTitle(vendor),
+              onApprove:
+                  (value) => _submitApproval(
+                    item: item,
+                    vendor: vendor,
+                    isApproved: true,
+                    remark: value,
+                  ),
+              onReject:
+                  (value) => _submitApproval(
+                    item: item,
+                    vendor: vendor,
+                    isApproved: false,
+                    remark: value,
+                  ),
+              onThirdTap:
+                  vendor.approvalStatus.trim().isEmpty
+                      ? null
+                      : () => _openApprovalHistory(item, vendor),
             ),
-        onReject:
-            (value) => _submitApproval(
-              item: item,
-              vendor: vendor,
-              isApproved: false,
-              remark: value,
-            ),
-        onThirdTap:
-            vendor.approvalStatus.trim().isEmpty
-                ? null
-                : () => _openApprovalHistory(item, vendor),
-      ),
+          ),
+        ),
+        // TODO : REVOKE FUNCTIONALITY
+        CustomIconButton(
+          onPressed: () {},
+          backgroundColor: AppColor.lightRed2,
+          icon: Icon(LucideIcons.undo2, size: 18, color: AppColor.red),
+        ),
+      ],
     );
   }
 

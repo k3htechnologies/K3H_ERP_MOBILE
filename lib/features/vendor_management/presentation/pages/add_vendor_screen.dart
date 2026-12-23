@@ -19,6 +19,8 @@ import 'package:k3h_erp_app/widgets/address/address_widget.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/app_bar/search_widget.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
+import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
+import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/chip_style_tab_bar.dart';
 import 'package:k3h_erp_app/widgets/custom_multi_file_picker.dart';
 import 'package:k3h_erp_app/widgets/dropdown/custom_dropdown.dart';
@@ -261,9 +263,7 @@ class _AddVendorScreenState extends State<AddVendorScreen>
     searchC,
     allSubMaterialList,
     filteredMaterialList,
-    (item, q) =>
-        item.subMaterialName.toLowerCase().contains(q) ||
-        item.materialName.toLowerCase().contains(q),
+    (item, q) => item.materialName.toLowerCase().contains(q),
   );
 
   void _searchContractList() => _search<SpecificationMasterModel>(
@@ -283,6 +283,18 @@ class _AddVendorScreenState extends State<AddVendorScreen>
       list.add(item);
     }
     selected.value = list;
+  }
+
+  void _toggleSelectAllMaterials(bool allSelected) {
+    final visible = filteredMaterialList.value;
+    final visibleIds = visible.map((e) => e.subMaterialMasterId).toSet();
+
+    final others =
+        selectedMaterials.value
+            .where((e) => !visibleIds.contains(e.subMaterialMasterId))
+            .toList();
+
+    selectedMaterials.value = allSelected ? others : [...others, ...visible];
   }
 
   void _toggleMaterialSelection(SubMaterialMasterModel item) =>
@@ -857,6 +869,7 @@ class _AddVendorScreenState extends State<AddVendorScreen>
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
+        spacing: 10,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SearchWidget(
@@ -866,7 +879,54 @@ class _AddVendorScreenState extends State<AddVendorScreen>
               _searchMaterialList();
             },
           ),
-          verticalSpacing(),
+          ValueListenableBuilder<List<SubMaterialMasterModel>>(
+            valueListenable: filteredMaterialList,
+            builder: (context, list, _) {
+              return ValueListenableBuilder<List<SubMaterialMasterModel>>(
+                valueListenable: selectedMaterials,
+                builder: (context, selectedList, _) {
+                  final selectedIds =
+                      selectedList.map((e) => e.subMaterialMasterId).toSet();
+                  final allSelected =
+                      list.isNotEmpty &&
+                      list.every(
+                        (e) => selectedIds.contains(e.subMaterialMasterId),
+                      );
+
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _toggleSelectAllMaterials(allSelected),
+                        child: AbsorbPointer(
+                          child: CustomCheckBox(
+                            key: ValueKey(allSelected),
+                            isSelected: allSelected,
+                            title: '${allSelected ? "Deselect" : "Select"} All',
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColor.lightBlue,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          "Selected: ${selectedList.length}",
+                          style: AppTextStyle.ts12SB(color: AppColor.primary),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
           Expanded(
             child: BlocBuilder<VendorCubit, VendorState>(
               builder: (context, state) {
@@ -932,20 +992,17 @@ class _AddVendorScreenState extends State<AddVendorScreen>
                                       ],
                                     ),
                                   ),
-                                  IconButton(
-                                    onPressed:
-                                        () => _toggleMaterialSelection(item),
-                                    icon: Icon(
-                                      isSelected
-                                          ? Icons.delete_outline
-                                          : Icons.add,
-                                      size: 18,
-                                      color:
-                                          isSelected
-                                              ? Colors.red
-                                              : AppColor.black,
-                                    ),
-                                  ),
+                                  isSelected
+                                      ? CustomIconButton.delete(
+                                        onPressed:
+                                            () =>
+                                                _toggleMaterialSelection(item),
+                                      )
+                                      : CustomIconButton.add(
+                                        onPressed:
+                                            () =>
+                                                _toggleMaterialSelection(item),
+                                      ),
                                 ],
                               ),
                             );
@@ -1043,20 +1100,18 @@ class _AddVendorScreenState extends State<AddVendorScreen>
                                       ],
                                     ),
                                   ),
-                                  IconButton(
-                                    onPressed:
-                                        () => _toggleContractSelection(item),
-                                    icon: Icon(
-                                      isSelected
-                                          ? Icons.delete_outline
-                                          : Icons.add,
-                                      size: 18,
-                                      color:
-                                          isSelected
-                                              ? Colors.red
-                                              : AppColor.black,
-                                    ),
-                                  ),
+
+                                  isSelected
+                                      ? CustomIconButton.delete(
+                                        onPressed:
+                                            () =>
+                                                _toggleContractSelection(item),
+                                      )
+                                      : CustomIconButton.add(
+                                        onPressed:
+                                            () =>
+                                                _toggleContractSelection(item),
+                                      ),
                                 ],
                               ),
                             );

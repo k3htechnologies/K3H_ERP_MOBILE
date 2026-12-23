@@ -447,7 +447,9 @@ class _ViewMaterialRequisitionScreenState
                                         overview: overview!,
                                         loadOverview: _loadOverview,
                                       ),
-                                      _ => _overView(overview),
+                                      // TODO : INVOICE SCREENS
+                                      MaterialRequisitionTab.invoice =>
+                                        Container(),
                                     },
                                   )
                                   .toList(),

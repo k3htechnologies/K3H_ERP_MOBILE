@@ -343,6 +343,8 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                   isDisabled: _isEditDisabled,
                   onPressed: () => _startEdit(terms),
                 ),
+              // TODO: CLEAR QUOTATION FUNCTIONALITY
+              CustomButton(onPressed: () {}, text: 'Clear'),
             ],
           ),
           if (!editing)

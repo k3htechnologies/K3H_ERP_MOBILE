@@ -23,6 +23,7 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
     required int materialRequisitionId,
     required String materialRequisitionDetailId,
     required MultiFilePickerModel purchaseOrder,
+    required MultiFilePickerModel supportiveDocument,
   }) async {
     List<Map<String, dynamic>> fileList = [];
     for (int i = 0; i < purchaseOrder.fileNameList.length; i++) {
@@ -33,6 +34,14 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
         "fileName": purchaseOrder.fileNameList[i],
       });
     }
+    for (int i = 0; i < supportiveDocument.fileNameList.length; i++) {
+      if (supportiveDocument.fileNameList[i].contains("http")) continue;
+      fileList.add({
+        "key": "SupportingDocumentURL",
+        "value": supportiveDocument.fileBytesList[i],
+        "fileName": supportiveDocument.fileNameList[i],
+      });
+    }
     var result = await purchaseOrderRepository.addUpdatePurchaseOrder(
       body: {
         "ProjectId": projectId.toString(),
@@ -40,6 +49,7 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
         "MaterialRequisitionPurchaseOrderId": '0',
         "MaterialRequisitionDetailId": materialRequisitionDetailId,
         "RemovePurchaseOrderURL": purchaseOrder.deletedFileList,
+        "RemoveSupportingDocumentURL": supportiveDocument.deletedFileList,
       },
       fileList: fileList,
     );
@@ -89,17 +99,29 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
     required String uniqueKey,
     required String remarks,
     required String termsCondition,
+    required MultiFilePickerModel supportiveDocument,
   }) async {
+    List<Map<String, dynamic>> fileList = [];
+
+    for (int i = 0; i < supportiveDocument.fileNameList.length; i++) {
+      if (supportiveDocument.fileNameList[i].contains("http")) continue;
+      fileList.add({
+        "key": "SupportingDocumentURL",
+        "value": supportiveDocument.fileBytesList[i],
+        "fileName": supportiveDocument.fileNameList[i],
+      });
+    }
     DialogHelper.showProcessingOverlay(context);
     var result = await purchaseOrderRepository.generatePurchaseOrder(
       body: {
-        "ProjectId": projectId,
+        "ProjectId": projectId.toString(),
         "MaterialRequisitionDetailId": materialRequisitionDetailId,
-        "MaterialRequisitionId": materialRequisitionId,
+        "MaterialRequisitionId": materialRequisitionId.toString(),
         "Uniquekey": uniqueKey,
         "Remarks": remarks,
         "TermsCondition": termsCondition,
       },
+      fileList: fileList,
     );
     goRouter.pop();
     result.fold(

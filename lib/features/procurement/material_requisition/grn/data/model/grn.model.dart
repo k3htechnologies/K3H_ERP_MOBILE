@@ -5,6 +5,7 @@ class GRNModel {
   String uniquekey;
   int projectId;
   int materialRequisitionId;
+  String systemGeneratedCode;
   String challanNumber;
   String vehicleNumber;
   String uploadChallanUrl;
@@ -30,6 +31,7 @@ class GRNModel {
     required this.uniquekey,
     required this.projectId,
     required this.materialRequisitionId,
+    required this.systemGeneratedCode,
     required this.challanNumber,
     required this.vehicleNumber,
     required this.uploadChallanUrl,
@@ -56,6 +58,7 @@ class GRNModel {
     uniquekey: parseValue<String>(json, "Uniquekey"),
     projectId: parseValue<int>(json, "ProjectId"),
     materialRequisitionId: parseValue<int>(json, "MaterialRequisitionId"),
+    systemGeneratedCode: parseValue<String>(json, "SystemGeneratedCode"),
     challanNumber: parseValue<String>(json, "ChallanNumber"),
     vehicleNumber: parseValue<String>(json, "VehicleNumber"),
     uploadChallanUrl: parseValue<String>(json, "UploadChallanURL"),
@@ -95,6 +98,7 @@ class GRNModel {
     "Uniquekey": uniquekey,
     "ProjectId": projectId,
     "MaterialRequisitionId": materialRequisitionId,
+    "SystemGeneratedCode": systemGeneratedCode,
     "ChallanNumber": challanNumber,
     "VehicleNumber": vehicleNumber,
     "UploadChallanURL": uploadChallanUrl,

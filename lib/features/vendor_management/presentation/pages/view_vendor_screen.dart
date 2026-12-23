@@ -15,14 +15,14 @@ import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../widgets/custom_chip_for_status_widget.dart';
 
-class VendorViewScreen extends StatefulWidget {
+class ViewVendorScreen extends StatefulWidget {
   final VendorModel vendor;
-  const VendorViewScreen({super.key, required this.vendor});
+  const ViewVendorScreen({super.key, required this.vendor});
   @override
-  State<VendorViewScreen> createState() => _VendorViewScreenState();
+  State<ViewVendorScreen> createState() => _ViewVendorScreenState();
 }
 
-class _VendorViewScreenState extends State<VendorViewScreen>
+class _ViewVendorScreenState extends State<ViewVendorScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   @override

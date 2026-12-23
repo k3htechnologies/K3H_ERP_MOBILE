@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_html/flutter_html.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/models/file_picker.model.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/di/app_dependencies.dart';
@@ -15,6 +16,7 @@ import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/custom_multi_file_picker.dart';
 import 'package:k3h_erp_app/widgets/dropdown/custom_multi_select_pop_up.dart';
+import 'package:k3h_erp_app/widgets/section_card.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 
 class AddPurchaseOrderScreen extends StatefulWidget {
@@ -43,6 +45,11 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
   final ValueNotifier<List<Map<String, dynamic>>?> _selectedTermAndCondition =
       ValueNotifier(null);
   MultiFilePickerModel selectedDocumentFile = MultiFilePickerModel(
+    fileBytesList: [],
+    fileNameList: [],
+    deletedFileList: "",
+  );
+  MultiFilePickerModel selectedSupportiveDocumentFile = MultiFilePickerModel(
     fileBytesList: [],
     fileNameList: [],
     deletedFileList: "",
@@ -106,6 +113,7 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
             _selectedTermAndCondition.value != null
                 ? _selectedTermAndCondition.value!.first['Description']
                 : null,
+        supportiveDocument: selectedSupportiveDocumentFile,
       );
     } else {
       _purchaseOrderCubit.addPurchaseOrder(
@@ -114,6 +122,7 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
         materialRequisitionDetailId: widget.materialRequisitionDetailId,
         materialRequisitionId: widget.materialRequisitionId,
         purchaseOrder: selectedDocumentFile,
+        supportiveDocument: selectedSupportiveDocumentFile,
       );
     }
   }
@@ -242,6 +251,31 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
                         },
                       ),
                     ],
+                    CustomMultiFilePicker(
+                      title: "Supporting Documents",
+                      filePickType: FilePickType.kycDocument,
+                      initialFileList:
+                          selectedSupportiveDocumentFile.fileNameList,
+                      maxFiles: 2,
+                      onFilePickedCallback: (bytesList, fileNameList) {
+                        selectedSupportiveDocumentFile.fileNameList =
+                            fileNameList;
+                        selectedSupportiveDocumentFile.fileBytesList =
+                            bytesList;
+                      },
+                      onFileDeleteCallback: (
+                        fileBytesList,
+                        fileNameList,
+                        deletedFile,
+                      ) {
+                        selectedSupportiveDocumentFile.fileNameList =
+                            fileNameList;
+                        selectedSupportiveDocumentFile.fileBytesList =
+                            fileBytesList;
+                        selectedSupportiveDocumentFile.deletedFileList =
+                            deletedFile;
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -257,26 +291,47 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
                   final isHtml =
                       description.contains('<') && description.contains('>');
                   return SingleChildScrollView(
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10.0),
-                      decoration: commonCardDecoration(),
-                      child:
-                          isHtml
-                              ? Html(
-                                data: description,
-                                style: {
-                                  "body": Style(
-                                    fontSize: FontSize(14),
-                                    margin: Margins.zero,
-                                    padding: HtmlPaddings.zero,
+                    child: SectionCard(
+                      title: "Terms & Conditions",
+                      titleTextColor: AppColor.black.withValues(alpha: 0.5),
+                      headerBackgroundColor: AppColor.grey20,
+                      maxContentHeight: 0.3.sh,
+                      children: [
+                        Container(
+                          margin: EdgeInsets.only(bottom: 10),
+                          padding: EdgeInsets.all(10.0),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8.0),
+                            border: Border.all(
+                              width: 1,
+                              color: AppColor.grey.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 10),
+                              isHtml
+                                  ? Html(
+                                    data: description,
+                                    style: {
+                                      "body": Style(
+                                        fontSize: FontSize(14),
+                                        margin: Margins.zero,
+                                        padding: HtmlPaddings.zero,
+                                      ),
+                                    },
+                                  )
+                                  : Text(
+                                    description,
+                                    style: AppTextStyle.ts14R(
+                                      color: AppColor.grey,
+                                    ),
                                   ),
-                                },
-                              )
-                              : Text(
-                                description,
-                                style: AppTextStyle.ts14R(color: AppColor.grey),
-                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   );
                 },

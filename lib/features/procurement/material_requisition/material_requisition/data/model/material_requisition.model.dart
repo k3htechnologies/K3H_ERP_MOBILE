@@ -217,6 +217,7 @@ class MaterialRequisitionDetailModel {
   double amount;
   String poSystemGeneratedCode;
   String purchaseOrderURL;
+  String supportingDocumentURL;
   int materialRequisitionPurchaseOrderId;
   String purchaseOrderCreatedBy;
   DateTime? purchaseOrderCreatedDate;
@@ -261,6 +262,7 @@ class MaterialRequisitionDetailModel {
     required this.amount,
     required this.poSystemGeneratedCode,
     required this.purchaseOrderURL,
+    required this.supportingDocumentURL,
     required this.materialRequisitionPurchaseOrderId,
     required this.purchaseOrderCreatedBy,
     required this.purchaseOrderCreatedDate,
@@ -323,6 +325,7 @@ class MaterialRequisitionDetailModel {
     amount: parseValue<double>(json, "Amount"),
     poSystemGeneratedCode: parseValue<String>(json, "POSystemGeneratedCode"),
     purchaseOrderURL: parseValue<String>(json, "PurchaseOrderURL"),
+    supportingDocumentURL: parseValue<String>(json, "SupportingDocumentURL"),
     materialRequisitionPurchaseOrderId: parseValue<int>(
       json,
       "MaterialRequisitionPurchaseOrderId",
@@ -382,6 +385,7 @@ class MaterialRequisitionDetailModel {
     "Amount": amount,
     "POSystemGeneratedCode": poSystemGeneratedCode,
     "PurchaseOrderURL": purchaseOrderURL,
+    "SupportingDocumentURL": supportingDocumentURL,
     "MaterialRequisitionPurchaseOrderId": materialRequisitionPurchaseOrderId,
     "PurchaseOrderCreatedBy": purchaseOrderCreatedBy,
     "PurchaseOrderCreatedDate": purchaseOrderCreatedDate?.toIso8601String(),

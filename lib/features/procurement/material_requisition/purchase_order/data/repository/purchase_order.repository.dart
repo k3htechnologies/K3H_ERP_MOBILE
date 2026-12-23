@@ -15,7 +15,8 @@ abstract interface class PurchaseOrderRepository {
     required int materialRequisitionId,
   });
   Future<Either<Failure, Map<String, dynamic>>> generatePurchaseOrder({
-    required Map<String, dynamic> body,
+    required Map<String, String> body,
+    required List<Map<String, dynamic>> fileList,
   });
 }
 
@@ -62,11 +63,15 @@ class PurchaseOrderRepositoryImpl implements PurchaseOrderRepository {
 
   @override
   Future<Either<Failure, Map<String, dynamic>>> generatePurchaseOrder({
-    required Map<String, dynamic> body,
+    required Map<String, String> body,
+    required List<Map<String, dynamic>> fileList,
   }) async {
     try {
       var result = await purchaseOrderDatasource
-          .apicallGenerateMaterialRequisitionPurchaseOrderPdf(body: body);
+          .apicallGenerateMaterialRequisitionPurchaseOrderPdf(
+            body: body,
+            fileList: fileList,
+          );
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));

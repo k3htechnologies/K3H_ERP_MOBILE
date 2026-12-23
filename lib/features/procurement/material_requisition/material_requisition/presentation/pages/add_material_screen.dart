@@ -515,6 +515,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
       amount: 0,
       poSystemGeneratedCode: '',
       purchaseOrderURL: '',
+      supportingDocumentURL: '',
       materialRequisitionPurchaseOrderId: 0,
       purchaseOrderCreatedBy: '',
       purchaseOrderCreatedDate: null,
@@ -528,7 +529,42 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
     );
   }
 
+  bool _isAlreadyAdded(MaterialRequisitionDetailModel material) {
+    final list = _cubit.state.materialList;
+
+    for (var i = 0; i < list.length; i++) {
+      // SKIP ITEM BEING EDITED, SO IT DOESN'T MATCH ITSELF
+      if (_isEditMode && i == widget.index) continue;
+
+      final e = list[i];
+      if (e.materialRequisitionType != material.materialRequisitionType) {
+        continue;
+      }
+
+      final isSame =
+          material.materialRequisitionType == _inDirect
+              ? e.materialMasterId == material.materialMasterId &&
+                  e.subMaterialMasterId == material.subMaterialMasterId
+              : e.levelId1 == material.levelId1 &&
+                  e.levelId2 == material.levelId2 &&
+                  e.levelId3 == material.levelId3 &&
+                  e.levelId4 == material.levelId4;
+
+      if (isSame) return true;
+    }
+    return false;
+  }
+
   void _saveMaterial(MaterialRequisitionDetailModel material) {
+    if (_isAlreadyAdded(material)) {
+      showErrorMessage(
+        context,
+        'Error',
+        'This Material and Sub Material is already added.',
+      );
+      return;
+    }
+
     if (_isEditMode) {
       _cubit.updateMaterialList(material, widget.index);
     } else {

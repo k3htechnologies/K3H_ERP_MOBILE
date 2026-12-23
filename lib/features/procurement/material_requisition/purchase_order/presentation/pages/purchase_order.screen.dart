@@ -403,7 +403,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                     ),
                                     Row(
                                       crossAxisAlignment:
-                                          CrossAxisAlignment.end,
+                                          CrossAxisAlignment.start,
                                       children: [
                                         buildColumnTitleValue(
                                           title: 'PO Code',
@@ -422,42 +422,89 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                         ),
                                         Row(
                                           spacing: 10,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.end,
                                           children: [
-                                            CustomButton.documentOutline(
-                                              onPressed: () {
-                                                if (hasPo) {
-                                                  showFilePreviewDialog(
-                                                    title:
-                                                        "Purchase Order Document",
-                                                    context,
-                                                    po.purchaseOrderURL.split(
-                                                      ",",
-                                                    ),
-                                                  );
-                                                }
-                                              },
-                                              isDisable: !hasPo,
-                                            ),
-                                            CustomIconButton.delete(
-                                              isDisabled: !canDeletePo,
-                                              onPressed:
-                                                  () => _showPopupToDeletePurchaseOrder(
-                                                    context: context,
-                                                    materialRequisitionPOId:
-                                                        po.materialRequisitionPurchaseOrderId,
-                                                    detailIds:
-                                                        group
-                                                            .map(
-                                                              (e) =>
-                                                                  e.materialRequisitionDetailId
-                                                                      .toString(),
-                                                            )
-                                                            .toList(),
+                                            buildColumnTitleValue(
+                                              title: "PO Document",
+                                              titleTextStyle: greyTitle,
+                                              removeExpanded: true,
+                                              value: po.purchaseOrderURL,
+                                              customValueWidget:
+                                                  CustomButton.documentOutline(
+                                                    onPressed: () {
+                                                      if (hasPo) {
+                                                        showFilePreviewDialog(
+                                                          title:
+                                                              "Purchase Order Document",
+                                                          context,
+                                                          po.purchaseOrderURL
+                                                              .split(","),
+                                                        );
+                                                      }
+                                                    },
+                                                    isDisable: !hasPo,
                                                   ),
+                                            ),
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                bottom: 8.0,
+                                              ),
+                                              child: CustomIconButton.delete(
+                                                isDisabled: !canDeletePo,
+                                                onPressed:
+                                                    () => _showPopupToDeletePurchaseOrder(
+                                                      context: context,
+                                                      materialRequisitionPOId:
+                                                          po.materialRequisitionPurchaseOrderId,
+                                                      detailIds:
+                                                          group
+                                                              .map(
+                                                                (e) =>
+                                                                    e.materialRequisitionDetailId
+                                                                        .toString(),
+                                                              )
+                                                              .toList(),
+                                                    ),
+                                              ),
                                             ),
                                           ],
                                         ),
                                       ],
+                                    ),
+                                    const Divider(
+                                      height: 18,
+                                      color: AppColor.dividerColor,
+                                    ),
+                                    buildColumnTitleValue(
+                                      removeExpanded: true,
+                                      title: "Supporting Document",
+                                      titleTextStyle: greyTitle,
+                                      value: "",
+                                      customValueWidget: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.start,
+                                        children: [
+                                          CustomButton.documentOutline(
+                                            onPressed: () {
+                                              if (po
+                                                  .supportingDocumentURL
+                                                  .isNotEmpty) {
+                                                showFilePreviewDialog(
+                                                  title: "Supporting Document",
+                                                  context,
+                                                  po.supportingDocumentURL
+                                                      .split(","),
+                                                );
+                                              }
+                                            },
+                                            isDisable:
+                                                po
+                                                    .supportingDocumentURL
+                                                    .isEmpty,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -502,7 +549,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                   ),
                                 ],
                               ),
-                              style: AppTextStyle.ts12R(
+                              style: AppTextStyle.ts10R(
                                 color: AppColor.darkBlue,
                               ),
                             ),

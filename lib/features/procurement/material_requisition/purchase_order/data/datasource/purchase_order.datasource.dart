@@ -13,7 +13,8 @@ abstract class PurchaseOrderDatasource {
   });
   Future<Map<String, dynamic>>
   apicallGenerateMaterialRequisitionPurchaseOrderPdf({
-    required Map<String, dynamic> body,
+    required Map<String, String> body,
+    required List<Map<String, dynamic>> fileList,
   });
 }
 
@@ -61,15 +62,18 @@ class PurchaseOrderDatasourceImpl implements PurchaseOrderDatasource {
   @override
   Future<Map<String, dynamic>>
   apicallGenerateMaterialRequisitionPurchaseOrderPdf({
-    required Map<String, dynamic> body,
+    required Map<String, String> body,
+    required List<Map<String, dynamic>> fileList,
   }) async {
     try {
       String generateMaterialRequisitionPurchaseOrderPdf =
           "MaterialRequisitionPurchaseOrder/GenerateMaterialRequisitionPurchaseOrderPdf";
-      var networkResponse = await baseClient.postRequestWithAuthentication(
-        generateMaterialRequisitionPurchaseOrderPdf,
-        body,
-      );
+      var networkResponse = await baseClient
+          .multipartRequestWithAuthenticationBytes(
+            generateMaterialRequisitionPurchaseOrderPdf,
+            fileList,
+            body,
+          );
       return {'totalNumberOfRecord': networkResponse['totalNumberOfRecord']};
     } catch (error) {
       rethrow;

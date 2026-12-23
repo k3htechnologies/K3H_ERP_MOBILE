@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/models/user.model.dart';
-import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expandable_text_column.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/widgets/grn_material_card.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
@@ -341,29 +340,60 @@ class _GRNScreenState extends State<GRNScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          spacing: 10.w,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            buildColumnTitleValue(
-              titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
-              title: "Challan Number",
-              value: grn.challanNumber,
-            ),
-            buildColumnTitleValue(
-              titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
-              title: "Vehicle Number",
-              value: grn.vehicleNumber,
-            ),
-          ],
+        buildRowTitleValue(
+          fixesWidth: 120,
+          titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
+          title: "GRN Code",
+          value: grn.systemGeneratedCode,
         ),
-        Divider(height: 20.h, color: AppColor.dividerColor),
-        ExpandableTextColumn(
+        buildRowTitleValue(
+          fixesWidth: 120,
+          titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
+          title: "PO Code",
+          value: grn.poSystemGeneratedCode,
+        ),
+        Divider(height: 10.h, color: AppColor.dividerColor),
+        buildRowTitleValue(
+          fixesWidth: 120,
+          titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
+          title: "Challan Number",
+          value: grn.challanNumber,
+        ),
+        buildRowTitleValue(
+          fixesWidth: 120,
+          titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
+          title: "Vehicle Number",
+          value: grn.vehicleNumber,
+        ),
+
+        Divider(height: 10.h, color: AppColor.dividerColor),
+        buildRowTitleValue(
+          fixesWidth: 120,
           titleTextStyle: AppTextStyle.ts12M(color: AppColor.grey),
           title: "Remark",
           value: grn.remarks,
+          customValueWidget:
+              grn.remarks.isEmpty
+                  ? null
+                  : GestureDetector(
+                    onTap: () {
+                      DialogHelper.showNoteDialog(
+                        context,
+                        note: grn.remarks,
+                        title: "Remark",
+                      );
+                    },
+                    child: Padding(
+                      padding: EdgeInsets.only(left: 5.sp),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: AppColor.primary,
+                      ),
+                    ),
+                  ),
         ),
-        Divider(height: 20.h, color: AppColor.dividerColor),
+        Divider(height: 10.h, color: AppColor.dividerColor),
         Row(
           spacing: 10.w,
           crossAxisAlignment: CrossAxisAlignment.start,
