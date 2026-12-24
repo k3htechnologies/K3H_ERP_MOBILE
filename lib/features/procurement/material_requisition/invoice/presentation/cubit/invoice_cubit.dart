@@ -20,14 +20,14 @@ class InvoiceCubit extends Cubit<InvoiceState> {
   Future<List<InvoiceModel>> getInvoice({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required BuildContext context,
   }) async {
     emit(state.copyWith(isLoading: true));
     var result = await invoiceRepository.getRequisitionInvoice(
       projectId: projectId,
       materialRequisitionId: materialRequisitionId,
-      uniqueKey: uniqueKey,
+      uniquekey: uniquekey,
     );
     return result.fold(
       (failure) {
@@ -51,7 +51,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
     required BuildContext context,
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required String invoiceNumber,
     required String invoiceAmount,
     required String invoiceDate,
@@ -130,7 +130,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
         await getInvoice(
           projectId: projectId,
           materialRequisitionId: materialRequisitionId,
-          uniqueKey: uniqueKey,
+          uniquekey: uniquekey,
           context: context,
         );
         if (context.mounted) {
@@ -138,7 +138,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
           await grnCubit.getGrnList(
             context: context,
             materialRequisitionId: materialRequisitionId,
-            uniqueKey: uniqueKey,
+            uniquekey: uniquekey,
             projectId: projectId,
           );
         }
@@ -153,7 +153,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
     required BuildContext context,
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionInvoiceId,
     required Map<String, dynamic> selectPaymentMode,
     required Map<String, dynamic> selectedBank,
@@ -206,7 +206,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
         await getInvoice(
           projectId: projectId,
           materialRequisitionId: materialRequisitionId,
-          uniqueKey: uniqueKey,
+          uniquekey: uniquekey,
           context: context,
         );
         if (context.mounted) {
@@ -214,7 +214,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
           await grnCubit.getGrnList(
             context: context,
             materialRequisitionId: materialRequisitionId,
-            uniqueKey: uniqueKey,
+            uniquekey: uniquekey,
             projectId: projectId,
           );
         }
@@ -259,7 +259,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
   Future<List<VendorModel>> getFinalisedVendor({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required BuildContext context,
   }) async {
     DialogHelper.showProcessingOverlay(context);
@@ -267,7 +267,7 @@ class InvoiceCubit extends Cubit<InvoiceState> {
     var result = await invoiceRepository.getFinalisedVendor(
       projectId: projectId,
       materialRequisitionId: materialRequisitionId,
-      uniqueKey: uniqueKey,
+      uniquekey: uniquekey,
     );
     goRouter.pop();
     List<VendorModel> vendors = [];

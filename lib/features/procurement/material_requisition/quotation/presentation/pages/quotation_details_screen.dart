@@ -13,6 +13,7 @@ import 'package:k3h_erp_app/features/procurement/material_requisition/quotation/
 import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
+import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/input_validator.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
@@ -25,13 +26,13 @@ import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 class QuotationDetailScreen extends StatefulWidget {
   final int vendorId;
   final int materialRequisitionId;
-  final String uniqueKey;
+  final String uniquekey;
   final int projectId;
   const QuotationDetailScreen({
     super.key,
     required this.vendorId,
     required this.materialRequisitionId,
-    required this.uniqueKey,
+    required this.uniquekey,
     required this.projectId,
   });
   @override
@@ -88,7 +89,23 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         !isPendingMaterialRequisitionDetail ||
         status == 'CLOSED' ||
         status == 'COMPLETED' ||
-        approval != 'APPROVED';
+        approval != 'PENDING';
+  }
+
+  bool _isClearDisabled(MaterialRequisitionQuotationTermsModel terms) {
+    final overview =
+        context
+            .read<MaterialRequisitionCubit>()
+            .state
+            .materialRequisitionOverview;
+    final approval = overview?.approvalStatus.trim().toUpperCase() ?? '';
+    final hasGrandTotal = terms.grandTotal > 0;
+
+    return !_routeAuthorizationModel.isAction ||
+        _isEditDisabled ||
+        terms.materialRequisitionQuotationTermsId <= 0 ||
+        !hasGrandTotal ||
+        approval != 'PENDING';
   }
 
   VendorQuotationModel? _vendorOf(QuotationState s) => s.vendorQuotationList
@@ -171,13 +188,42 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       terms: terms,
       file: _quotationFile,
       materialRequisitionId: widget.materialRequisitionId,
-      uniqueKey: terms.uniquekey,
+      uniquekey: terms.uniquekey,
       projectId: widget.projectId,
       vendorId: _vendorOf(_cubit.state)?.vendorId ?? 0,
     );
     if (ok && mounted) {
       _snapshot = null;
       _setEditing(false);
+    }
+  }
+
+  Future<void> _showPopupToClearQuoatation({
+    required BuildContext context,
+    required int materialRequisitionQuotationTermsId,
+    required String uniquekey,
+    required int vendorId,
+    required int projectId,
+    required int materialRequisitionId,
+    required String materialRequisitionUniqukey,
+  }) async {
+    var result = await DialogHelper.deleteDialog(
+      context,
+      'You are about to clear a Quotation ?',
+      'Clearing this Quotation will permanently remove all associated data.',
+      deleteButtonTxt: 'Clear',
+    );
+    if (result && context.mounted) {
+      await _cubit.clearQuotation(
+        context: context,
+        materialRequisitionQuotationTermsId:
+            materialRequisitionQuotationTermsId,
+        uniquekey: uniquekey,
+        vendorId: vendorId,
+        projectId: projectId,
+        materialRequisitionId: materialRequisitionId,
+        materialRequisitionUniqukey: materialRequisitionUniqukey,
+      );
     }
   }
 
@@ -311,6 +357,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                   spacing: 2,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 6,
                       children: [
                         Flexible(
@@ -326,10 +373,13 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                                 snackBarTitle: 'Magic Link',
                                 text: vendor.magicLinkUrl,
                               ),
-                          child: const Icon(
-                            Icons.copy,
-                            size: 14,
-                            color: AppColor.primary,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 5.0),
+                            child: const Icon(
+                              Icons.copy,
+                              size: 14,
+                              color: AppColor.primary,
+                            ),
                           ),
                         ),
                       ],
@@ -343,8 +393,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                   isDisabled: _isEditDisabled,
                   onPressed: () => _startEdit(terms),
                 ),
-              // TODO: CLEAR QUOTATION FUNCTIONALITY
-              CustomButton(onPressed: () {}, text: 'Clear'),
             ],
           ),
           if (!editing)
@@ -387,6 +435,37 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
               AppColor.rustOrange,
             ),
           ]),
+          if (!editing)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                CustomButton(
+                  isDisable: _isClearDisabled(terms),
+                  backgroundColor: AppColor.lightBlueBg2,
+                  textColor: AppColor.primary,
+                  text: 'Clear Quotation',
+                  onPressed: () {
+                    if (_isClearDisabled(terms)) return;
+                    _showPopupToClearQuoatation(
+                      context: context,
+                      materialRequisitionQuotationTermsId:
+                          terms.materialRequisitionQuotationTermsId,
+                      uniquekey: terms.uniquekey,
+                      vendorId: terms.vendorId,
+                      projectId: widget.projectId,
+                      materialRequisitionId: widget.materialRequisitionId,
+                      materialRequisitionUniqukey:
+                          context
+                              .read<MaterialRequisitionCubit>()
+                              .state
+                              .materialRequisitionOverview
+                              ?.uniquekey ??
+                          '',
+                    );
+                  },
+                ),
+              ],
+            ),
         ],
       ),
     );

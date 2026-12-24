@@ -67,14 +67,14 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
     required BuildContext context,
     required int projectId,
     required int materialRequisitionPOId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
   }) async {
     DialogHelper.showProcessingOverlay(context);
     var result = await purchaseOrderRepository.deletePurchaseOrder(
       projectId: projectId,
       materialRequisitionPOId: materialRequisitionPOId,
-      uniqueKey: uniqueKey,
+      uniquekey: uniquekey,
       materialRequisitionId: materialRequisitionId,
     );
     goRouter.pop();
@@ -96,7 +96,7 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
     required int projectId,
     required String materialRequisitionDetailId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required String remarks,
     required String termsCondition,
     required MultiFilePickerModel supportiveDocument,
@@ -117,7 +117,7 @@ class PurchaseOrderCubit extends Cubit<PurchaseOrderState> {
         "ProjectId": projectId.toString(),
         "MaterialRequisitionDetailId": materialRequisitionDetailId,
         "MaterialRequisitionId": materialRequisitionId.toString(),
-        "Uniquekey": uniqueKey,
+        "Uniquekey": uniquekey,
         "Remarks": remarks,
         "TermsCondition": termsCondition,
       },

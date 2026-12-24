@@ -16,7 +16,7 @@ abstract interface class GrnDatasource {
   });
   Future<Map<String, dynamic>> apiCallToDeleteGrn({
     required int materialRequisitionGRNId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
     required int projectId,
   });
@@ -109,13 +109,13 @@ class GrnDatasourceImpl implements GrnDatasource {
   @override
   Future<Map<String, dynamic>> apiCallToDeleteGrn({
     required int materialRequisitionGRNId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
     required int projectId,
   }) async {
     try {
       String deleteGRNUrl =
-          "MaterialRequisitionGRN/DeleteMaterialRequisitionGRN?MaterialRequisitionGRNId=$materialRequisitionGRNId&Uniquekey=$uniqueKey&MaterialRequisitionId=$materialRequisitionId&ProjectId=$projectId";
+          "MaterialRequisitionGRN/DeleteMaterialRequisitionGRN?MaterialRequisitionGRNId=$materialRequisitionGRNId&Uniquekey=$uniquekey&MaterialRequisitionId=$materialRequisitionId&ProjectId=$projectId";
       var networkResponse = await baseClient.deleteRequestWithAuthentication(
         deleteGRNUrl,
       );
@@ -127,7 +127,7 @@ class GrnDatasourceImpl implements GrnDatasource {
       if (error is TokenExpiredException) {
         return apiCallToDeleteGrn(
           materialRequisitionGRNId: materialRequisitionGRNId,
-          uniqueKey: uniqueKey,
+          uniquekey: uniquekey,
           materialRequisitionId: materialRequisitionGRNId,
           projectId: projectId,
         );

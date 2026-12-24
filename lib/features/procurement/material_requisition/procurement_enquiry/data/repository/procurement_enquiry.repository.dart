@@ -7,7 +7,7 @@ abstract interface class ProcurementEnquiryRepository {
   Future<Either<Failure, Map<String, dynamic>>> getVendorForEnquiry({
     required int materialRequisitionId,
     required String materialRequisitionDetailId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     Map<String, dynamic>? queryParams,
   });
@@ -25,7 +25,7 @@ class ProcurementEnquiryRepositoryImpl implements ProcurementEnquiryRepository {
   Future<Either<Failure, Map<String, dynamic>>> getVendorForEnquiry({
     required int materialRequisitionId,
     required String materialRequisitionDetailId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     Map<String, dynamic>? queryParams,
   }) async {
@@ -34,7 +34,7 @@ class ProcurementEnquiryRepositoryImpl implements ProcurementEnquiryRepository {
           .apiCallToPullVendorForEnquiry(
             materialRequisitionId: materialRequisitionId,
             materialRequisitionDetailId: materialRequisitionDetailId,
-            uniqueKey: uniqueKey,
+            uniquekey: uniquekey,
             projectId: projectId,
             queryParams: queryParams,
           );

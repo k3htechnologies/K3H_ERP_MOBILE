@@ -7,7 +7,7 @@ abstract interface class InvoiceRepository {
   Future<Either<Failure, Map<String, dynamic>>> getRequisitionInvoice({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   });
   Future<Either<Failure, Map<String, dynamic>>> addUpdateRequisitionInvoice({
     required Map<String, String> body,
@@ -16,7 +16,7 @@ abstract interface class InvoiceRepository {
   Future<Either<Failure, Map<String, dynamic>>> deleteRequisitionInvoice({
     required int projectId,
     required int materialRequisitionInvoiceId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
   });
   Future<Either<Failure, Map<String, dynamic>>> addUpdateRequisitionPayment({
@@ -31,7 +31,7 @@ abstract interface class InvoiceRepository {
   Future<Either<Failure, Map<String, dynamic>>> getFinalisedVendor({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   });
 }
 
@@ -42,13 +42,13 @@ class InvoiceRepositoryImpl implements InvoiceRepository {
   Future<Either<Failure, Map<String, dynamic>>> getRequisitionInvoice({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   }) async {
     try {
       var result = await invoiceDatasource.apicallGetMaterialRequisitionInvoice(
         projectId: projectId,
         materialRequisitionId: materialRequisitionId,
-        uniqueKey: uniqueKey,
+        uniquekey: uniquekey,
       );
       return right(result);
     } catch (error) {
@@ -77,7 +77,7 @@ class InvoiceRepositoryImpl implements InvoiceRepository {
   Future<Either<Failure, Map<String, dynamic>>> deleteRequisitionInvoice({
     required int projectId,
     required int materialRequisitionInvoiceId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
   }) async {
     try {
@@ -85,7 +85,7 @@ class InvoiceRepositoryImpl implements InvoiceRepository {
           .apicallDeleteMaterialRequisitionInvoice(
             projectId: projectId,
             materialRequisitionInvoiceId: materialRequisitionInvoiceId,
-            uniqueKey: uniqueKey,
+            uniquekey: uniquekey,
             materialRequisitionId: materialRequisitionId,
           );
       return right(result);
@@ -133,13 +133,13 @@ class InvoiceRepositoryImpl implements InvoiceRepository {
   Future<Either<Failure, Map<String, dynamic>>> getFinalisedVendor({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   }) async {
     try {
       var result = await invoiceDatasource.apicallPullFinalizedVendor(
         projectId: projectId,
         materialRequisitionId: materialRequisitionId,
-        uniqueKey: uniqueKey,
+        uniquekey: uniquekey,
       );
       return right(result);
     } catch (error) {

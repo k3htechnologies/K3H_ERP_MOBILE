@@ -16,7 +16,7 @@ abstract interface class GrnRepository {
   });
   Future<Either<Failure, Map<String, dynamic>>> deleteGrn({
     required int materialRequisitionGRNId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
     required int projectId,
   });
@@ -71,14 +71,14 @@ class GrnRepositoryImpl implements GrnRepository {
   @override
   Future<Either<Failure, Map<String, dynamic>>> deleteGrn({
     required int materialRequisitionGRNId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
     required int projectId,
   }) async {
     try {
       var result = await grnDatasource.apiCallToDeleteGrn(
         materialRequisitionGRNId: materialRequisitionGRNId,
-        uniqueKey: uniqueKey,
+        uniquekey: uniquekey,
         materialRequisitionId: materialRequisitionId,
         projectId: projectId,
       );

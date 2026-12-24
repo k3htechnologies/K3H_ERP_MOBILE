@@ -125,7 +125,7 @@ class _AddMaterialRequisitionScreenState
       if (details == null) return;
       _materialRequisitionCubit.updateMaterialRequisition(
         materialRequisitionId: details.materialRequisitionId,
-        uniqueKey: details.uniquekey,
+        uniquekey: details.uniquekey,
         index: widget.index!,
         attachments: selectedDocuments,
         context: context,

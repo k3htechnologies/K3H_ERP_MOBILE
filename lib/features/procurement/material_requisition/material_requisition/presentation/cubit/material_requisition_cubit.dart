@@ -194,7 +194,7 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
   Future updateMaterialRequisition({
     required BuildContext context,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     required String remarks,
     required MultiFilePickerModel attachments,
@@ -206,7 +206,7 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
       "MaterialRequisitionId": materialRequisitionId.toString(),
       "ProjectId": projectId.toString(),
       "Remarks": remarks,
-      "Uniquekey": uniqueKey,
+      "Uniquekey": uniquekey,
       "RemoveAttachmentsURL": attachments.deletedFileList,
       "MaterialRequisitionDetailJSON": jsonEncode(
         materialRequisitionDetailJSON.map((e) => e.toJsonPayload()).toList(),
@@ -262,7 +262,7 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
         .deleteMaterialRequisition(
           projectId: materialRequisitionModel.projectId,
           materialRequisitionId: materialRequisitionModel.materialRequisitionId,
-          uniqueKey: materialRequisitionModel.uniquekey,
+          uniquekey: materialRequisitionModel.uniquekey,
         );
     goRouter.pop();
     deleteResult.fold(
@@ -299,7 +299,7 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
     var result = await _materialRequisitionRepository.closeMaterialRequisition(
       projectId: materialRequisitionModel.projectId,
       materialRequisitionId: materialRequisitionModel.materialRequisitionId,
-      uniqueKey: materialRequisitionModel.uniquekey,
+      uniquekey: materialRequisitionModel.uniquekey,
       type: type,
       closeCompletionRemark: closeCompletionRemark,
     );

@@ -7,7 +7,7 @@ abstract interface class ProcurementEnquiryDatasource {
   Future<Map<String, dynamic>> apiCallToPullVendorForEnquiry({
     required int materialRequisitionId,
     required String materialRequisitionDetailId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     Map<String, dynamic>? queryParams,
   });
@@ -22,7 +22,7 @@ class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
   Future<Map<String, dynamic>> apiCallToPullVendorForEnquiry({
     required int materialRequisitionId,
     required String materialRequisitionDetailId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     Map<String, dynamic>? queryParams,
   }) async {
@@ -30,7 +30,7 @@ class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
       String pullVendorForEnquiryUrl({
         required int materialRequisitionId,
         required String materialRequisitionDetailId,
-        required String uniqueKey,
+        required String uniquekey,
         required int projectId,
         Map<String, dynamic>? queryParams,
       }) {
@@ -38,7 +38,7 @@ class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
             "MaterialRequisitionForEnquiry/PullVendorForEnquiry"
             "?MaterialRequisitionId=$materialRequisitionId"
             "&MaterialRequisitionDetailId=$materialRequisitionDetailId"
-            "&Uniquekey=$uniqueKey"
+            "&Uniquekey=$uniquekey"
             "&ProjectId=$projectId";
         url += queryParamsFormatter(queryParams: queryParams);
         return url;
@@ -48,7 +48,7 @@ class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
         pullVendorForEnquiryUrl(
           materialRequisitionId: materialRequisitionId,
           materialRequisitionDetailId: materialRequisitionDetailId,
-          uniqueKey: uniqueKey,
+          uniquekey: uniquekey,
           projectId: projectId,
           queryParams: queryParams,
         ),
@@ -60,6 +60,15 @@ class ProcurementEnquiryDatasourceImpl implements ProcurementEnquiryDatasource {
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (e) {
+      if (e is TokenExpiredException) {
+        apiCallToPullVendorForEnquiry(
+          materialRequisitionId: materialRequisitionId,
+          materialRequisitionDetailId: materialRequisitionDetailId,
+          uniquekey: uniquekey,
+          projectId: projectId,
+          queryParams: queryParams,
+        );
+      }
       rethrow;
     }
   }

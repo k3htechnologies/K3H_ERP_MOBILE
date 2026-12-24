@@ -141,7 +141,7 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
       return;
     }
     final grn = widget.grnModel;
-    final uniqueKey =
+    final uniquekey =
         _materialRequisitionCubit
             .state
             .materialRequisitionOverview
@@ -165,7 +165,7 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
         remark: _remarkC.text.trim(),
         challan: _challan,
         proofOfDocument: _proof,
-        materialRequisitonUniqueKey: uniqueKey,
+        materialRequisitonUniqueKey: uniquekey,
         index: widget.index!,
         uniquekey: grn.uniquekey,
       );
@@ -182,7 +182,7 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
         remark: _remarkC.text.trim(),
         challan: _challan,
         proofOfDocument: _proof,
-        materialRequisitonUniqueKey: uniqueKey,
+        materialRequisitonUniqueKey: uniquekey,
       );
     }
   }

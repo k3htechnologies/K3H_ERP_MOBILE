@@ -22,12 +22,12 @@ class GrnCubit extends Cubit<GrnState> {
   Future getGrnList({
     required BuildContext context,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
   }) async {
     var result = await grnRepository.pullGrnList(
       materialRequisitionId: materialRequisitionId,
-      uniqueyKey: uniqueKey,
+      uniqueyKey: uniquekey,
       projectId: projectId,
     );
     result.fold(
@@ -99,7 +99,7 @@ class GrnCubit extends Cubit<GrnState> {
         getGrnList(
           context: context,
           materialRequisitionId: materialRequisitionId,
-          uniqueKey: materialRequisitonUniqueKey,
+          uniquekey: materialRequisitonUniqueKey,
           projectId: projectId,
         );
       },
@@ -175,7 +175,7 @@ class GrnCubit extends Cubit<GrnState> {
     DialogHelper.showProcessingOverlay(context);
     var result = await grnRepository.deleteGrn(
       materialRequisitionGRNId: grnModel.materialRequisitionGrnId,
-      uniqueKey: grnModel.uniquekey,
+      uniquekey: grnModel.uniquekey,
       materialRequisitionId: grnModel.materialRequisitionId,
       projectId: projectId,
     );

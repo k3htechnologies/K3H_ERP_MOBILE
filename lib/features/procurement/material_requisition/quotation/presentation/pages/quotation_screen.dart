@@ -29,7 +29,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
     _quotationCubit.getSelectedVendorForQuotation(
       context: context,
       materialRequisitionId: widget.overview.materialRequisitionId,
-      uniqueKey: widget.overview.uniquekey,
+      uniquekey: widget.overview.uniquekey,
       projectId: widget.overview.projectId,
     );
     super.initState();
@@ -110,7 +110,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                                     widget
                                                         .overview
                                                         .materialRequisitionId,
-                                                'uniqueKey':
+                                                'uniquekey':
                                                     vendorQuotation.uniquekey,
                                                 'projectId':
                                                     widget.overview.projectId,

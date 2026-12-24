@@ -11,7 +11,7 @@ abstract interface class PurchaseOrderRepository {
   Future<Either<Failure, Map<String, dynamic>>> deletePurchaseOrder({
     required int projectId,
     required int materialRequisitionPOId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
   });
   Future<Either<Failure, Map<String, dynamic>>> generatePurchaseOrder({
@@ -44,7 +44,7 @@ class PurchaseOrderRepositoryImpl implements PurchaseOrderRepository {
   Future<Either<Failure, Map<String, dynamic>>> deletePurchaseOrder({
     required int projectId,
     required int materialRequisitionPOId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
   }) async {
     try {
@@ -52,7 +52,7 @@ class PurchaseOrderRepositoryImpl implements PurchaseOrderRepository {
           .apiCallToDeleteMaterialPurchaseOrder(
             projectId: projectId,
             materialRequisitionPOId: materialRequisitionPOId,
-            uniqueKey: uniqueKey,
+            uniquekey: uniquekey,
             materialRequisitionId: materialRequisitionId,
           );
       return right(result);

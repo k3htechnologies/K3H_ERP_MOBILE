@@ -15,6 +15,7 @@ import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
+import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/widgets/approve_reject_widget.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
@@ -47,7 +48,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
   final Map<int, ScrollController> _vendorScrollControllers = {};
   int get _projectId => widget.overview.projectId;
   int get _requisitionId => widget.overview.materialRequisitionId;
-  String get _uniqueKey => widget.overview.uniquekey;
+  String get _uniquekey => widget.overview.uniquekey;
   List<MaterialWiseQuotationModel> get _materials =>
       _finalizeVendorCubit.state.materialWiseQuotationList;
   bool get _isAllSelected =>
@@ -80,7 +81,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       context: context,
       materialRequisitionId: _requisitionId,
       projectId: _projectId,
-      uniquekey: _uniqueKey,
+      uniquekey: _uniquekey,
     );
     if (!mounted) return;
     _preselectFinalizedVendors();
@@ -161,7 +162,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       context: context,
       materialRequisitionId: _requisitionId,
       projectId: _projectId,
-      uniquekey: _uniqueKey,
+      uniquekey: _uniquekey,
       materialRequisitionDetailId: _compareSelected.value.join(','),
     );
   }
@@ -170,7 +171,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
     final success = await _finalizeVendorCubit.addFinalizedVendor(
       context: context,
       materialRequisitionId: _requisitionId,
-      uniqueKey: _uniqueKey,
+      uniquekey: _uniquekey,
       projectId: _projectId,
       selectedVendors: _selectedVendors.value,
     );
@@ -226,6 +227,35 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
         ),
       },
     );
+  }
+
+  Future<void> _onRevoke({
+    required MaterialWiseQuotationModel item,
+    required MaterialWiseVendorQuotationModel vendor,
+  }) async {
+    final confirmed = await DialogHelper.showConfirmationDialog(
+      context: context,
+      title: 'Are you sure you want to revoke finalization?',
+      message:
+          'Revoking this Vendor Finalization will permanently remove all associated data.',
+      confirmText: 'Revoke',
+      icon: LucideIcons.undo2,
+      iconSize: 24,
+      crossAxisAlignmentForIcon: CrossAxisAlignment.start,
+    );
+    if (!confirmed || !mounted) return;
+
+    final success = await _finalizeVendorCubit.revokeFinalizedVendor(
+      context: context,
+      materialRequisitionId: _requisitionId,
+      materialRequisitionDetailId: item.materialRequisitionDetailId,
+      projectId: _projectId,
+      uniquekey: _uniquekey,
+      vendorId: vendor.vendorId,
+    );
+    if (!mounted || !success) return;
+    _preselectFinalizedVendors();
+    widget.loadOverview();
   }
 
   @override
@@ -478,12 +508,12 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColor.lightBlue.withValues(alpha: isSelected ? 0.6 : 0.3),
+          color: AppColor.lightBlue.withValues(alpha: isSelected ? 0.4 : 0.3),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color:
                 isSelected
-                    ? AppColor.primary.withValues(alpha: 0.5)
+                    ? AppColor.primary.withValues(alpha: 0.4)
                     : AppColor.lightBlue,
             width: isSelected ? 1.5 : 1,
           ),
@@ -609,46 +639,55 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
     MaterialWiseQuotationModel item,
     MaterialWiseVendorQuotationModel vendor,
   ) {
-    return Row(
-      spacing: 10,
-      children: [
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {},
-            child: ApproveRejectWidget(
-              actionTitle: vendor.approvalStatus,
-              showApproval: vendor.isApproval,
-              popupTitle: 'Finalize Vendor',
-              subTitle: _vendorSubTitle(vendor),
-              onApprove:
-                  (value) => _submitApproval(
-                    item: item,
-                    vendor: vendor,
-                    isApproved: true,
-                    remark: value,
-                  ),
-              onReject:
-                  (value) => _submitApproval(
-                    item: item,
-                    vendor: vendor,
-                    isApproved: false,
-                    remark: value,
-                  ),
-              onThirdTap:
-                  vendor.approvalStatus.trim().isEmpty
-                      ? null
-                      : () => _openApprovalHistory(item, vendor),
+    return Padding(
+      padding: const EdgeInsets.only(top: 6.0),
+      child: Row(
+        spacing: 10,
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {},
+              child: ApproveRejectWidget(
+                actionTitle: vendor.approvalStatus,
+                showApproval: vendor.isApproval,
+                popupTitle: 'Finalize Vendor',
+                subTitle: _vendorSubTitle(vendor),
+                onApprove:
+                    (value) => _submitApproval(
+                      item: item,
+                      vendor: vendor,
+                      isApproved: true,
+                      remark: value,
+                    ),
+                onReject:
+                    (value) => _submitApproval(
+                      item: item,
+                      vendor: vendor,
+                      isApproved: false,
+                      remark: value,
+                    ),
+                onThirdTap:
+                    vendor.approvalStatus.trim().isEmpty
+                        ? null
+                        : () => _openApprovalHistory(item, vendor),
+              ),
             ),
           ),
-        ),
-        // TODO : REVOKE FUNCTIONALITY
-        CustomIconButton(
-          onPressed: () {},
-          backgroundColor: AppColor.lightRed2,
-          icon: Icon(LucideIcons.undo2, size: 18, color: AppColor.red),
-        ),
-      ],
+          // TODO : REVOKE FUNCTIONALITY
+          if (vendor.approvalStatus.trim().toUpperCase() == 'APPROVED')
+            CustomIconButton(
+              onPressed: () => _onRevoke(item: item, vendor: vendor),
+              isDisable: _isEditDisabled || _routeAuthorizationModel.isAction,
+              backgroundColor: AppColor.mediumBlue,
+              icon: const Icon(
+                LucideIcons.undo2,
+                size: 18,
+                color: AppColor.white,
+              ),
+            ),
+        ],
+      ),
     );
   }
 

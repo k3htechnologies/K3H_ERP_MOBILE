@@ -8,7 +8,7 @@ abstract class PurchaseOrderDatasource {
   Future<Map<String, dynamic>> apiCallToDeleteMaterialPurchaseOrder({
     required int projectId,
     required int materialRequisitionPOId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
   });
   Future<Map<String, dynamic>>
@@ -44,12 +44,12 @@ class PurchaseOrderDatasourceImpl implements PurchaseOrderDatasource {
   Future<Map<String, dynamic>> apiCallToDeleteMaterialPurchaseOrder({
     required int projectId,
     required int materialRequisitionPOId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
   }) async {
     try {
       String generateMaterialRequisitionPurchaseOrderPdf =
-          "MaterialRequisitionPurchaseOrder/DeleteMaterialRequisitionPurchaseOrder?ProjectId=$projectId&MaterialRequisitionPurchaseOrderId=$materialRequisitionPOId&Uniquekey=$uniqueKey&MaterialRequisitionId=$materialRequisitionId";
+          "MaterialRequisitionPurchaseOrder/DeleteMaterialRequisitionPurchaseOrder?ProjectId=$projectId&MaterialRequisitionPurchaseOrderId=$materialRequisitionPOId&Uniquekey=$uniquekey&MaterialRequisitionId=$materialRequisitionId";
       var networResponse = await baseClient.deleteRequestWithAuthentication(
         generateMaterialRequisitionPurchaseOrderPdf,
       );

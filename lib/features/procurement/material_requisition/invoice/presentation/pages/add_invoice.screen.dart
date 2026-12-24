@@ -70,7 +70,7 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
     await _invoiceCubit.getInvoice(
       projectId: overview.projectId,
       materialRequisitionId: overview.materialRequisitionId,
-      uniqueKey: overview.uniquekey,
+      uniquekey: overview.uniquekey,
       context: context,
     );
   }
@@ -109,7 +109,7 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
       context: context,
       projectId: _selectedProject.projectId,
       materialRequisitionId: materialOverview.materialRequisitionId,
-      uniqueKey: materialOverview.uniquekey,
+      uniquekey: materialOverview.uniquekey,
       invoiceNumber: _invoiceNumberC.text,
       invoiceAmount: _invoiceAmountC.text,
       invoiceDate: _invoiceDate?.toIso8601String() ?? "",

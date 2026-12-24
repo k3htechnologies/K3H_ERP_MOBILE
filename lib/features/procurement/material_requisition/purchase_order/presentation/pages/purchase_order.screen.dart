@@ -93,7 +93,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
         materialRequisitionPOId: materialRequisitionPOId,
         materialRequisitionId: widget.overview.materialRequisitionId,
         projectId: widget.overview.projectId,
-        uniqueKey: widget.overview.uniquekey,
+        uniquekey: widget.overview.uniquekey,
       );
       if (deleteResult == true && mounted) {
         _toggle(detailIds, false);

@@ -107,7 +107,7 @@ class _AddPurchaseOrderScreenState extends State<AddPurchaseOrderScreen> {
         projectId: widget.projectId,
         materialRequisitionDetailId: widget.materialRequisitionDetailId,
         materialRequisitionId: widget.materialRequisitionId,
-        uniqueKey: widget.uniquekey,
+        uniquekey: widget.uniquekey,
         remarks: _remarksC.text,
         termsCondition:
             _selectedTermAndCondition.value != null

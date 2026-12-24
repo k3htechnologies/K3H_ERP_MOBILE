@@ -91,7 +91,7 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
     _enquiryCubit.getVendor(
       context: context,
       materialRequisitionId: o.materialRequisitionId,
-      uniqueKey: o.uniquekey,
+      uniquekey: o.uniquekey,
       projectId: o.projectId,
       materialRequisitionDetailIds: _selectedMaterials.value,
     );
@@ -113,7 +113,7 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
     _enquiryCubit.searchVendor(
       context: context,
       materialRequisitionId: overview.materialRequisitionId,
-      uniqueKey: overview.uniquekey,
+      uniquekey: overview.uniquekey,
       projectId: overview.projectId,
       materialRequisitionDetailIds: _selectedMaterials.value,
       value: value,
@@ -135,7 +135,7 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
     await _enquiryCubit.addUpdateVendor(
       context: context,
       materialRequisitionId: overview.materialRequisitionId,
-      uniqueKey: overview.uniquekey,
+      uniquekey: overview.uniquekey,
       projectId: overview.projectId,
       materialRequisitionDetailIds: _selectedMaterials.value,
       selectedVendorIds: _selectedVendors.value,

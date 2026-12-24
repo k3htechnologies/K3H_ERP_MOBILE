@@ -19,6 +19,9 @@ abstract interface class FinalizeVendorDatasource {
     required String uniquekey,
     Map<String, dynamic>? queryParams,
   });
+  Future<Map<String, dynamic>> apiCallRevokeFinalizedVendor({
+    required Map<String, dynamic> body,
+  });
 }
 
 class FinalizeVendorDatasourceImpl implements FinalizeVendorDatasource {
@@ -146,6 +149,26 @@ class FinalizeVendorDatasourceImpl implements FinalizeVendorDatasource {
           uniquekey: uniquekey,
           queryParams: queryParams,
         );
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> apiCallRevokeFinalizedVendor({
+    required Map<String, dynamic> body,
+  }) async {
+    String revokeFinalizedVendorUrl =
+        'MaterialRequisitionFinalizedVendor/revokeFinalizationVendor';
+    try {
+      var networkResponse = await baseClient.postRequestWithAuthentication(
+        revokeFinalizedVendorUrl,
+        body,
+      );
+      return {'message': networkResponse['message']};
+    } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apiCallRevokeFinalizedVendor(body: body);
       }
       rethrow;
     }

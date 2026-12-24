@@ -6899,7 +6899,7 @@ final GoRouter goRouter = GoRouter(
                     return QuotationDetailScreen(
                       vendorId: e['vendorId'],
                       materialRequisitionId: e['materialRequisitionId'],
-                      uniqueKey: e['uniqueKey'],
+                      uniquekey: e['uniquekey'],
                       projectId: e['projectId'],
                     );
                   },

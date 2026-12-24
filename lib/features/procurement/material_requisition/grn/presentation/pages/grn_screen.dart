@@ -48,7 +48,7 @@ class _GRNScreenState extends State<GRNScreen> {
     _grnCubit.getGrnList(
       context: context,
       materialRequisitionId: widget.overview.materialRequisitionId,
-      uniqueKey: widget.overview.uniquekey,
+      uniquekey: widget.overview.uniquekey,
       projectId: widget.overview.projectId,
     );
   }

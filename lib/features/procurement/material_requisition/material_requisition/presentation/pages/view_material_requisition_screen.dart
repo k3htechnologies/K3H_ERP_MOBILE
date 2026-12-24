@@ -108,9 +108,9 @@ class _ViewMaterialRequisitionScreenState
         AuthorizationModel();
   }
 
-  Future<void> _loadOverview() async {
+  Future<void> _loadOverview({bool showOverlay = true}) async {
     if (!mounted) return;
-    DialogHelper.showProcessingOverlay(context);
+    if (showOverlay) DialogHelper.showProcessingOverlay(context);
     try {
       await _materialRequisitionCubit.getMaterialRequisitionOverview(
         context: context,
@@ -118,7 +118,7 @@ class _ViewMaterialRequisitionScreenState
         materialRequisitionId: widget.materialRequisitionId,
       );
     } finally {
-      if (mounted) goRouter.pop();
+      if (showOverlay) if (mounted) goRouter.pop();
     }
   }
 
@@ -436,7 +436,10 @@ class _ViewMaterialRequisitionScreenState
                                       MaterialRequisitionTab.finalizeVendor =>
                                         FinalizeVendorScreen(
                                           overview: overview!,
-                                          loadOverview: _loadOverview,
+                                          loadOverview:
+                                              () => _loadOverview(
+                                                showOverlay: false,
+                                              ),
                                         ),
                                       MaterialRequisitionTab.purchaseOrder =>
                                         PurchaseOrderScreen(

@@ -18,12 +18,12 @@ abstract interface class MaterialRequisitionDatasource {
   Future<Map<String, dynamic>> apicallDeleteMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   });
   Future<Map<String, dynamic>> apicallCloseMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required String type,
     required String closeCompletionRemark,
   });
@@ -147,10 +147,10 @@ class MaterialRequisitionDataSourceImpl
   Future<Map<String, dynamic>> apicallDeleteMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   }) async {
     String deleteMaterialRequisitionUrl =
-        "MaterialRequisition/DeleteMaterialRequisition?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniqueKey&ProjectId=$projectId";
+        "MaterialRequisition/DeleteMaterialRequisition?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId";
     try {
       var networkResponse = await baseClient.deleteRequestWithAuthentication(
         deleteMaterialRequisitionUrl,
@@ -165,7 +165,7 @@ class MaterialRequisitionDataSourceImpl
         apicallDeleteMaterialRequisition(
           projectId: projectId,
           materialRequisitionId: materialRequisitionId,
-          uniqueKey: uniqueKey,
+          uniquekey: uniquekey,
         );
       }
       rethrow;
@@ -176,7 +176,7 @@ class MaterialRequisitionDataSourceImpl
   Future<Map<String, dynamic>> apicallCloseMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required String type,
     required String closeCompletionRemark,
   }) async {
@@ -185,7 +185,7 @@ class MaterialRequisitionDataSourceImpl
     try {
       final payload = {
         "MaterialRequisitionId": materialRequisitionId,
-        "Uniquekey": uniqueKey,
+        "Uniquekey": uniquekey,
         "ProjectId": projectId,
         "Type": type,
         "CloseCompletionRemark": closeCompletionRemark,
@@ -203,7 +203,7 @@ class MaterialRequisitionDataSourceImpl
       if (error is TokenExpiredException) {
         apicallCloseMaterialRequisition(
           materialRequisitionId: materialRequisitionId,
-          uniqueKey: uniqueKey,
+          uniquekey: uniquekey,
           projectId: projectId,
           type: type,
           closeCompletionRemark: closeCompletionRemark,

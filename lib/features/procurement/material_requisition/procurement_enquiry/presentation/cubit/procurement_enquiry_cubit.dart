@@ -15,7 +15,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
   Future<void> searchVendor({
     required BuildContext context,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     required Set<String> materialRequisitionDetailIds,
     required String value,
@@ -25,7 +25,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
     final result = await _repository.getVendorForEnquiry(
       materialRequisitionId: materialRequisitionId,
       materialRequisitionDetailId: materialRequisitionDetailIds.join(','),
-      uniqueKey: uniqueKey,
+      uniquekey: uniquekey,
       projectId: projectId,
       queryParams: {'SearchVendor': value},
     );
@@ -52,7 +52,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
   Future<void> getVendor({
     required BuildContext context,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     required Set<String> materialRequisitionDetailIds,
   }) async {
@@ -61,7 +61,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
     final result = await _repository.getVendorForEnquiry(
       materialRequisitionId: materialRequisitionId,
       materialRequisitionDetailId: materialRequisitionDetailIds.join(','),
-      uniqueKey: uniqueKey,
+      uniquekey: uniquekey,
       projectId: projectId,
     );
     if (requestId != _requestId) return;
@@ -91,7 +91,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
   Future<void> addUpdateVendor({
     required BuildContext context,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     required Set<String> materialRequisitionDetailIds,
     required Set<String> selectedVendorIds,
@@ -100,7 +100,7 @@ class ProcurementEnquiryCubit extends Cubit<ProcurementEnquiryState> {
       'MaterialRequisitionId': materialRequisitionId.toString(),
       'MaterialRequisitionDetailId': materialRequisitionDetailIds.join(','),
       'VendorId': selectedVendorIds.join(','),
-      'Uniquekey': uniqueKey,
+      'Uniquekey': uniquekey,
       'ProjectId': projectId.toString(),
     };
     emit(state.copyWith(isLoading: true));

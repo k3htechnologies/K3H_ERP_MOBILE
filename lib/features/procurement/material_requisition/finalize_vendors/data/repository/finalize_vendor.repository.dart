@@ -19,6 +19,9 @@ abstract interface class FinalizeVendorRepository {
     required String uniquekey,
     Map<String, dynamic>? queryParams,
   });
+  Future<Either<Failure, Map<String, dynamic>>> revokeFinalizedVendor({
+    required Map<String, dynamic> body,
+  });
 }
 
 class FinalizeVendorRepositoryImpl implements FinalizeVendorRepository {
@@ -73,6 +76,19 @@ class FinalizeVendorRepositoryImpl implements FinalizeVendorRepository {
             uniquekey: uniquekey,
             queryParams: queryParams,
           );
+      return right(result);
+    } catch (error) {
+      return left(Failure(message: ErrorHandler.getErrorMessage(error)));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> revokeFinalizedVendor({
+    required Map<String, dynamic> body,
+  }) async {
+    try {
+      final result = await finalizeVendorDatasource
+          .apiCallRevokeFinalizedVendor(body: body);
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));

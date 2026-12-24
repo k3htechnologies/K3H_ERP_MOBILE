@@ -1,12 +1,13 @@
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice_payment.model.dart';
 import 'package:k3h_erp_app/service/base_client.dart';
+import 'package:k3h_erp_app/service/exceptions.dart';
 
 abstract interface class InvoiceDatasource {
   Future<Map<String, dynamic>> apicallGetMaterialRequisitionInvoice({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   });
   Future<Map<String, dynamic>> apicallAddUpdateMaterialRequisitionInvoice({
     required Map<String, String> body,
@@ -15,7 +16,7 @@ abstract interface class InvoiceDatasource {
   Future<Map<String, dynamic>> apicallDeleteMaterialRequisitionInvoice({
     required int projectId,
     required int materialRequisitionInvoiceId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
   });
   Future<Map<String, dynamic>> apicallAddUpdateMaterialRequisitionPayment({
@@ -30,7 +31,7 @@ abstract interface class InvoiceDatasource {
   Future<Map<String, dynamic>> apicallPullFinalizedVendor({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   });
 }
 
@@ -40,17 +41,17 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
   Future<Map<String, dynamic>> apicallGetMaterialRequisitionInvoice({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   }) async {
     try {
       String pullGetMaterialRequisitionInvoiceUrl({
         required int projectId,
         required int materialRequisitionId,
-        required String uniqueKey,
+        required String uniquekey,
         Map<String, dynamic>? queryParams,
       }) {
         String url =
-            "MaterialRequisitionInvoice/PullMaterialRequisitionInvoice?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniqueKey&ProjectId=$projectId";
+            "MaterialRequisitionInvoice/PullMaterialRequisitionInvoice?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId";
         queryParams?.forEach((key, value) => url += "&$key=$value");
         return url;
       }
@@ -59,7 +60,7 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
         pullGetMaterialRequisitionInvoiceUrl(
           projectId: projectId,
           materialRequisitionId: materialRequisitionId,
-          uniqueKey: uniqueKey,
+          uniquekey: uniquekey,
         ),
       );
       return {
@@ -69,6 +70,13 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apicallGetMaterialRequisitionInvoice(
+          materialRequisitionId: materialRequisitionId,
+          projectId: projectId,
+          uniquekey: uniquekey,
+        );
+      }
       rethrow;
     }
   }
@@ -97,19 +105,19 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
   Future<Map<String, dynamic>> apicallDeleteMaterialRequisitionInvoice({
     required int projectId,
     required int materialRequisitionInvoiceId,
-    required String uniqueKey,
+    required String uniquekey,
     required int materialRequisitionId,
   }) async {
     try {
       String deleteMaterialRequisitionInvoiceUrl({
         required int projectId,
         required int materialRequisitionInvoiceId,
-        required String uniqueKey,
+        required String uniquekey,
         required int materialRequisitionId,
         Map<String, dynamic>? queryParams,
       }) {
         String url =
-            "MaterialRequisitionInvoice/DeleteMaterialRequisitionInvoice?MaterialRequisitionInvoiceId=$materialRequisitionId&Uniquekey=$uniqueKey&MaterialRequisitionId=$materialRequisitionId&ProjectId=$projectId";
+            "MaterialRequisitionInvoice/DeleteMaterialRequisitionInvoice?MaterialRequisitionInvoiceId=$materialRequisitionId&Uniquekey=$uniquekey&MaterialRequisitionId=$materialRequisitionId&ProjectId=$projectId";
         queryParams?.forEach((key, value) => url += "&$key=$value");
         return url;
       }
@@ -118,7 +126,7 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
         deleteMaterialRequisitionInvoiceUrl(
           projectId: projectId,
           materialRequisitionInvoiceId: materialRequisitionInvoiceId,
-          uniqueKey: uniqueKey,
+          uniquekey: uniquekey,
           materialRequisitionId: materialRequisitionId,
         ),
       );
@@ -183,6 +191,13 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
         'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
       };
     } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apicallGetMaterialRequisitionPayment(
+          projectId: projectId,
+          materialRequisitionInvoiceId: materialRequisitionInvoiceId,
+          materialRequisitionId: materialRequisitionId,
+        );
+      }
       rethrow;
     }
   }
@@ -191,17 +206,17 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
   Future<Map<String, dynamic>> apicallPullFinalizedVendor({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   }) async {
     try {
       String pullFinalizedVendorUrl({
         required int projectId,
         required int materialRequisitionId,
-        required String uniqueKey,
+        required String uniquekey,
         Map<String, dynamic>? queryParams,
       }) {
         String url =
-            "MaterialRequisitionForEnquiry/PullFinalizedVendor?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniqueKey&ProjectId=$projectId";
+            "MaterialRequisitionForEnquiry/PullFinalizedVendor?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId";
         queryParams?.forEach((key, value) => url += "&$key=$value");
         return url;
       }
@@ -210,7 +225,7 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
         pullFinalizedVendorUrl(
           projectId: projectId,
           materialRequisitionId: materialRequisitionId,
-          uniqueKey: uniqueKey,
+          uniquekey: uniquekey,
         ),
       );
       return networkResponse;

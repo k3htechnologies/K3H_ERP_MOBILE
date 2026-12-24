@@ -176,7 +176,7 @@ class _AddMakePaymentScreenState extends State<AddMakePaymentScreen> {
       context: context,
       projectId: _selectedProject.projectId,
       materialRequisitionId: materialOverview.materialRequisitionId,
-      uniqueKey: materialOverview.uniquekey,
+      uniquekey: materialOverview.uniquekey,
       materialRequisitionInvoiceId:
           _invoiceCubit.state.invoiceList.first.materialRequisitionInvoiceId,
       selectPaymentMode: _selectedPaymentModeNotifier.value.first,

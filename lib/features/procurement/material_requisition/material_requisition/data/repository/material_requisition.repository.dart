@@ -16,12 +16,12 @@ abstract interface class MaterialRequisitionRepository {
   Future<Either<Failure, Map<String, dynamic>>> deleteMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   });
   Future<Either<Failure, Map<String, dynamic>>> closeMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required String type,
     required String closeCompletionRemark,
   });
@@ -107,14 +107,14 @@ class MaterialRequisitionRepositoryImpl
   Future<Either<Failure, Map<String, dynamic>>> deleteMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
   }) async {
     try {
       var result = await materialRequisitionDatasource
           .apicallDeleteMaterialRequisition(
             projectId: projectId,
             materialRequisitionId: materialRequisitionId,
-            uniqueKey: uniqueKey,
+            uniquekey: uniquekey,
           );
       return right(result);
     } catch (error) {
@@ -126,7 +126,7 @@ class MaterialRequisitionRepositoryImpl
   Future<Either<Failure, Map<String, dynamic>>> closeMaterialRequisition({
     required int projectId,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required String type,
     required String closeCompletionRemark,
   }) async {
@@ -135,7 +135,7 @@ class MaterialRequisitionRepositoryImpl
           .apicallCloseMaterialRequisition(
             projectId: projectId,
             materialRequisitionId: materialRequisitionId,
-            uniqueKey: uniqueKey,
+            uniquekey: uniquekey,
             type: type,
             closeCompletionRemark: closeCompletionRemark,
           );

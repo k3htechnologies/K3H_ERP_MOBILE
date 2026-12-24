@@ -22,7 +22,7 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
   Future<bool> addFinalizedVendor({
     required BuildContext context,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     required Map<int, int> selectedVendors,
   }) async {
@@ -44,7 +44,7 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
     }
     final body = {
       'MaterialRequisitionId': materialRequisitionId.toString(),
-      'Uniquekey': uniqueKey,
+      'Uniquekey': uniquekey,
       'ProjectId': projectId.toString(),
       'MaterialRequisitionDetailIdWiseVendorIdJSON': jsonEncode(details),
     };
@@ -110,6 +110,48 @@ class FinalizeVendorCubit extends Cubit<FinalizeVendorState> {
         emit(
           state.copyWith(isLoading: false, materialWiseQuotationList: rawData),
         );
+      },
+    );
+  }
+
+  Future<bool> revokeFinalizedVendor({
+    required BuildContext context,
+    required int materialRequisitionId,
+    required int materialRequisitionDetailId,
+    required int projectId,
+    required String uniquekey,
+    required int vendorId,
+  }) async {
+    emit(state.copyWith(isLoading: true));
+    final result = await finalizeVendorRepository.revokeFinalizedVendor(
+      body: {
+        'MaterialRequisitionDetailId': materialRequisitionDetailId,
+        'MaterialRequisitionId': materialRequisitionId,
+        'ProjectId': projectId,
+        'Uniquekey': uniquekey.trim(),
+        'VendorId': vendorId,
+      },
+    );
+    return await result.fold(
+      (failure) async {
+        emit(state.copyWith(isLoading: false));
+        if (context.mounted) {
+          showErrorMessage(context, 'Error', failure.message);
+        }
+        return false;
+      },
+      (response) async {
+        emit(state.copyWith(isLoading: false, materialWiseQuotationList: []));
+        if (context.mounted) {
+          showSuccessMessage(context, subTitle: response['message']);
+          await getMaterialWiseQuotation(
+            context: context,
+            materialRequisitionId: materialRequisitionId,
+            projectId: projectId,
+            uniquekey: uniquekey,
+          );
+        }
+        return true;
       },
     );
   }

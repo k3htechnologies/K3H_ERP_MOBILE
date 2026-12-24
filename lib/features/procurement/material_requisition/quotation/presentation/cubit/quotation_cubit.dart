@@ -16,7 +16,7 @@ class QuotationCubit extends Cubit<QuotationState> {
   Future<void> searchVendor({
     required BuildContext context,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     required Set<String> materialRequisitionDetailIds,
     required String value,
@@ -24,7 +24,7 @@ class QuotationCubit extends Cubit<QuotationState> {
     emit(state.copyWith(isLoading: true));
     final result = await _repository.getSelectedVendorForQuotation(
       materialRequisitionId: materialRequisitionId,
-      uniqueKey: uniqueKey,
+      uniquekey: uniquekey,
       projectId: projectId,
     );
     result.fold(
@@ -41,25 +41,29 @@ class QuotationCubit extends Cubit<QuotationState> {
   }
 
   Future resetState() async {
-    emit(state.copyWith(vendorQuotationList: [],));
+    emit(state.copyWith(vendorQuotationList: []));
   }
 
-  Future<void> getSelectedVendorForQuotation({
+  Future<bool> getSelectedVendorForQuotation({
     required BuildContext context,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
   }) async {
     emit(state.copyWith(isLoading: true));
     final result = await _repository.getSelectedVendorForQuotation(
       materialRequisitionId: materialRequisitionId,
-      uniqueKey: uniqueKey,
+      uniquekey: uniquekey,
       projectId: projectId,
     );
-    result.fold(
+
+    return result.fold(
       (failure) {
         emit(state.copyWith(isLoading: false));
-        showErrorMessage(context, 'Error', failure.message);
+        if (context.mounted) {
+          showErrorMessage(context, 'Error', failure.message);
+        }
+        return false;
       },
       (success) {
         emit(
@@ -68,12 +72,9 @@ class QuotationCubit extends Cubit<QuotationState> {
             isLoading: false,
           ),
         );
+        return true;
       },
     );
-  }
-
-  void reset() {
-    emit(QuotationState.initial());
   }
 
   void selectVendor(VendorQuotationModel vendor) =>
@@ -85,7 +86,7 @@ class QuotationCubit extends Cubit<QuotationState> {
     required MaterialRequisitionQuotationTermsModel terms,
     required MultiFilePickerModel file,
     required int materialRequisitionId,
-    required String uniqueKey,
+    required String uniquekey,
     required int projectId,
     required int vendorId,
   }) async {
@@ -171,6 +172,61 @@ class QuotationCubit extends Cubit<QuotationState> {
           state.copyWith(isLoading: false, vendorQuotationList: updatedList),
         );
         return true;
+      },
+    );
+  }
+
+  Future<void> clearQuotation({
+    required BuildContext context,
+    required int materialRequisitionQuotationTermsId,
+    required String uniquekey,
+    required int vendorId,
+    required int projectId,
+    required int materialRequisitionId,
+    required String materialRequisitionUniqukey,
+  }) async {
+    DialogHelper.showProcessingOverlay(context);
+    final deleteResult = await _repository.deleteMaterialRequisitionQuotation(
+      materialRequisitionQuotationTermsId: materialRequisitionQuotationTermsId,
+      uniquekey: uniquekey,
+      vendorId: vendorId,
+      projectId: projectId,
+      materialRequisitionId: materialRequisitionId,
+    );
+    if (isClosed || !context.mounted) return;
+
+    await deleteResult.fold(
+      (failure) async {
+        showErrorMessage(context, 'Error', failure.message);
+        goRouter.pop();
+      },
+      (response) async {
+        showSuccessMessage(context, subTitle: response['message']);
+
+        final isRefreshed = await getSelectedVendorForQuotation(
+          context: context,
+          materialRequisitionId: materialRequisitionId,
+          uniquekey: materialRequisitionUniqukey,
+          projectId: projectId,
+        );
+
+        if (!isRefreshed ||
+            state.selectedVendorQuotation?.vendorId != vendorId) {
+          goRouter.pop();
+          return;
+        }
+
+        final updatedVendor =
+            state.vendorQuotationList
+                .where((vendor) => vendor.vendorId == vendorId)
+                .firstOrNull;
+
+        if (updatedVendor != null) {
+          selectVendor(updatedVendor);
+        } else {
+          clearSelection();
+        }
+        goRouter.pop();
       },
     );
   }

@@ -51,14 +51,14 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     await _grnCubit.getGrnList(
       context: context,
       materialRequisitionId: overview.materialRequisitionId,
-      uniqueKey: overview.uniquekey,
+      uniquekey: overview.uniquekey,
       projectId: overview.projectId,
     );
     await _invoiceCubit.getInvoice(
       context: context,
       projectId: overview.projectId,
       materialRequisitionId: overview.materialRequisitionId,
-      uniqueKey: overview.uniquekey,
+      uniquekey: overview.uniquekey,
     );
   }
 
