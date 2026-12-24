@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/models/file_picker.model.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
-import 'package:k3h_erp_app/features/project_document/drawing_document/presentation/pages/widget/expandable_text.screen.dart';
+import 'package:k3h_erp_app/features/project_document/drawing_document/presentation/pages/widget/expandable_text_row.dart';
 import 'package:k3h_erp_app/features/tax_tracker/data/model/tax_tracker.model.dart';
 import 'package:k3h_erp_app/features/tax_tracker/presentation/cubit/tax_tracker_cubit.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
@@ -407,10 +407,10 @@ class _ViewTaxTrackerMainScreenState extends State<ViewTaxTrackerMainScreen> {
                     value: widget.taxTrackerModel!.authority,
                     singleLine: false,
                   ),
-
-                  ExpandableFloorRow(
+                  // TODO: CHECK
+                  ExpandableTextRow(
                     title: "Responsible Person",
-                    floor: widget.taxTrackerModel!.responsiblePerson
+                    value: widget.taxTrackerModel!.responsiblePerson
                         .split(',')
                         .map((name) => name.trim())
                         .where((name) => name.isNotEmpty)

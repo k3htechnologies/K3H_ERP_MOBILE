@@ -195,9 +195,9 @@ class PayTrackCallLogService {
           entries
               .where((e) => last10(e.number ?? '') == last10(phone))
               .toList();
-      if (matches.isEmpty)
+      if (matches.isEmpty) {
         return; // call not finished or never placed; keep marker
-
+      }
       final latest = matches.reduce(
         (a, b) => (a.timestamp ?? 0) >= (b.timestamp ?? 0) ? a : b,
       );

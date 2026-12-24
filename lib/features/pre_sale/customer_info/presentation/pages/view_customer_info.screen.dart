@@ -5,7 +5,7 @@ import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/core/services/call_monitoring_service.dart';
 import 'package:k3h_erp_app/di/app_dependencies.dart';
 import 'package:k3h_erp_app/features/call_monitoring/presentation/pages/call_monitoring_screen.dart';
-import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expanded_text.dart';
+import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expandable_text_column.dart';
 import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/cubit/customer_info_cubit.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
@@ -608,9 +608,11 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
                           ),
                         ],
                       ),
-                      ExpandableVillageColumn(
+                      // TODO : CHECK
+                      ExpandableTextColumn(
                         title: "Location",
-                        village: enquiry.villageName,
+                        value: enquiry.villageName,
+                        splitByComma: true,
                       ),
                     ],
                   ),
