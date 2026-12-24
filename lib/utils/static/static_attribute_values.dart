@@ -671,7 +671,7 @@ const taxTrackerRequestTypeValues = [
   'Appeal',
   'Notice',
   'Close-Notice',
-  'Other',
+  'Others',
 ];
 const taxTrackerOrderStatusValues = ['Favourable', 'Non-Favourable'];
 const taxTrackerAuthorityTypeValues = [

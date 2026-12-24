@@ -8203,6 +8203,9 @@ final GoRouter goRouter = GoRouter(
                 final queryParameterTaxTracker =
                     state.uri.queryParameters['taxTracker'];
 
+                final index =
+                    int.tryParse(state.uri.queryParameters['index'] ?? '') ?? 0;
+
                 final TaxTrackerModel? taxTrackerModel =
                     queryParameterTaxTracker != null
                         ? TaxTrackerModel.fromJson(
@@ -8216,6 +8219,7 @@ final GoRouter goRouter = GoRouter(
 
                 return AddRequestTaxTrackerScreen(
                   taxTrackerModel: taxTrackerModel,
+                  index: index,
                 );
               },
             ),
@@ -8261,6 +8265,7 @@ final GoRouter goRouter = GoRouter(
                       extra['taxTrackerDocumentDetails']
                           as List<TaxTrackerDocumentDetails>,
                   cycle: extra['cycle'] as NoticeCycle,
+                  taxTrackerDocumentId: extra["taxTrackerDocumentId"],
                 );
               },
             ),
@@ -8289,17 +8294,26 @@ final GoRouter goRouter = GoRouter(
                 final encryptedId =
                     state.uri.queryParameters['preSaleEnquiryId'];
 
+                final encryptedProjectId =
+                    state.uri.queryParameters['projectId'];
+
                 final preSaleEnquiryId =
                     encryptedId != null
                         ? int.tryParse(
-                          EncryptionManager.decryptData(
-                            Uri.decodeComponent(encryptedId),
-                          ),
+                          EncryptionManager.decryptData(encryptedId),
+                        )
+                        : null;
+
+                final projectId =
+                    encryptedProjectId != null
+                        ? int.tryParse(
+                          EncryptionManager.decryptData(encryptedProjectId),
                         )
                         : null;
 
                 return ViewCustomerInfoScreen(
                   preSaleEnquiryId: preSaleEnquiryId!,
+                  projectId: projectId!,
                 );
               },
             ),

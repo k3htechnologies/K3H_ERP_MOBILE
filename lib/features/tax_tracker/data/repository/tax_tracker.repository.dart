@@ -17,6 +17,15 @@ abstract interface class TaxTrackerRepository {
     required Map<String, String> body,
     required List<Map<String, dynamic>> fileList,
   });
+  Future<Either<Failure, Map<String, dynamic>>> deleteTaxTracker({
+    required int taxTrackerId,
+    required String uniqueKey,
+  });
+  Future<Either<Failure, Map<String, dynamic>>> exportTaxTracker({
+    required int pageNumber,
+    required int pageSize,
+    Map<String, dynamic>? queryParams,
+  });
 }
 
 class TaxTrackerRepositoryImpl implements TaxTrackerRepository {
@@ -64,6 +73,40 @@ class TaxTrackerRepositoryImpl implements TaxTrackerRepository {
       final result = await taxTrackerDatasource.apicallAddUpdateTaxTracker(
         body: body,
         fileList: fileList,
+      );
+      return right(result);
+    } catch (error) {
+      return left(Failure(message: ErrorHandler.getErrorMessage(error)));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> exportTaxTracker({
+    required int pageNumber,
+    required int pageSize,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    try {
+      var result = await taxTrackerDatasource.apicallPullTaxTrackeryForExport(
+        pageNumber: pageNumber,
+        pageSize: pageSize,
+        queryParams: queryParams,
+      );
+      return right(result);
+    } catch (error) {
+      return left(Failure(message: ErrorHandler.getErrorMessage(error)));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> deleteTaxTracker({
+    required int taxTrackerId,
+    required String uniqueKey,
+  }) async {
+    try {
+      var result = await taxTrackerDatasource.apicallDeleteTaxTracker(
+        taxTrackerId: taxTrackerId,
+        uniqueKey: uniqueKey,
       );
       return right(result);
     } catch (error) {

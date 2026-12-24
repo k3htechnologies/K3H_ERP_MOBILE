@@ -83,8 +83,8 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
 
   late final ValueNotifier<List<Map<String, dynamic>>> _selectedProject;
 
-  final ValueNotifier<Map<String, dynamic>?> _selectedProjectNotifier =
-      ValueNotifier(null);
+  final ValueNotifier<List<Map<String, dynamic>>> _selectedProjects =
+      ValueNotifier([]);
   late final ValueNotifier<List<Map<String, dynamic>>> _selectedFlatNotifier;
   final ValueNotifier<Map<String, dynamic>?>
   _selectedCommercialLeasingNotifier = ValueNotifier(null);
@@ -233,14 +233,13 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
     _selectedSaleAdvisorNotifier.dispose();
     _selectedEmployeeNotifier.dispose();
     _selectedProject.dispose();
-    _selectedProjectNotifier.dispose();
+    _selectedProjects.dispose();
     _selectedChannelPartnerNotifier.dispose();
     super.dispose();
   }
 
   // PREFILL
   void _populateFormFields(PreSaleEnquiryModel model) async {
-    await _prefillMainProject(model);
     // TEXT CONTROLLERS
     _nameC.text = model.name;
     _mobileC.text = model.mobileNumber;
@@ -436,7 +435,6 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
         _hasManualEntryNotifier.value = false;
       } else if (model.channelPartnerTeamMemberMobileNumber.isNotEmpty ||
           model.channelPartnerTeamMemberName.isNotEmpty) {
-        // NO ID BUT HAS NAME/MOBILE
         _selectedTeamMemberNotifier.value = [];
         _hasManualEntryNotifier.value = true;
         _teamMemberNameC.text = model.channelPartnerTeamMemberName;
@@ -507,61 +505,80 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
       ];
     }
 
-    if (model.budget.isNotEmpty) {
-      final raw = model.budget.trim();
+    if (model.budget.trim().isNotEmpty) {
+      final rawBudget = model.budget.trim();
 
-      final match = budgetInCrList.firstWhere(
-        (e) => e["DisplayName"].toString() == raw,
-        orElse:
-            () => budgetInCrList.firstWhere(
-              (e) => e["DisplayName"] == "<1",
-              orElse: () => budgetInCrList.first,
-            ),
+      final matchedBudget = budgetInCrList.where(
+        (item) =>
+            item['DisplayName'].toString().trim().toLowerCase() ==
+            rawBudget.toLowerCase(),
       );
 
-      _selectedBudgetInCr.value = match;
+      _selectedBudgetInCr.value =
+          matchedBudget.isNotEmpty ? matchedBudget.first : null;
     }
+    await _prefillMainProject(model);
   }
 
   // PREFILL MAIN PROJECT
   Future<void> _prefillMainProject(PreSaleEnquiryModel model) async {
     Map<String, dynamic>? selectedProject;
 
-    // First try matching by Project ID.
-    if (model.projectId != 0) {
-      try {
-        selectedProject = projectList.firstWhere(
-          (project) => project['zAttributesId'] == model.projectId,
-        );
-      } catch (_) {}
+    final int projectId = model.projectId;
+    final String projectName = model.projectName.trim();
+
+    if (projectId != 0) {
+      for (final project in projectList) {
+        final id = int.tryParse(project['zAttributesId']?.toString() ?? '');
+
+        if (id == projectId) {
+          selectedProject = project;
+          break;
+        }
+      }
     }
 
-    // If Project ID is 0, resolve it using Project Name.
-    if (selectedProject == null && model.projectName.isNotEmpty) {
-      final response = await _fetchProjects(1, value: model.projectName);
+    if (selectedProject == null && projectName.isNotEmpty) {
+      final response = await _fetchProjects(1, value: projectName);
 
-      final projects = response['itemList'] as List<Map<String, dynamic>>;
+      final rawProjects = response['itemList'] as List? ?? [];
 
-      try {
-        selectedProject = projects.firstWhere(
-          (project) =>
-              project['DisplayName'].toString().trim().toLowerCase() ==
-              model.projectName.trim().toLowerCase(),
-        );
-      } catch (_) {}
+      final projects =
+          rawProjects
+              .map((item) => Map<String, dynamic>.from(item as Map))
+              .toList();
+
+      for (final project in projects) {
+        final name =
+            (project['DisplayName'] ?? project['ProjectName'] ?? '')
+                .toString()
+                .trim()
+                .toLowerCase();
+
+        if (name == projectName.toLowerCase()) {
+          selectedProject = project;
+          break;
+        }
+      }
     }
 
     if (!mounted) return;
 
-    if (selectedProject != null && selectedProject['zAttributesId'] != 0) {
-      _selectedProjectNotifier.value = selectedProject;
-    } else {
-      debugPrint('Unable to resolve project ID for: ${model.projectName}');
+    if (selectedProject != null) {
+      _selectedProjects.value = [selectedProject];
+      debugPrint('PROJECT NOT FOUND: $projectId - $projectName');
     }
   }
 
   void _saveForm(BuildContext context) async {
     if (!_formKey.currentState!.validate()) return;
+    final projectId =
+        _selectedProjects.value.isNotEmpty
+            ? int.tryParse(
+                  _selectedProjects.value.first['zAttributesId'].toString(),
+                ) ??
+                0
+            : 0;
 
     // SOURCE & SUB SUB SOURCE
     final source = _selectedSourceNotifier.value?["DisplayName"] ?? "";
@@ -614,12 +631,12 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
     }
 
     if (_isEditMode && selectedMobileNoCountry.value.countryCode == "IN") {
-      await _customerInfoCubit.updatePreSaleEnquiry(
+      await _customerInfoCubit.sendCustomerInfo(
         context: context,
         index: widget.index,
         preSaleEnquiryId: widget.preSaleEnquiryModel!.preSaleEnquiryId,
         uniqueKey: widget.preSaleEnquiryModel!.uniquekey,
-        projectId: _selectedProjectNotifier.value?["zAttributesId"],
+        projectId: projectId,
         name: _nameC.text.trim(),
         mobileNumberCountryCode: selectedMobileNoCountry.value.code,
         mobileNumber: _mobileC.text.trim(),
@@ -723,116 +740,7 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
         remark: _remarkC.text.trim(),
         timeline: timeline,
         otp: otpController.text.trim(),
-      );
-    } else {
-      await _customerInfoCubit.addPreSaleEnquiry(
-        context: context,
-        projectId: _selectedProjectNotifier.value?["zAttributesId"],
-        name: _nameC.text.trim(),
-        mobileNumberCountryCode: selectedMobileNoCountry.value.code,
-        mobileNumber: _mobileC.text.trim(),
-        emailId: _emailC.text.trim(),
-        dateOfBirth: _dateOfBirthNotifier.value,
-        accommodation: getDisplayOrEmpty(_selectedAccommodationNotifier.value),
-        occupationType: getDisplayOrEmpty(_selectedOccupationType.value),
-        source: source,
-        subSource: getDisplayOrEmpty(_selectedSubSourceNotifier.value),
-        subSubSource: subSubSource,
-
-        referralProjectId:
-            _selectedProject.value.isNotEmpty &&
-                    subSource.toLowerCase().contains('reference')
-                ? _selectedProject.value.first["zAttributesId"]
-                : null,
-
-        referralInventoryFlatId:
-            _selectedFlatNotifier.value.isNotEmpty &&
-                    subSource.toLowerCase().contains('reference')
-                ? _selectedFlatNotifier.value.first["zAttributesId"]
-                : null,
-
-        loyaltyProjectId:
-            _selectedProject.value.isNotEmpty &&
-                    subSource.toLowerCase().contains('loyalty')
-                ? _selectedProject.value.first["zAttributesId"]
-                : null,
-
-        loyaltyInventoryFlatId:
-            _selectedFlatNotifier.value.isNotEmpty &&
-                    subSource.toLowerCase().contains('loyalty')
-                ? _selectedFlatNotifier.value.first["zAttributesId"]
-                : null,
-
-        employeeReferenceEmployeeId:
-            _selectedEmployeeNotifier.value.isNotEmpty &&
-                    subSource.toLowerCase().contains('employee reference')
-                ? _selectedEmployeeNotifier.value.first["zAttributesId"]
-                : null,
-
-        channelPartnerTeamMemberId:
-            _selectedTeamMemberNotifier.value.isNotEmpty
-                ? _selectedTeamMemberNotifier.value.first["zAttributesId"]
-                : null,
-
-        channelPartnerTeamMemberName: _teamMemberNameC.text.trim(),
-
-        channelPartnerTeamMemberMobileNumber: _teamMemberMobileC.text.trim(),
-
-        channelPartnerTeamMemberMobileNumberCountryCode:
-            selectedTeamMemberMobileNoCountry.value.code,
-
-        channelPartnerTeamMemberEmailId: _teamMemberEmailC.text.trim(),
-
-        nationality: _customerInfoCubit.state.selectedNationality,
-
-        countryOfResidence: _countryOfResidenceC.text.trim(),
-
-        cityOfResidence: _cityOfResidenceC.text.trim(),
-
-        currentLocation: _locationC.text.trim(),
-
-        villageMasterId: selectedVillages,
-
-        possessionType: getDisplayOrEmpty(_selectedPossessionType.value),
-
-        areaPreferred: double.tryParse(_areaPrefC.text.trim()) ?? 0,
-
-        desiredFloorBand: getDisplayOrEmpty(_selectedFloorBand.value),
-
-        budget: _selectedBudgetInCr.value?["DisplayName"] ?? "",
-
-        requirement: getDisplayOrEmpty(_selectedRequirementNotifier.value),
-
-        requirementType: requirementTypeValue,
-
-        customerClassification: customerClassification,
-
-        sourceOfFunding: getDisplayOrEmpty(_selectedFunding.value),
-
-        ethnicity: getDisplayOrEmpty(_selectedEthnicity.value),
-
-        finalStage: getDisplayOrEmpty(_selectedFinalStage.value),
-
-        finalStageDetail: getDisplayOrEmpty(_selectedFinalStageDetail.value),
-
-        enquiryDate: _enquiryDate,
-        nextFollowUpDate: _nextFollowUpDate,
-
-        salesAdvisorId:
-            _selectedSaleAdvisorNotifier.value.isNotEmpty
-                ? _selectedSaleAdvisorNotifier.value.first["zAttributesId"]
-                : 0,
-
-        sourcingManagerId:
-            _selectedSourcingManager.isNotEmpty
-                ? _selectedSourcingManager.first["zAttributesId"]
-                : 0,
-
-        remark: _remarkC.text.trim(),
-        timeline: timeline,
-        otp: otpController.text.trim(),
-
-        isIndian: selectedMobileNoCountry.value.countryCode == "IN",
+        isSend: true,
       );
     }
   }
@@ -1184,29 +1092,44 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
         final bool isNRI = state.selectedNationality == 'NRI';
 
         return _card("Enquiry Details", [
-          ValueListenableBuilder(
-            valueListenable: _selectedProjectNotifier,
-            builder: (context, selectedProject, _) {
-              return CustomDropDownWidget(
+          ValueListenableBuilder<List<Map<String, dynamic>>>(
+            valueListenable: _selectedProjects,
+            builder: (context, selectedProjects, _) {
+              return CustomMultipleSelectPopup(
+                key: ValueKey(
+                  selectedProjects.isNotEmpty
+                      ? selectedProjects.first['zAttributesId']
+                      : 'no_project',
+                ),
                 title: "Project",
                 isRequired: true,
+                isMultiSelect: false,
                 hintText: "Select Project",
-                dataList: projectList,
-                initialValue: selectedProject,
+                initialValue: selectedProjects,
+                dataList: const [],
+                dataFetchCallBack: _fetchProjects,
+
                 onSelected: (value) {
-                  _selectedProjectNotifier.value = value;
+                  _selectedProjects.value = List<Map<String, dynamic>>.from(
+                    value,
+                  );
+
+                  _selectedFlatNotifier.value = [];
+                  _flatDetailsNotifier.value = null;
                 },
+
                 validator: (value) {
-                  if (_selectedProjectNotifier.value == null ||
-                      _selectedProjectNotifier.value!['zAttributesId'] ==
-                          null ||
-                      _selectedProjectNotifier.value!['zAttributesId'] == 0) {
+                  if (value == null || value.isEmpty) {
                     return "Project is required.";
                   }
+
+                  final projectId = value.first['zAttributesId'];
+
+                  if (projectId == null || projectId == 0) {
+                    return "Project is required.";
+                  }
+
                   return null;
-                },
-                onValueClear: () {
-                  _selectedProjectNotifier.value = null;
                 },
               );
             },
@@ -1448,64 +1371,36 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
         return ValueListenableBuilder<Map<String, dynamic>?>(
           valueListenable: _selectedSourceNotifier,
           builder: (context, selectedSource, child) {
-            final String sourceName =
-                selectedSource?['DisplayName']
-                    ?.toString()
-                    .trim()
-                    .toLowerCase() ??
-                '';
-
-            final bool isChannelPartner = sourceName == 'channel partner';
-            final bool isDirectWalking = sourceName == 'direct walking';
+            final bool isChannelPartner = selectedSource?['zAttributesId'] == 1;
+            final bool isDirectWalking = selectedSource?['zAttributesId'] == 2;
 
             return ValueListenableBuilder<Map<String, dynamic>?>(
               valueListenable: _selectedSubSourceNotifier,
               builder: (context, selectedSubSource, child) {
                 final int subSourceId =
                     selectedSubSource?['zAttributesId'] ?? -1;
-                final bool isHrrWebsite =
-                    selectedSubSource?['DisplayName']
-                        ?.toString()
-                        .trim()
-                        .toLowerCase() ==
-                    'hrr website';
+
                 return _card("Source", [
                   CustomDropDownWidget(
                     title: "Source",
                     hintText: "Select Source",
                     isRequired: true,
-                    isDisabled: isHrrWebsite,
                     initialValue: selectedSource,
                     dataList: sourceTypeList,
                     onSelected: (v) {
-                      final oldSourceId =
-                          _selectedSourceNotifier.value?['zAttributesId'];
-
-                      final newSourceId = v['zAttributesId'];
-
                       _selectedSourceNotifier.value = v;
-
-                      // Reset dependent fields only when source changes.
-                      if (oldSourceId != newSourceId) {
-                        _selectedSubSourceNotifier.value = null;
-                        _selectedSubSubSourceNotifier.value = null;
-
-                        _channelPartnerCodeC.clear();
-                        _channelPartnerCodeNotifier.value = '';
-
-                        _selectedTeamMemberNotifier.value = [];
-                        _hasManualEntryNotifier.value = false;
-
-                        _teamMemberNameC.clear();
-                        _teamMemberMobileC.clear();
-
-                        _customerInfoCubit.clearsearchPreSaleEnquiry();
-
-                        _selectedProjectNotifier.value = null;
-                        _selectedFlatNotifier.value = [];
-
-                        _isChannelPartnerAlreadyExist.value = false;
-                      }
+                      _selectedSubSourceNotifier.value = null;
+                      _selectedSubSubSourceNotifier.value = null;
+                      _channelPartnerCodeC.clear();
+                      _channelPartnerCodeNotifier.value = '';
+                      _selectedTeamMemberNotifier.value = [];
+                      _hasManualEntryNotifier.value = false;
+                      _teamMemberNameC.clear();
+                      _teamMemberMobileC.clear();
+                      _customerInfoCubit.clearsearchPreSaleEnquiry();
+                      _selectedProject.value = [];
+                      _selectedFlatNotifier.value = [];
+                      _isChannelPartnerAlreadyExist.value = false;
                     },
                     validator: (value) {
                       if (value == null) {
@@ -1524,7 +1419,6 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                       title: "Sub Source",
                       hintText: "Select Sub Source",
                       isRequired: true,
-                      isDisabled: isHrrWebsite,
                       initialValue: selectedSubSource,
                       dataList:
                           isChannelPartner
@@ -1532,7 +1426,7 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                               : directWalkingSubSourceList,
                       onSelected: (v) {
                         _selectedSubSourceNotifier.value = v;
-                        _selectedProjectNotifier.value = null;
+                        _selectedProject.value = [];
                         _selectedFlatNotifier.value = [];
                         _selectedEmployeeNotifier.value = [];
                       },
@@ -1553,7 +1447,6 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                       hint: "Search by Channel Partner Code",
                       textController: _channelPartnerCodeC,
                       key: _channelPartnerCodeKey,
-                      readOnly: false,
                       isRequired: true,
                       inputFormatterList: [
                         UpperCaseTextFormatter(),
@@ -1615,19 +1508,23 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                           CustomerInfoState
                         >(
                           builder: (context, state) {
-                            final partner = state.currentPreSaleEnquiryDetails;
+                            final partner = state.channelPartnerModel;
 
                             //  PARTNER FOUND
                             if (partner != null) {
                               return infoCard([
+                                {
+                                  "title": "CP Code",
+                                  "value": partner.systemGeneratedCode,
+                                },
                                 {"title": "Full Name", "value": partner.name},
                                 {
                                   "title": "Company Name",
-                                  "value": partner.channelPartnerCompany,
+                                  "value": partner.companyName,
                                 },
                                 {
                                   "title": "Firms Type",
-                                  "value": partner.channelPartnerFirmsType,
+                                  "value": partner.firmsType,
                                 },
                                 {
                                   "title": "Mobile",
@@ -1641,12 +1538,9 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                                 },
                                 {
                                   "title": "Designation",
-                                  "value": partner.channelPartnerDesignation,
+                                  "value": partner.designation,
                                 },
-                                {
-                                  "title": "Type",
-                                  "value": partner.channelPartnerType,
-                                },
+                                {"title": "Type", "value": partner.type},
                               ]);
                             }
 
@@ -1657,7 +1551,7 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                     ),
                   ],
 
-                  (state.currentPreSaleEnquiryDetails == null)
+                  (state.channelPartnerModel == null)
                       ? SizedBox.shrink()
                       : ValueListenableBuilder<String>(
                         valueListenable: _channelPartnerCodeNotifier,
@@ -2007,7 +1901,6 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                           children: [
                             CustomMultipleSelectPopup(
                               title: 'Project',
-                              isReadOnly: _isEditMode,
                               isRequired: true,
                               isMultiSelect: false,
                               hintText: "Select Project",
@@ -2030,7 +1923,6 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                               builder: (context, selectedFlat, _) {
                                 return CustomMultipleSelectPopup(
                                   title: 'Unit Number',
-                                  isReadOnly: _isEditMode,
                                   hintText: "Select Unit Number",
                                   isRequired: true,
                                   isMultiSelect: false,
@@ -2100,7 +1992,6 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                           children: [
                             CustomMultipleSelectPopup(
                               title: 'Project',
-                              isReadOnly: _isEditMode,
                               isRequired: true,
                               isMultiSelect: false,
                               initialValue: selectedProject,
@@ -2122,7 +2013,6 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
                               builder: (context, selectedFlat, _) {
                                 return CustomMultipleSelectPopup(
                                   title: 'Unit Number',
-                                  isReadOnly: _isEditMode,
                                   isRequired: true,
                                   isMultiSelect: false,
                                   initialValue: selectedFlat,
@@ -2444,7 +2334,6 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
           return CustomDropDownWidget(
             title: "Stage",
             hintText: "Select Stage",
-            isDisabled: _isEditMode,
             initialValue: _selectedFinalStage.value,
             dataList: stageTypeList,
             onSelected: (v) {
@@ -2501,7 +2390,6 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
       if (user.designation.toLowerCase() != 'GRE'.toLowerCase())
         CustomDatePicker(
           title: "Next Follow-Up Date",
-          readOnly: _isEditMode,
           startDate: DateTime.now(),
           initialDate: _nextFollowUpDate,
           setValue: (v) => _nextFollowUpDate = v,
@@ -2550,14 +2438,15 @@ class _SendCustomerInfoScreenState extends State<SendCustomerInfoScreen> {
         isRequired: true,
         minLines: 3,
         maxLines: 10,
-        inputFormatterList: [LengthLimitingTextInputFormatter(25)],
         validator: (val) {
           if (val == null || val.trim().isEmpty) {
             return "Remark is required";
           }
+
           if (val.trim().length < 25) {
             return "Remark must be at least 25 characters";
           }
+
           return null;
         },
       ),

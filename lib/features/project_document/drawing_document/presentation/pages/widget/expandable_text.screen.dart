@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 
@@ -56,11 +57,7 @@ class _ExpandableFloorRowState extends State<ExpandableFloorRow> {
                         children: [
                           Text(
                             isExpanded ? 'See less' : 'See more',
-                            style: const TextStyle(
-                              color: Colors.blue,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: AppTextStyle.ts12M(color: AppColor.primary),
                           ),
                           const SizedBox(width: 4),
                           Icon(

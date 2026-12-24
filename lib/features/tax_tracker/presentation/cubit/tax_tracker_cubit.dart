@@ -5,6 +5,7 @@ import 'package:k3h_erp_app/core/models/file_picker.model.dart';
 import 'package:k3h_erp_app/di/app_dependencies.dart';
 import 'package:k3h_erp_app/features/tax_tracker/data/model/tax_tracker.model.dart';
 import 'package:k3h_erp_app/features/tax_tracker/data/repository/tax_tracker.repository.dart';
+import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
@@ -26,6 +27,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
   Future applyTaxTrackerFilterAndSort({
     required BuildContext context,
     String? noticeTitle,
+    String? noticeUS,
     String? authority,
     String? financialYear,
     int? company,
@@ -42,6 +44,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
         state.copyWith(
           searchText: "",
           filterByNoticeTitle: "",
+          filterByNoticeUS: "",
           filterByAuthority: "",
           filterByFinancialYear: "",
           filterByCompany: 0,
@@ -58,6 +61,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
       emit(
         state.copyWith(
           searchText: noticeTitle ?? state.searchText,
+          filterByNoticeUS: noticeUS ?? state.filterByNoticeUS,
           filterByAuthority: authority ?? state.filterByAuthority,
           filterByFinancialYear: financialYear ?? state.filterByFinancialYear,
           filterByCompany: company ?? state.filterByCompany,
@@ -83,6 +87,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
     return getActiveFilterCount([
       state.searchText.trim().isNotEmpty,
       state.filterByNoticeTitle.trim().isNotEmpty,
+      state.filterByNoticeUS.trim().isNotEmpty,
       state.filterByAuthority.trim().isNotEmpty,
       state.filterByFinancialYear.trim().isNotEmpty,
       state.filterByCompany != 0,
@@ -102,6 +107,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
       pageNumber: pageNumber,
       queryParams: {
         "NoticeType": state.searchText,
+        "NoticeSection": state.filterByNoticeUS,
         "SortBy": "${state.currentSortColumn} ${state.currentSortDirection}",
         "Authority": state.filterByAuthority,
         "FinancialYear": state.filterByFinancialYear,
@@ -142,6 +148,8 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
   Future addTaxTrackerRequest({
     required BuildContext context,
     required int taxTrackerId,
+    required String uniquekey,
+    int taxTrackerDocumentId = 0,
     String? authorityType,
     required String requestType,
     required String noticeDescription,
@@ -153,9 +161,12 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
     String? orderStatus,
     String? noticeStatus,
     required MultiFilePickerModel noticeDocument,
+    required int index,
   }) async {
     DialogHelper.showProcessingOverlay(context);
     final Map<String, String> requestBody = {
+      "TaxTrackerDocumentId": taxTrackerDocumentId.toString(),
+      "Uniquekey": uniquekey,
       "TaxTrackerId": taxTrackerId.toString(),
       "AuthorityType": authorityType.toString(),
       "RequestType": requestType,
@@ -191,10 +202,46 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
         showErrorMessage(context, 'Error', failure.message);
         return;
       },
-      (response) {
+      (response) async {
+        final newDocument = response['data'][0] as TaxTrackerDocumentDetails;
+        final updatedList = List<TaxTrackerModel>.from(state.taxTrackerList);
+        final trackerIndex = updatedList.indexWhere(
+          (item) => item.taxTrackerId == taxTrackerId,
+        );
+        if (trackerIndex != -1) {
+          final oldTracker = updatedList[trackerIndex];
+          updatedList[trackerIndex] = TaxTrackerModel(
+            taxTrackerId: oldTracker.taxTrackerId,
+            uniquekey: oldTracker.uniquekey,
+            governmentCompliance: oldTracker.governmentCompliance,
+            companyId: oldTracker.companyId,
+            companyName: oldTracker.companyName,
+            financialYear: oldTracker.financialYear,
+            responsiblePersonId: oldTracker.responsiblePersonId,
+            responsiblePerson: oldTracker.responsiblePerson,
+            noticeType: oldTracker.noticeType,
+            noticeSectionMasterId: oldTracker.noticeSectionMasterId,
+            noticeSection: oldTracker.noticeSection,
+            authority: oldTracker.authority,
+            noticeDate: oldTracker.noticeDate,
+            dueDate: oldTracker.dueDate,
+            noticeStatus: oldTracker.noticeStatus,
+            taxTrackerDocumentDetailsData: [
+              ...oldTracker.taxTrackerDocumentDetailsData,
+              newDocument,
+            ],
+            isDelete: oldTracker.isDelete,
+            createdById: oldTracker.createdById,
+            createdBy: oldTracker.createdBy,
+            createdDate: oldTracker.createdDate,
+            modifiedById: oldTracker.modifiedById,
+            modifiedBy: oldTracker.modifiedBy,
+            modifiedDate: oldTracker.modifiedDate,
+          );
+          emit(state.copyWith(taxTrackerList: updatedList));
+        }
         goRouter.pop();
         showSuccessMessage(context, subTitle: response['message']);
-        getTaxTrackerList(context, 1);
       },
     );
   }
@@ -204,7 +251,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
     required String governmentCompliance,
     required int companyId,
     required String financialYear,
-    required int responsiblePersonId,
+    required List<int> responsiblePersonIds,
     required String noticeType,
     required int noticeSectionMasterId,
     required String authority,
@@ -222,7 +269,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
       "GovernmentCompliance": governmentCompliance.toString(),
       "CompanyId": companyId.toString(),
       "FinancialYear": financialYear,
-      "ResponsiblePersonId": responsiblePersonId.toString(),
+      "ResponsiblePersonId": responsiblePersonIds.join(","),
       "NoticeType": noticeType,
       "NoticeSectionMasterId": noticeSectionMasterId.toString(),
       "Authority": authority.toString(),
@@ -273,7 +320,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
     required String governmentCompliance,
     required int companyId,
     required String financialYear,
-    required int responsiblePersonId,
+    required List<int> responsiblePersonIds,
     required String noticeType,
     required int noticeSectionMasterId,
     required String authority,
@@ -293,7 +340,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
       "GovernmentCompliance": governmentCompliance.toString(),
       "CompanyId": companyId.toString(),
       "FinancialYear": financialYear,
-      "ResponsiblePersonId": responsiblePersonId.toString(),
+      "ResponsiblePersonId": responsiblePersonIds.join(","),
       "NoticeType": noticeType,
       "NoticeSectionMasterId": noticeSectionMasterId.toString(),
       "Authority": authority.toString(),
@@ -304,6 +351,7 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
       "NoticeDescription": noticeDescription,
       "RequestType": requestType,
       "NoticeStatus": noticeStatus,
+      "RemoveNoticeDocumentURL": noticeDocument.deletedFileList,
     };
     List<Map<String, dynamic>> fileList = [];
     for (int i = 0; i < noticeDocument.fileBytesList.length; i++) {
@@ -339,6 +387,40 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
           emit(state.copyWith(taxTrackerList: updatedList, isLoading: false));
         }
 
+        showSuccessMessage(context, subTitle: response['message']);
+      },
+    );
+  }
+
+  Future deleteTaxTracker(
+    int index,
+    TaxTrackerModel taxTrackerModel,
+    BuildContext context,
+  ) async {
+    DialogHelper.showProcessingOverlay(context);
+    var result = await _taxTrackerRepository.deleteTaxTracker(
+      taxTrackerId: taxTrackerModel.taxTrackerId,
+      uniqueKey: taxTrackerModel.uniquekey,
+    );
+    goRouter.pop();
+    result.fold(
+      (failure) {
+        showErrorMessage(context, "Error", failure.message);
+        return;
+      },
+      (response) {
+        final updatedList = List<TaxTrackerModel>.from(state.taxTrackerList);
+        updatedList.removeAt(index);
+        emit(
+          state.copyWith(
+            taxTrackerList: updatedList,
+            isLoading: false,
+            totalNumberOfRecord:
+                state.totalNumberOfRecord > 0
+                    ? state.totalNumberOfRecord - 1
+                    : 0,
+          ),
+        );
         showSuccessMessage(context, subTitle: response['message']);
       },
     );
@@ -380,6 +462,91 @@ class TaxTrackerCubit extends Cubit<TaxTrackerState> {
             response['data'] as List<TaxTrackerModel>;
 
         emit(state.copyWith(taxTrackerDetailsList: newList, isLoading: false));
+      },
+    );
+  }
+
+  Future<void> reopenTaxTracker({
+    required BuildContext context,
+    required int taxTrackerId,
+    required String requestType,
+    required String noticeDescription,
+    String? authorityType,
+    String? noticeStatus,
+    required MultiFilePickerModel noticeDocument,
+  }) async {
+    DialogHelper.showProcessingOverlay(context);
+
+    final Map<String, String> requestBody = {
+      "TaxTrackerId": taxTrackerId.toString(),
+      "RequestType": requestType,
+      "NoticeDescription": noticeDescription,
+      "AuthorityType": authorityType.toString(),
+      "NoticeStatus": noticeStatus.toString(),
+      "RemoveNoticeDocumentURL": noticeDocument.deletedFileList,
+    };
+
+    final List<Map<String, dynamic>> fileList = [];
+
+    for (int i = 0; i < noticeDocument.fileBytesList.length; i++) {
+      if (noticeDocument.fileNameList[i].contains("http")) {
+        continue;
+      }
+
+      fileList.add({
+        "key": "NoticeDocumentURL",
+        "value": noticeDocument.fileBytesList[i],
+        "fileName": noticeDocument.fileNameList[i],
+      });
+    }
+
+    final addResult = await _taxTrackerRepository.addUpdateTaxTrackerDocument(
+      body: requestBody,
+      fileList: fileList,
+    );
+    goRouter.pop();
+
+    addResult.fold(
+      (failure) {
+        showErrorMessage(context, 'Error', failure.message);
+      },
+      (response) async {
+        goRouter.pop();
+
+        showSuccessMessage(context, subTitle: response['message']);
+        await getTaxTrackerList(context, 1);
+        goRouter.goNamed(AppRoutes.taxTracker);
+      },
+    );
+  }
+
+  Future exportExcelPdf(BuildContext context, String exportType) async {
+    if (state.totalNumberOfRecord == 0) {
+      showErrorMessage(context, "Error", "No Data Found.");
+      return;
+    }
+    DialogHelper.showProcessingOverlay(context);
+    final result = await _taxTrackerRepository.exportTaxTracker(
+      pageNumber: 1,
+      pageSize: state.totalNumberOfRecord,
+      queryParams: {"ExportType": exportType, "BuildingName": state.searchText},
+    );
+    goRouter.pop();
+    result.fold(
+      (failure) {
+        showErrorMessage(context, "Error", failure.message);
+      },
+      (success) {
+        showSuccessMessage(
+          context,
+          subTitle: 'Successfully Exported as $exportType',
+        );
+        exportExcelOrPdfMobile(
+          success["data"],
+          exportType.toLowerCase() == "pdf"
+              ? "Tax Tracker_${DateTime.now()}.pdf"
+              : "Tax Tracker_${DateTime.now()}.xlsx",
+        );
       },
     );
   }

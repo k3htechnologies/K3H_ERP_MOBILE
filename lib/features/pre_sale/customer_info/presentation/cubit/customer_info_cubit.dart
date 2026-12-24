@@ -28,7 +28,13 @@ class CustomerInfoCubit extends Cubit<CustomerInfoState> {
 
   // CLEAR PRE SALE ENQUIRY MODEL
   void clearsearchPreSaleEnquiry() {
-    emit(state.copyWith(clearChannelPartner: true, selectedNationality: null));
+    emit(
+      state.copyWith(
+        clearChannelPartner: true,
+        clearChannelPartnerModel: true,
+        selectedNationality: null,
+      ),
+    );
   }
 
   Future searchPreSaleEnquiry(BuildContext context, String value) async {
@@ -55,7 +61,6 @@ class CustomerInfoCubit extends Cubit<CustomerInfoState> {
     String? filterSalesAdvisor,
     String? filterSourcingManager,
     String? filterAccommodation,
-    String? filterFollowUpDays,
     String? filterFinalStage,
     DateTime? filterStartDate,
     DateTime? filterEndDate,
@@ -81,7 +86,6 @@ class CustomerInfoCubit extends Cubit<CustomerInfoState> {
           filterSalesAdvisor: "",
           filterSourcingManager: "",
           filterAccommodation: "",
-          filterFollowUpDays: "",
           filterFinalStage: "",
           filterStartDate: null,
           filterEndDate: null,
@@ -115,10 +119,9 @@ class CustomerInfoCubit extends Cubit<CustomerInfoState> {
           filterSourcingManager:
               filterSourcingManager ?? state.filterSourcingManager,
           filterAccommodation: filterAccommodation ?? state.filterAccommodation,
-          filterFollowUpDays: filterFollowUpDays ?? state.filterFollowUpDays,
           filterFinalStage: filterFinalStage ?? state.filterFinalStage,
-          filterStartDate: filterStartDate ?? state.filterStartDate,
-          filterEndDate: filterEndDate ?? state.filterEndDate,
+          filterStartDate: filterStartDate,
+          filterEndDate: filterEndDate,
           currentSortColumn: sortColumn ?? state.currentSortColumn,
           currentSortDirection: sortDirection ?? state.currentSortDirection,
           preSaleEnquiryList: [],
@@ -149,7 +152,6 @@ class CustomerInfoCubit extends Cubit<CustomerInfoState> {
       state.filterSalesAdvisor.trim().isNotEmpty,
       state.filterSourcingManager.trim().isNotEmpty,
       state.filterAccommodation.trim().isNotEmpty,
-      state.filterFollowUpDays.trim().isNotEmpty,
       state.filterFinalStage.trim().isNotEmpty,
       state.filterStartDate != null,
       state.filterEndDate != null,
@@ -180,7 +182,6 @@ class CustomerInfoCubit extends Cubit<CustomerInfoState> {
         "SalesAdvisor": state.filterSalesAdvisor,
         "SourcingManager": state.filterSourcingManager,
         "Accommodation": state.filterAccommodation,
-        "EnquiryFollowUpDays": state.filterFollowUpDays,
         "FinalStage": state.filterFinalStage,
 
         "FromDate": state.filterStartDate?.toIso8601String(),
@@ -665,6 +666,163 @@ class CustomerInfoCubit extends Cubit<CustomerInfoState> {
               }).toList(),
           "totalNumberOfRecord": response['totalNumberOfRecord'] ?? 0,
         };
+      },
+    );
+  }
+
+  Future<void> sendCustomerInfo({
+    required BuildContext context,
+    required int index,
+    required int preSaleEnquiryId,
+    required String uniqueKey,
+    required int projectId,
+    required String name,
+    required String mobileNumberCountryCode,
+    required String mobileNumber,
+    required String emailId,
+    DateTime? dateOfBirth,
+    required String accommodation,
+    required String occupationType,
+    required String source,
+    required String subSource,
+    required String subSubSource,
+    int? referralProjectId,
+    int? referralInventoryFlatId,
+    int? loyaltyProjectId,
+    int? loyaltyInventoryFlatId,
+    int? employeeReferenceEmployeeId,
+    int? channelPartnerTeamMemberId,
+    String? channelPartnerTeamMemberName,
+    String? channelPartnerTeamMemberMobileNumber,
+    String? channelPartnerTeamMemberMobileNumberCountryCode,
+    String? channelPartnerTeamMemberEmailId,
+    required String nationality,
+    required String countryOfResidence,
+    required String cityOfResidence,
+    required String currentLocation,
+    required String villageMasterId,
+    required String possessionType,
+    required double areaPreferred,
+    required String desiredFloorBand,
+    required String budget,
+    required String requirement,
+    required String requirementType,
+    required String customerClassification,
+    required String sourceOfFunding,
+    required String ethnicity,
+    required String finalStage,
+    required String finalStageDetail,
+    DateTime? enquiryDate,
+    DateTime? nextFollowUpDate,
+    required int salesAdvisorId,
+    required int sourcingManagerId,
+    required String remark,
+    required String timeline,
+    required String otp,
+    required bool isSend,
+  }) async {
+    DialogHelper.showProcessingOverlay(context);
+
+    final Map<String, dynamic> payload = {
+      "PreSaleEnquiryId": preSaleEnquiryId,
+      "Uniquekey": uniqueKey,
+      "ProjectId": projectId,
+      "Name": name,
+      "MobileNumberCountryCode": mobileNumberCountryCode,
+      "MobileNumber": mobileNumber,
+      "EmailId": emailId,
+
+      if (dateOfBirth != null) "DateOfBirth": dateOfBirth.toIso8601String(),
+
+      "Accommodation": accommodation,
+      "OccupationType": occupationType,
+      "Source": source,
+      "SubSource": subSource,
+      "SubSubSource": subSubSource,
+
+      if (referralProjectId != null) "ReferralProjectId": referralProjectId,
+
+      if (referralInventoryFlatId != null)
+        "ReferralInventoryFlatId": referralInventoryFlatId,
+
+      if (loyaltyProjectId != null) "LoyaltyProjectId": loyaltyProjectId,
+
+      if (loyaltyInventoryFlatId != null)
+        "LoyaltyInventoryFlatId": loyaltyInventoryFlatId,
+
+      if (employeeReferenceEmployeeId != null)
+        "EmployeeReferenceEmployeeId": employeeReferenceEmployeeId,
+
+      if (channelPartnerTeamMemberId != null)
+        "ChannelPartnerTeamMemberId": channelPartnerTeamMemberId,
+
+      if (channelPartnerTeamMemberId == null)
+        "ChannelPartnerTeamMemberName": channelPartnerTeamMemberName ?? "",
+
+      if (channelPartnerTeamMemberId == null)
+        "ChannelPartnerTeamMemberMobileNumber":
+            channelPartnerTeamMemberMobileNumber ?? "",
+
+      if (channelPartnerTeamMemberId == null)
+        "ChannelPartnerTeamMemberMobileNumberCountryCode":
+            channelPartnerTeamMemberMobileNumberCountryCode ?? "",
+
+      if (channelPartnerTeamMemberId == null)
+        "ChannelPartnerTeamMemberEmailId":
+            channelPartnerTeamMemberEmailId ?? "",
+
+      "Nationality": nationality,
+      "CountryOfResidence": countryOfResidence,
+      "CityOfResidence": cityOfResidence,
+      "CurrentLocation": currentLocation,
+      "VillageMasterId": villageMasterId,
+      "PossessionType": possessionType,
+      "AreaPreferred": areaPreferred,
+      "DesiredFloorBand": desiredFloorBand,
+      "Budget": budget,
+      "Requirement": requirement,
+      "RequirementType": requirementType,
+      "CustomerClassification": customerClassification,
+      "SourceOfFunding": sourceOfFunding,
+      "Ethnicity": ethnicity,
+      "FinalStage": finalStage,
+      "FinalStageDetail": finalStageDetail,
+
+      if (enquiryDate != null) "EnquiryDate": enquiryDate.toIso8601String(),
+
+      if (nextFollowUpDate != null)
+        "NextFollowUpDate": nextFollowUpDate.toIso8601String(),
+
+      "SalesAdvisorId": salesAdvisorId,
+      "SourcingManagerId": sourcingManagerId,
+      "Remark": remark,
+      "Timeline": timeline,
+      "OTP": otp,
+      "isSend": true,
+    };
+
+    final result = await _customerInfoRepository.addUpdatePreSaleEnquiry(
+      body: payload,
+    );
+
+    goRouter.pop();
+
+    result.fold(
+      (failure) {
+        showErrorMessage(context, 'Error', failure.message);
+      },
+      (response) {
+        goRouter.pop();
+        final updatedBuilding = response['data'][0] as PreSaleEnquiryModel;
+        if (state.preSaleEnquiryList.isNotEmpty &&
+            index < state.preSaleEnquiryList.length) {
+          final updatedList = List<PreSaleEnquiryModel>.from(
+            state.preSaleEnquiryList,
+          );
+          updatedList[index] = updatedBuilding;
+          emit(state.copyWith(preSaleEnquiryList: updatedList));
+        }
+        showSuccessMessage(context, subTitle: response['message']);
       },
     );
   }

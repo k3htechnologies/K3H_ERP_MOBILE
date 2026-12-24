@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:k3h_erp_app/core/models/file_picker.model.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
+import 'package:k3h_erp_app/features/project_document/drawing_document/presentation/pages/widget/expandable_text.screen.dart';
 import 'package:k3h_erp_app/features/tax_tracker/data/model/tax_tracker.model.dart';
 import 'package:k3h_erp_app/features/tax_tracker/presentation/cubit/tax_tracker_cubit.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
@@ -10,8 +12,12 @@ import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
+import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
+import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
+import 'package:k3h_erp_app/widgets/custom_multi_file_picker.dart';
 import 'package:k3h_erp_app/widgets/status/status.dart';
+import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class NoticeCycle {
@@ -118,16 +124,199 @@ class ViewTaxTrackerMainScreen extends StatefulWidget {
 
 class _ViewTaxTrackerMainScreenState extends State<ViewTaxTrackerMainScreen> {
   late TaxTrackerCubit _taxTrackerCubit;
+  final _formKey = GlobalKey<FormState>();
+
+  late TextEditingController _remarkC;
+  late AuthorizationModel _routeAuthorizationModel;
+  MultiFilePickerModel closureFiles = MultiFilePickerModel(
+    fileBytesList: [],
+    fileNameList: [],
+    deletedFileList: "",
+  );
+
+  final ValueNotifier<bool> _isReopen = ValueNotifier(false);
 
   @override
   void initState() {
     _taxTrackerCubit = context.read<TaxTrackerCubit>();
+    _remarkC = TextEditingController();
+    _routeAuthorizationModel =
+        Authorization.routeAuthorizationMap[AppRoutes.taxTracker] ??
+        AuthorizationModel();
     _taxTrackerCubit.getTaxTrackerListById(
       context,
       1,
       taxTrackerId: widget.taxTrackerId,
     );
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _remarkC.dispose();
+    _isReopen.dispose();
+    super.dispose();
+  }
+
+  // ADD/UPDATE CLOSURE
+  Future<void> _showClosurePopup({int? index}) async {
+    await showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Form(
+            key: _formKey,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.8,
+                  maxWidth: 400,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        "Reopen Tax Tracker",
+                        style: AppTextStyle.ts16SB(),
+                      ),
+                    ),
+                    verticalSpacing(height: 16),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CustomMultiFilePicker(
+                              title: "Document",
+                              isRequired: true,
+                              maxFiles: 5,
+                              initialFileList: closureFiles.fileNameList,
+                              onFilePickedCallback: (bytes, names) {
+                                closureFiles.fileBytesList = bytes;
+                                closureFiles.fileNameList = names;
+                              },
+                              onFileDeleteCallback: (bytes, names, deleted) {
+                                closureFiles.fileBytesList = bytes;
+                                closureFiles.fileNameList = names;
+                                closureFiles.deletedFileList = deleted;
+                              },
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return "Document is required";
+                                }
+                                return null;
+                              },
+                            ),
+                            CustomTextField(
+                              title: "Remark",
+                              isRequired: true,
+                              hint: "Enter Remark",
+                              textController: _remarkC,
+                              maxLines: 3,
+                              minLines: 3,
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return "Remark is required.";
+                                }
+                                return null;
+                              },
+                            ),
+                            ValueListenableBuilder(
+                              valueListenable: _isReopen,
+                              builder: (context, isReopenedCase, _) {
+                                return Column(
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        CustomCheckBox(
+                                          isSelected: isReopenedCase,
+                                          onChanged: (value) {
+                                            _isReopen.value = value;
+                                          },
+                                        ),
+                                        horizontalSpacing(width: 10.0),
+                                        Expanded(
+                                          child: Text(
+                                            'Are you sure you want to reopen this case?',
+                                            style: AppTextStyle.ts14R(),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    verticalSpacing(height: 20),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _isReopen,
+                      builder: (context, value, child) {
+                        if (!value) {
+                          return const SizedBox.shrink();
+                        }
+
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            CustomButton(
+                              text: "Reopen",
+                              onPressed: () => _submitClosure(index: index),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    _clearClosureForm();
+  }
+
+  // SUBMIT CLOSURE
+  void _submitClosure({int? index}) {
+    if (!_formKey.currentState!.validate()) return;
+
+    _taxTrackerCubit.reopenTaxTracker(
+      context: context,
+      taxTrackerId: widget.taxTrackerId,
+      requestType: "Reopen",
+      noticeStatus: "Reopened",
+      authorityType:
+          widget
+              .taxTrackerModel!
+              .taxTrackerDocumentDetailsData
+              .first
+              .authorityType,
+      noticeDescription: _remarkC.text.trim(),
+      noticeDocument: closureFiles,
+    );
+  }
+
+  /// CLEAR CLOSURE FORM
+  void _clearClosureForm() {
+    _remarkC.clear();
+    closureFiles.fileBytesList.clear();
+    closureFiles.fileNameList.clear();
+    closureFiles.deletedFileList = "";
   }
 
   @override
@@ -143,17 +332,50 @@ class _ViewTaxTrackerMainScreenState extends State<ViewTaxTrackerMainScreen> {
     return Scaffold(
       appBar: CustomAppBarWithBackButton(
         screenTitle: "Tax Tracker",
-        authorization: AuthorizationModel(),
+        authorization: _routeAuthorizationModel,
         isMenuButton: false,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(horizontal: 16.sp, vertical: 12.sp),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              widget.taxTrackerModel!.noticeType,
-              style: AppTextStyle.ts14M(color: AppColor.grey),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  flex: 3,
+                  child: Text(
+                    widget.taxTrackerModel!.noticeType,
+
+                    style: AppTextStyle.ts14M(color: AppColor.grey),
+                  ),
+                ),
+                if (widget
+                        .taxTrackerModel!
+                        .taxTrackerDocumentDetailsData
+                        .last
+                        .requestType
+                        .toLowerCase() ==
+                    "close-notice") ...{
+                  Expanded(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CustomButton(
+                          text: "Reopen",
+                          isDisable: !_routeAuthorizationModel.isAction,
+                          onPressed: () {
+                            _showClosurePopup();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                },
+              ],
             ),
             verticalSpacing(),
             Container(
@@ -185,98 +407,108 @@ class _ViewTaxTrackerMainScreenState extends State<ViewTaxTrackerMainScreen> {
                     value: widget.taxTrackerModel!.authority,
                     singleLine: false,
                   ),
-                  buildRowTitleValue(
+
+                  ExpandableFloorRow(
                     title: "Responsible Person",
-                    value: widget.taxTrackerModel!.responsiblePerson
+                    floor: widget.taxTrackerModel!.responsiblePerson
                         .split(',')
                         .map((name) => name.trim())
                         .where((name) => name.isNotEmpty)
                         .join(', '),
-                    singleLine: false,
                   ),
                 ],
               ),
             ),
             verticalSpacing(),
-            Expanded(
-              child: ListView.separated(
-                itemCount: cycles.length,
-                shrinkWrap: true,
-                physics: AlwaysScrollableScrollPhysics(),
-                separatorBuilder:
-                    (context, index) => verticalSpacing(height: 12.sp),
-                itemBuilder: (context, index) {
-                  final cycle = cycles[index];
-                  final doc = cycle.anchorDoc;
-                  return Container(
-                    padding: EdgeInsets.all(12.sp),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8.sp),
-                      border: Border(
-                        left: BorderSide(width: 4.sp, color: AppColor.primary),
-                      ),
+            ListView.separated(
+              itemCount: cycles.length,
+              shrinkWrap: true,
+              physics: AlwaysScrollableScrollPhysics(),
+              separatorBuilder:
+                  (context, index) => verticalSpacing(height: 12.sp),
+              itemBuilder: (context, index) {
+                final cycle = cycles[index];
+                final doc = cycle.anchorDoc;
+
+                return Container(
+                  padding: EdgeInsets.all(12.sp),
+                  decoration: BoxDecoration(
+                    color: AppColor.white,
+                    borderRadius: BorderRadius.circular(8.sp),
+                    border: Border(
+                      left: BorderSide(width: 4.sp, color: AppColor.primary),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        buildColumnTitleValue(
-                          title: "Notice Title",
-                          value: doc.noticeType,
-                          customValueWidget: GestureDetector(
-                            onTap: () {
-                              goRouter.pushNamed(
-                                AppRoutes.viewTaxTracker,
-                                extra: {
-                                  'taxTrackerModel': tracker,
-                                  'cycle': cycle,
-                                  'taxTrackerDocumentDetails':
-                                      doc.taxTrackerDocumentDetailsData,
-                                },
-                              );
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          goRouter.pushNamed(
+                            AppRoutes.viewTaxTracker,
+                            extra: {
+                              'taxTrackerModel': tracker,
+                              'cycle': cycle,
+                              'taxTrackerDocumentDetails':
+                                  doc.taxTrackerDocumentDetailsData,
+                              'taxTrackerDocumentId':
+                                  doc
+                                      .taxTrackerDocumentDetailsData
+                                      .first
+                                      .taxTrackerDocumentId,
                             },
-                            child: Text(
-                              doc.noticeType,
-                              style: AppTextStyle.ts14M(
-                                color: AppColor.primary,
-                              ),
-                            ),
+                          );
+                        },
+                        child: Text(
+                          doc.noticeType,
+                          style: AppTextStyle.ts14M(
+                            color:
+                                doc.noticeType.isNotEmpty
+                                    ? AppColor.primary
+                                    : AppColor.black,
+                          ).copyWith(
+                            decoration:
+                                doc.noticeType.isNotEmpty
+                                    ? TextDecoration.underline
+                                    : TextDecoration.none,
+                            decorationColor: AppColor.primary,
                           ),
-                          removeExpanded: true,
                         ),
-                        verticalSpacing(),
-                        buildColumnTitleValue(
-                          title: "Government Compliance",
-                          value: doc.governmentCompliance,
-                          removeExpanded: true,
-                        ),
-                        verticalSpacing(),
-                        buildColumnTitleValue(
-                          title: "Notice -U/S",
-                          value: doc.noticeSection,
-                          removeExpanded: true,
-                        ),
-                        verticalSpacing(),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            buildColumnTitleValue(
-                              title: "Notice Date",
-                              value: formatDateTimeAsDDMMMYYYY(doc.noticeDate),
-                              removeExpanded: false,
-                            ),
-                            buildColumnTitleValue(
-                              title: "Reply Due Date",
-                              value: formatDateTimeAsDDMMMYYYY(doc.dueDate),
-                              removeExpanded: false,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      ),
+
+                      verticalSpacing(),
+                      buildColumnTitleValue(
+                        title: "Government Compliance",
+                        value: doc.governmentCompliance,
+                        removeExpanded: true,
+                      ),
+                      verticalSpacing(),
+                      buildColumnTitleValue(
+                        title: "Notice U/S",
+                        value: doc.noticeSection,
+                        removeExpanded: true,
+                      ),
+                      verticalSpacing(),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          buildColumnTitleValue(
+                            title: "Notice Date",
+                            value: formatDateTimeAsDDMMMYYYY(doc.noticeDate),
+                            removeExpanded: false,
+                          ),
+                          buildColumnTitleValue(
+                            title: "Reply Due Date",
+                            value: formatDateTimeAsDDMMMYYYY(doc.dueDate),
+                            removeExpanded: false,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           ],
         ),

@@ -9,6 +9,7 @@ class TaxTrackerState extends BaseState {
   final String currentSortColumn;
   final String currentSortDirection;
   final String filterByNoticeTitle;
+  final String filterByNoticeUS;
   final String filterByAuthority;
   final String filterByFinancialYear;
   final int filterByCompany;
@@ -35,6 +36,7 @@ class TaxTrackerState extends BaseState {
     required this.filterByToDate,
     required this.filterCallStatus,
     required this.taxTrackerDetailsList,
+    required this.filterByNoticeUS,
   });
 
   factory TaxTrackerState.initial() => TaxTrackerState(
@@ -55,6 +57,7 @@ class TaxTrackerState extends BaseState {
     filterByToDate: null,
     filterCallStatus: '',
     taxTrackerDetailsList: [],
+    filterByNoticeUS: '',
   );
   static const _noChange = Object();
   TaxTrackerState copyWith({
@@ -67,6 +70,7 @@ class TaxTrackerState extends BaseState {
     String? currentSortColumn,
     String? currentSortDirection,
     String? filterByNoticeTitle,
+    String? filterByNoticeUS,
     String? filterByAuthority,
     String? filterByFinancialYear,
     int? filterByCompany,
@@ -104,6 +108,7 @@ class TaxTrackerState extends BaseState {
       filterCallStatus: filterCallStatus ?? this.filterCallStatus,
       taxTrackerDetailsList:
           taxTrackerDetailsList ?? this.taxTrackerDetailsList,
+      filterByNoticeUS: filterByNoticeUS ?? this.filterByNoticeUS,
     );
   }
 
@@ -118,6 +123,7 @@ class TaxTrackerState extends BaseState {
     currentSortColumn,
     currentSortDirection,
     filterByNoticeTitle,
+    filterByNoticeUS,
     filterByAuthority,
     filterByFinancialYear,
     filterByCompany,

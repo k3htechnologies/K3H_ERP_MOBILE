@@ -140,6 +140,7 @@ class TaxTrackerDocumentDetails {
   String modifiedBy;
   DateTime? modifiedDate;
   DateTime? dateOfAppeal;
+  
 
   TaxTrackerDocumentDetails({
     required this.taxTrackerDocumentId,

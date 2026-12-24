@@ -82,9 +82,8 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
   _selectedEmployeeNotifier;
 
   late final ValueNotifier<List<Map<String, dynamic>>> _selectedProject;
-
-  final ValueNotifier<Map<String, dynamic>?> _selectedProjectNotifier =
-      ValueNotifier(null);
+  final ValueNotifier<List<Map<String, dynamic>>> _selectedProjects =
+      ValueNotifier([]);
   late final ValueNotifier<List<Map<String, dynamic>>> _selectedFlatNotifier;
   final ValueNotifier<Map<String, dynamic>?>
   _selectedCommercialLeasingNotifier = ValueNotifier(null);
@@ -167,11 +166,17 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
     _customerInfoCubit = context.read<CustomerInfoCubit>();
     _initControllers();
     _customerInfoCubit.clearsearchPreSaleEnquiry();
+    if (!_isEditMode) {
+      _customerInfoCubit.clearsearchPreSaleEnquiry();
+    }
     _selectedEmployeeNotifier = ValueNotifier<List<Map<String, dynamic>>>([]);
     _selectedProject = ValueNotifier<List<Map<String, dynamic>>>([]);
     _selectedFlatNotifier = ValueNotifier<List<Map<String, dynamic>>>([]);
     _flatDetailsNotifier = ValueNotifier(null);
     user = getCurrentUser();
+    if (!_isEditMode) {
+      _customerInfoCubit.clearsearchPreSaleEnquiry();
+    }
     if (_isEditMode) {
       _populateFormFields(widget.preSaleEnquiryModel!);
     } else {
@@ -233,14 +238,13 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
     _selectedSaleAdvisorNotifier.dispose();
     _selectedEmployeeNotifier.dispose();
     _selectedProject.dispose();
-    _selectedProjectNotifier.dispose();
+    _selectedProjects.dispose();
     _selectedChannelPartnerNotifier.dispose();
     super.dispose();
   }
 
   // PREFILL
   void _populateFormFields(PreSaleEnquiryModel model) async {
-    await _prefillMainProject(model);
     // TEXT CONTROLLERS
     _nameC.text = model.name;
     _mobileC.text = model.mobileNumber;
@@ -436,7 +440,6 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
         _hasManualEntryNotifier.value = false;
       } else if (model.channelPartnerTeamMemberMobileNumber.isNotEmpty ||
           model.channelPartnerTeamMemberName.isNotEmpty) {
-        // NO ID BUT HAS NAME/MOBILE
         _selectedTeamMemberNotifier.value = [];
         _hasManualEntryNotifier.value = true;
         _teamMemberNameC.text = model.channelPartnerTeamMemberName;
@@ -507,20 +510,19 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
       ];
     }
 
-    if (model.budget.isNotEmpty) {
-      final raw = model.budget.trim();
+    if (model.budget.trim().isNotEmpty) {
+      final rawBudget = model.budget.trim();
 
-      final match = budgetInCrList.firstWhere(
-        (e) => e["DisplayName"].toString() == raw,
-        orElse:
-            () => budgetInCrList.firstWhere(
-              (e) => e["DisplayName"] == "<1",
-              orElse: () => budgetInCrList.first,
-            ),
+      final matchedBudget = budgetInCrList.where(
+        (item) =>
+            item['DisplayName'].toString().trim().toLowerCase() ==
+            rawBudget.toLowerCase(),
       );
 
-      _selectedBudgetInCr.value = match;
+      _selectedBudgetInCr.value =
+          matchedBudget.isNotEmpty ? matchedBudget.first : null;
     }
+    await _prefillMainProject(model);
   }
 
   // PREFILL MAIN PROJECT
@@ -529,6 +531,7 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
 
     final int projectId = model.projectId;
     final String projectName = model.projectName.trim();
+
     if (projectId != 0) {
       for (final project in projectList) {
         final id = int.tryParse(project['zAttributesId']?.toString() ?? '');
@@ -543,17 +546,21 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
     if (selectedProject == null && projectName.isNotEmpty) {
       final response = await _fetchProjects(1, value: projectName);
 
+      final rawProjects = response['itemList'] as List? ?? [];
+
       final projects =
-          response['itemList'] as List<Map<String, dynamic>>? ?? [];
+          rawProjects
+              .map((item) => Map<String, dynamic>.from(item as Map))
+              .toList();
 
       for (final project in projects) {
-        final id = int.tryParse(project['zAttributesId']?.toString() ?? '');
-
         final name =
-            project['DisplayName']?.toString().trim().toLowerCase() ?? '';
+            (project['DisplayName'] ?? project['ProjectName'] ?? '')
+                .toString()
+                .trim()
+                .toLowerCase();
 
-        if ((projectId != 0 && id == projectId) ||
-            (name == projectName.toLowerCase())) {
+        if (name == projectName.toLowerCase()) {
           selectedProject = project;
           break;
         }
@@ -563,15 +570,20 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
     if (!mounted) return;
 
     if (selectedProject != null) {
-      _selectedProjectNotifier.value = selectedProject;
-      debugPrint('Prefilled project: $selectedProject');
-    } else {
-      debugPrint('Project not found. ID: $projectId, Name: $projectName');
+      _selectedProjects.value = [selectedProject];
+      debugPrint('PROJECT NOT FOUND: $projectId - $projectName');
     }
   }
 
   void _saveForm(BuildContext context) async {
     if (!_formKey.currentState!.validate()) return;
+    final projectId =
+        _selectedProjects.value.isNotEmpty
+            ? int.tryParse(
+                  _selectedProjects.value.first['zAttributesId'].toString(),
+                ) ??
+                0
+            : 0;
 
     // SOURCE & SUB SUB SOURCE
     final source = _selectedSourceNotifier.value?["DisplayName"] ?? "";
@@ -629,7 +641,7 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
         index: widget.index,
         preSaleEnquiryId: widget.preSaleEnquiryModel!.preSaleEnquiryId,
         uniqueKey: widget.preSaleEnquiryModel!.uniquekey,
-        projectId: _selectedProjectNotifier.value?["zAttributesId"],
+        projectId: projectId,
         name: _nameC.text.trim(),
         mobileNumberCountryCode: selectedMobileNoCountry.value.code,
         mobileNumber: _mobileC.text.trim(),
@@ -737,7 +749,7 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
     } else {
       await _customerInfoCubit.addPreSaleEnquiry(
         context: context,
-        projectId: _selectedProjectNotifier.value?["zAttributesId"],
+        projectId: projectId,
         name: _nameC.text.trim(),
         mobileNumberCountryCode: selectedMobileNoCountry.value.code,
         mobileNumber: _mobileC.text.trim(),
@@ -952,8 +964,8 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
       pageSize: 15,
       queryParams:
           value != null && value.isNotEmpty
-              ? {"ProjectName": value, "isCheckPermission": false}
-              : {"isCheckPermission": false},
+              ? {"ProjectName": value, "IsProjectAccess": false}
+              : {"IsProjectAccess": false},
     );
 
     return result.fold(
@@ -1037,7 +1049,9 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
     }
     final int projectId =
         int.tryParse(
-          _selectedProjectNotifier.value?["zAttributesId"]?.toString() ?? "",
+          _selectedProjects.value.isNotEmpty
+              ? _selectedProjects.value.first["zAttributesId"].toString()
+              : "",
         ) ??
         (_isEditMode ? widget.preSaleEnquiryModel!.projectId : 0);
     final result = await _utilsRepository.pullPaginationProjectWithEmployee(
@@ -1198,29 +1212,44 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
         final bool isNRI = state.selectedNationality == 'NRI';
 
         return _card("Enquiry Details", [
-          ValueListenableBuilder(
-            valueListenable: _selectedProjectNotifier,
-            builder: (context, selectedProject, _) {
-              return CustomDropDownWidget(
+          ValueListenableBuilder<List<Map<String, dynamic>>>(
+            valueListenable: _selectedProjects,
+            builder: (context, selectedProjects, _) {
+              return CustomMultipleSelectPopup(
+                key: ValueKey(
+                  selectedProjects.isNotEmpty
+                      ? selectedProjects.first['zAttributesId']
+                      : 'no_project',
+                ),
                 title: "Project",
                 isRequired: true,
+                isMultiSelect: false,
                 hintText: "Select Project",
-                dataList: projectList,
-                initialValue: selectedProject,
+                initialValue: selectedProjects,
+                dataList: const [],
+                dataFetchCallBack: _fetchProjects,
+
                 onSelected: (value) {
-                  _selectedProjectNotifier.value = value;
+                  _selectedProjects.value = List<Map<String, dynamic>>.from(
+                    value,
+                  );
+
+                  _selectedFlatNotifier.value = [];
+                  _flatDetailsNotifier.value = null;
                 },
+
                 validator: (value) {
-                  if (_selectedProjectNotifier.value == null ||
-                      _selectedProjectNotifier.value!['zAttributesId'] ==
-                          null ||
-                      _selectedProjectNotifier.value!['zAttributesId'] == 0) {
+                  if (value == null || value.isEmpty) {
                     return "Project is required.";
                   }
+
+                  final projectId = value.first['zAttributesId'];
+
+                  if (projectId == null || projectId == 0) {
+                    return "Project is required.";
+                  }
+
                   return null;
-                },
-                onValueClear: () {
-                  _selectedProjectNotifier.value = null;
                 },
               );
             },
@@ -1229,6 +1258,7 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
             title: "Full Name",
             textController: _nameC,
             hint: "Enter Full Name",
+            inputFormatterList: [LengthLimitingTextInputFormatter(50)],
             isRequired: true,
             validator: (val) {
               if (val == null || val.trim().isEmpty) {
@@ -1462,64 +1492,36 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
         return ValueListenableBuilder<Map<String, dynamic>?>(
           valueListenable: _selectedSourceNotifier,
           builder: (context, selectedSource, child) {
-            final String sourceName =
-                selectedSource?['DisplayName']
-                    ?.toString()
-                    .trim()
-                    .toLowerCase() ??
-                '';
-
-            final bool isChannelPartner = sourceName == 'channel partner';
-            final bool isDirectWalking = sourceName == 'direct walking';
+            final bool isChannelPartner = selectedSource?['zAttributesId'] == 1;
+            final bool isDirectWalking = selectedSource?['zAttributesId'] == 2;
 
             return ValueListenableBuilder<Map<String, dynamic>?>(
               valueListenable: _selectedSubSourceNotifier,
               builder: (context, selectedSubSource, child) {
                 final int subSourceId =
                     selectedSubSource?['zAttributesId'] ?? -1;
-                final bool isHrrWebsite =
-                    selectedSubSource?['DisplayName']
-                        ?.toString()
-                        .trim()
-                        .toLowerCase() ==
-                    'hrr website';
+
                 return _card("Source", [
                   CustomDropDownWidget(
                     title: "Source",
                     hintText: "Select Source",
                     isRequired: true,
-                    isDisabled: isHrrWebsite,
                     initialValue: selectedSource,
                     dataList: sourceTypeList,
                     onSelected: (v) {
-                      final oldSourceId =
-                          _selectedSourceNotifier.value?['zAttributesId'];
-
-                      final newSourceId = v['zAttributesId'];
-
                       _selectedSourceNotifier.value = v;
-
-                      // Reset dependent fields only when source changes.
-                      if (oldSourceId != newSourceId) {
-                        _selectedSubSourceNotifier.value = null;
-                        _selectedSubSubSourceNotifier.value = null;
-
-                        _channelPartnerCodeC.clear();
-                        _channelPartnerCodeNotifier.value = '';
-
-                        _selectedTeamMemberNotifier.value = [];
-                        _hasManualEntryNotifier.value = false;
-
-                        _teamMemberNameC.clear();
-                        _teamMemberMobileC.clear();
-
-                        _customerInfoCubit.clearsearchPreSaleEnquiry();
-
-                        _selectedProjectNotifier.value = null;
-                        _selectedFlatNotifier.value = [];
-
-                        _isChannelPartnerAlreadyExist.value = false;
-                      }
+                      _selectedSubSourceNotifier.value = null;
+                      _selectedSubSubSourceNotifier.value = null;
+                      _channelPartnerCodeC.clear();
+                      _channelPartnerCodeNotifier.value = '';
+                      _selectedTeamMemberNotifier.value = [];
+                      _hasManualEntryNotifier.value = false;
+                      _teamMemberNameC.clear();
+                      _teamMemberMobileC.clear();
+                      _customerInfoCubit.clearsearchPreSaleEnquiry();
+                      _selectedProject.value = [];
+                      _selectedFlatNotifier.value = [];
+                      _isChannelPartnerAlreadyExist.value = false;
                     },
                     validator: (value) {
                       if (value == null) {
@@ -1538,7 +1540,6 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
                       title: "Sub Source",
                       hintText: "Select Sub Source",
                       isRequired: true,
-                      isDisabled: isHrrWebsite,
                       initialValue: selectedSubSource,
                       dataList:
                           isChannelPartner
@@ -1546,7 +1547,7 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
                               : directWalkingSubSourceList,
                       onSelected: (v) {
                         _selectedSubSourceNotifier.value = v;
-                        _selectedProjectNotifier.value = null;
+                        _selectedProject.value = [];
                         _selectedFlatNotifier.value = [];
                         _selectedEmployeeNotifier.value = [];
                       },
@@ -1566,8 +1567,8 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
                       title: "Channel Partner Code",
                       hint: "Search by Channel Partner Code",
                       textController: _channelPartnerCodeC,
+                      readOnly: _isEditMode,
                       key: _channelPartnerCodeKey,
-                      readOnly: false,
                       isRequired: true,
                       inputFormatterList: [
                         UpperCaseTextFormatter(),
@@ -1672,7 +1673,7 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
                     ),
                   ],
 
-                  (state.currentPreSaleEnquiryDetails == null)
+                  (state.channelPartnerModel == null)
                       ? SizedBox.shrink()
                       : ValueListenableBuilder<String>(
                         valueListenable: _channelPartnerCodeNotifier,
@@ -2022,7 +2023,6 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
                           children: [
                             CustomMultipleSelectPopup(
                               title: 'Project',
-                              isReadOnly: _isEditMode,
                               isRequired: true,
                               isMultiSelect: false,
                               hintText: "Select Project",
@@ -2045,7 +2045,6 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
                               builder: (context, selectedFlat, _) {
                                 return CustomMultipleSelectPopup(
                                   title: 'Unit Number',
-                                  isReadOnly: _isEditMode,
                                   hintText: "Select Unit Number",
                                   isRequired: true,
                                   isMultiSelect: false,
@@ -2115,7 +2114,6 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
                           children: [
                             CustomMultipleSelectPopup(
                               title: 'Project',
-                              isReadOnly: _isEditMode,
                               isRequired: true,
                               isMultiSelect: false,
                               initialValue: selectedProject,
@@ -2137,7 +2135,6 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
                               builder: (context, selectedFlat, _) {
                                 return CustomMultipleSelectPopup(
                                   title: 'Unit Number',
-                                  isReadOnly: _isEditMode,
                                   isRequired: true,
                                   isMultiSelect: false,
                                   initialValue: selectedFlat,
@@ -2254,6 +2251,12 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
         textController: _locationC,
         minLines: 3,
         maxLines: 3,
+        validator: (value) {
+          if ((value ?? '').length > 500) {
+            return "Current Location must be at most 500 characters";
+          }
+          return null;
+        },
       ),
     ]);
   }
@@ -2261,13 +2264,18 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
   // PROPERTY PREFERENCE
   Widget _propertyPrefCard() {
     return _card("Property Preferences", [
-      CustomDropDownWidget(
-        title: "Budget (In Cr)",
-        hintText: "Select Budget(In Cr)",
-        initialValue: _selectedBudgetInCr.value,
-        dataList: budgetInCrList,
-        onSelected: (value) {
-          _selectedBudgetInCr.value = value;
+      ValueListenableBuilder<Map<String, dynamic>?>(
+        valueListenable: _selectedBudgetInCr,
+        builder: (context, selectedBudget, child) {
+          return CustomDropDownWidget(
+            title: "Budget (In Cr)",
+            hintText: "Select Budget(In Cr)",
+            initialValue: selectedBudget,
+            dataList: budgetInCrList,
+            onSelected: (value) {
+              _selectedBudgetInCr.value = value;
+            },
+          );
         },
       ),
       ValueListenableBuilder(
@@ -2374,6 +2382,13 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
         dataList: const [],
         dataFetchCallBack: _customerInfoCubit.fetchVillages,
         onSelected: (value) => _selectedLocations = value,
+
+        validator: (value) {
+          if (value!.length > 20) {
+            return "You can select a maximum of 20 locations";
+          }
+          return null;
+        },
       ),
       ValueListenableBuilder(
         valueListenable: _selectedTimeline,
@@ -2459,7 +2474,6 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
           return CustomDropDownWidget(
             title: "Stage",
             hintText: "Select Stage",
-            isDisabled: _isEditMode,
             initialValue: _selectedFinalStage.value,
             dataList: stageTypeList,
             onSelected: (v) {
@@ -2559,14 +2573,15 @@ class _AddCustomerInfoScreenState extends State<AddCustomerInfoScreen> {
         isRequired: true,
         minLines: 3,
         maxLines: 10,
-        inputFormatterList: [LengthLimitingTextInputFormatter(25)],
         validator: (val) {
           if (val == null || val.trim().isEmpty) {
             return "Remark is required";
           }
-          if (val.trim().length > 25) {
+
+          if (val.trim().length < 25) {
             return "Remark must be at least 25 characters";
           }
+
           return null;
         },
       ),

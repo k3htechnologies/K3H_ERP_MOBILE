@@ -7,6 +7,7 @@ import 'package:k3h_erp_app/features/tax_tracker/presentation/cubit/tax_tracker_
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
+import 'package:k3h_erp_app/utils/input_validator.dart';
 import 'package:k3h_erp_app/utils/static/static_dropdown_data.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
@@ -20,7 +21,12 @@ import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class AddRequestTaxTrackerScreen extends StatefulWidget {
   final TaxTrackerModel? taxTrackerModel;
-  const AddRequestTaxTrackerScreen({super.key, this.taxTrackerModel});
+  final int index;
+  const AddRequestTaxTrackerScreen({
+    super.key,
+    this.taxTrackerModel,
+    this.index = 0,
+  });
 
   @override
   State<AddRequestTaxTrackerScreen> createState() =>
@@ -31,8 +37,6 @@ class _AddRequestTaxTrackerScreenState
     extends State<AddRequestTaxTrackerScreen> {
   // CUBIT
   late TaxTrackerCubit _taxTrackerCubit;
-  // EDIT MODE
-  bool get _isEditMode => widget.taxTrackerModel != null;
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
@@ -50,9 +54,16 @@ class _AddRequestTaxTrackerScreenState
       ValueNotifier(null);
   final ValueNotifier<Map<String, dynamic>?> _selectedAuthorityType =
       ValueNotifier(null);
+  final ValueNotifier<DateTime?> appealDateNotifier = ValueNotifier(null);
+  final ValueNotifier<DateTime?> appealDueDateNotifier = ValueNotifier(null);
   final ValueNotifier<int> _resetCount = ValueNotifier(0);
+  // DESCRIPTION
+  final ValueNotifier<int> _descriptionFieldKey = ValueNotifier(0);
 
-  late TextEditingController _descriptionC, _officerNameC, _divisionalAddressC;
+  late TextEditingController _descriptionC,
+      _officerNameC,
+      _amountUnderDisputeC,
+      _divisionalAddressC;
 
   int _requestTypeKey = 0;
 
@@ -71,7 +82,11 @@ class _AddRequestTaxTrackerScreenState
     _officerNameC.dispose();
     _divisionalAddressC.dispose();
     _selectedOrderStatus.dispose();
+    _amountUnderDisputeC.dispose();
     _selectedAuthorityType.dispose();
+    appealDateNotifier.dispose();
+    appealDueDateNotifier.dispose();
+    _descriptionFieldKey.dispose();
     super.dispose();
   }
 
@@ -79,38 +94,67 @@ class _AddRequestTaxTrackerScreenState
     _descriptionC = TextEditingController();
     _officerNameC = TextEditingController();
     _divisionalAddressC = TextEditingController();
+    _amountUnderDisputeC = TextEditingController();
   }
 
   void _resetRequestFields() {
     date = null;
     appealDate = null;
     appealDueDate = null;
+    appealDateNotifier.value = null;
+    appealDueDateNotifier.value = null;
+    _selectedAuthorityType.value = null;
+    _selectedOrderStatus.value = null;
+    _officerNameC.clear();
+    _divisionalAddressC.clear();
+    _amountUnderDisputeC.clear();
+    _descriptionC.clear();
     files.fileBytesList.clear();
     files.fileNameList.clear();
     files.deletedFileList = "";
     _resetCount.value++;
-    _descriptionC.clear();
-    _officerNameC.clear();
+    _descriptionFieldKey.value++;
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
+    final requestType = _selectedRequestType.value!["DisplayName"].toString();
+
     _taxTrackerCubit.addTaxTrackerRequest(
       context: context,
       taxTrackerId: widget.taxTrackerModel!.taxTrackerId,
-      authorityType: _selectedAuthorityType.value?["DisplayName"] ?? "",
-      requestType: _selectedRequestType.value!["DisplayName"],
+      uniquekey: widget.taxTrackerModel!.uniquekey,
+      taxTrackerDocumentId: 0,
+      authorityType:
+          _selectedAuthorityType.value?["DisplayName"] ??
+          widget.taxTrackerModel!.authority,
+      requestType: requestType,
       noticeDescription: _descriptionC.text.trim(),
       officerName: _officerNameC.text.trim(),
       officerAddress: _divisionalAddressC.text.trim(),
-      amountUnderDispute: 0.0,
-      noticeDocument: files,
+      amountUnderDispute: double.tryParse(_amountUnderDisputeC.text),
       amountUnderDisputeDate: date,
       dateOfAppeal: appealDate,
       orderStatus: _selectedOrderStatus.value?["DisplayName"] ?? "",
-      noticeStatus: "",
+      noticeStatus: requestType == "Reply" ? "Reply Submitted" : "",
+      noticeDocument: files,
+      index: widget.index,
     );
+  }
+
+  DateTime addTwoMonths(DateTime date) {
+    final targetMonth = date.month + 2;
+    final targetYear = date.year + ((targetMonth - 1) ~/ 12);
+    final month = ((targetMonth - 1) % 12) + 1;
+
+    final lastDayOfMonth = DateTime(targetYear, month + 1, 0).day;
+
+    return DateTime(
+      targetYear,
+      month,
+      date.day > lastDayOfMonth ? lastDayOfMonth : date.day,
+    ).subtract(const Duration(days: 2));
   }
 
   @override
@@ -125,9 +169,18 @@ class _AddRequestTaxTrackerScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _isEditMode ? "Update Requests" : "Add Requests",
-              style: AppTextStyle.ts14M(color: AppColor.grey),
+            ValueListenableBuilder<Map<String, dynamic>?>(
+              valueListenable: _selectedRequestType,
+              builder: (context, requestType, child) {
+                final selectedType = requestType?['DisplayName']?.toString();
+
+                return Text(
+                  selectedType == null || selectedType.isEmpty
+                      ? "Add Requests"
+                      : "Add $selectedType",
+                  style: AppTextStyle.ts14M(color: AppColor.grey),
+                );
+              },
             ),
             verticalSpacing(),
             Container(
@@ -138,52 +191,60 @@ class _AddRequestTaxTrackerScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    infoCard(title: "Notice Details", [
-                      {
-                        "title": "Notice Title",
-                        "value": widget.taxTrackerModel?.noticeType,
-                      },
-                      {"spacer": true},
-                      {
-                        "title": "Company Name",
-                        "value": widget.taxTrackerModel?.companyName,
-                      },
-                      {
-                        "title": "Financial Year",
-                        "value": widget.taxTrackerModel?.financialYear,
-                      },
-                      {
-                        "title": "Notice Status",
-                        "value": widget.taxTrackerModel?.noticeStatus,
-                        "widget": taxTrackerNoticeStatusWidget(
-                          widget.taxTrackerModel!.noticeStatus,
-                        ),
-                      },
-                      {
-                        "title": "Authority Type",
-                        "value": widget.taxTrackerModel?.authority,
-                      },
-                      {
-                        "title": "Government Compliance",
-                        "value": widget.taxTrackerModel?.governmentCompliance,
-                      },
-                      {
-                        "title": "Notice U/S",
-                        "value": widget.taxTrackerModel?.noticeSection,
-                      },
-                      {
-                        "title": "Notice Date",
-                        "value": formatDateTimeAsDDMMMYYYY(
-                          widget.taxTrackerModel!.noticeDate,
-                        ),
-                      },
-                      {
-                        "title": "Reply Due Date",
-                        "value": formatDateTimeAsDDMMMYYYY(
-                          widget.taxTrackerModel!.dueDate,
-                        ),
-                      },
-                    ]),
+                    infoCard(
+                      title: "Notice Details",
+                      titleWidget: Column(
+                        children: [
+                          buildRowWrapper(
+                            child: buildColumnTitleValue(
+                              title: "Notice Title",
+                              value: widget.taxTrackerModel?.noticeType,
+                            ),
+                          ),
+                        ],
+                      ),
+                      [
+                        {
+                          "title": "Company Name",
+                          "value": widget.taxTrackerModel?.companyName,
+                        },
+                        {
+                          "title": "Financial Year",
+                          "value": widget.taxTrackerModel?.financialYear,
+                        },
+                        {
+                          "title": "Notice Status",
+                          "value": widget.taxTrackerModel?.noticeStatus,
+                          "widget": taxTrackerNoticeStatusWidget(
+                            widget.taxTrackerModel!.noticeStatus,
+                          ),
+                        },
+                        {
+                          "title": "Authority Type",
+                          "value": widget.taxTrackerModel?.authority,
+                        },
+                        {
+                          "title": "Government Compliance",
+                          "value": widget.taxTrackerModel?.governmentCompliance,
+                        },
+                        {
+                          "title": "Notice U/S",
+                          "value": widget.taxTrackerModel?.noticeSection,
+                        },
+                        {
+                          "title": "Notice Date",
+                          "value": formatDateTimeAsDDMMMYYYY(
+                            widget.taxTrackerModel!.noticeDate,
+                          ),
+                        },
+                        {
+                          "title": "Reply Due Date",
+                          "value": formatDateTimeAsDDMMMYYYY(
+                            widget.taxTrackerModel!.dueDate,
+                          ),
+                        },
+                      ],
+                    ),
                     verticalSpacing(),
                     ValueListenableBuilder<Map<String, dynamic>?>(
                       valueListenable: _selectedRequestType,
@@ -197,10 +258,9 @@ class _AddRequestTaxTrackerScreenState
                           initialValue: selectedRequest,
                           onSelected: (value) {
                             _selectedRequestType.value = value;
-                            _requestTypeKey++;
                             _resetRequestFields();
+                            _requestTypeKey++;
                           },
-
                           validator: (value) {
                             if (value == null || value['zAttributesId'] == -1) {
                               return 'Request Type is required.';
@@ -209,6 +269,8 @@ class _AddRequestTaxTrackerScreenState
                           },
                           onValueClear: () {
                             _selectedRequestType.value = null;
+                            _resetRequestFields();
+                            _requestTypeKey++;
                           },
                         );
                       },
@@ -231,7 +293,14 @@ class _AddRequestTaxTrackerScreenState
                             break;
 
                           case "Appeal":
-                            fields = _buildAppealFields();
+                            fields = Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildAppealOrderDetails(),
+                                verticalSpacing(),
+                                _buildAppealFields(),
+                              ],
+                            );
                             break;
 
                           case "Notice":
@@ -252,18 +321,26 @@ class _AddRequestTaxTrackerScreenState
                         );
                       },
                     ),
-                    CustomTextField(
-                      title: "Description",
-                      hint: "Enter Description",
-                      textController: _descriptionC,
-                      isRequired: true,
-                      minLines: 3,
-                      maxLines: 10,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Description is required';
-                        }
-                        return null;
+                    ValueListenableBuilder<int>(
+                      valueListenable: _descriptionFieldKey,
+                      builder: (context, key, child) {
+                        return KeyedSubtree(
+                          key: ValueKey(key),
+                          child: CustomTextField(
+                            title: "Description",
+                            hint: "Enter Description",
+                            textController: _descriptionC,
+                            isRequired: true,
+                            minLines: 3,
+                            maxLines: 10,
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Description is required';
+                              }
+                              return null;
+                            },
+                          ),
+                        );
                       },
                     ),
                   ],
@@ -278,12 +355,8 @@ class _AddRequestTaxTrackerScreenState
           height: 70.0,
           padding: const EdgeInsets.all(16.0),
           child: CustomButton(
-            leading: Icon(
-              _isEditMode ? Icons.edit : Icons.add,
-              size: 18,
-              color: AppColor.white,
-            ),
-            text: _isEditMode ? "Update" : "Add",
+            leading: Icon(Icons.add, size: 18, color: AppColor.white),
+            text: "Add",
             onPressed: _submit,
           ),
         ),
@@ -295,69 +368,63 @@ class _AddRequestTaxTrackerScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: CustomDatePicker(
-                title: "Date",
-                hint: "Enter Date",
-                initialDate: date,
-                setValue: (value) => date = value,
-                isRequired: true,
-                validator: (value) {
-                  if (value == null) {
-                    return 'Date is required';
-                  }
-                  return null;
-                },
-              ),
-            ),
-            horizontalSpacing(),
-            Expanded(
-              child: CustomMultiFilePicker(
-                title: "Documents",
-                isRequired: true,
-                maxFiles: 20,
-                filePickType: FilePickType.kycDocument,
-                initialFileList: files.fileNameList,
-                onFilePickedCallback: (bytesList, fileNameList) {
-                  files.fileNameList = fileNameList;
-                  files.fileBytesList = bytesList;
-                },
+        CustomDatePicker(
+          title: "Date",
+          hint: "Enter Date",
+          initialDate: date,
+          startDate: DateTime.now(),
+          setValue: (value) => date = value,
+          isRequired: true,
+          validator: (value) {
+            if (value == null) {
+              return 'Date is required';
+            }
+            return null;
+          },
+        ),
+        CustomMultiFilePicker(
+          title: "Documents",
+          isRequired: true,
+          maxFiles: 5,
+          filePickType: FilePickType.kycDocument,
+          initialFileList: files.fileNameList,
+          onFilePickedCallback: (bytesList, fileNameList) {
+            files.fileNameList = fileNameList;
+            files.fileBytesList = bytesList;
+          },
 
-                onFileDeleteCallback: (
-                  fileBytesList,
-                  fileNameList,
-                  deletedFile,
-                ) {
-                  files.fileNameList = fileNameList;
-                  files.fileBytesList = fileBytesList;
-                  files.deletedFileList = deletedFile;
-                },
+          onFileDeleteCallback: (fileBytesList, fileNameList, deletedFile) {
+            files.fileNameList = fileNameList;
+            files.fileBytesList = fileBytesList;
+            files.deletedFileList = deletedFile;
+          },
 
-                validator: (fileList) {
-                  if (fileList == null || fileList.isEmpty) {
-                    return "Document is required.";
-                  }
-                  return null;
-                },
-              ),
-            ),
-          ],
+          validator: (fileList) {
+            if (fileList == null || fileList.isEmpty) {
+              return "Document is required.";
+            }
+            return null;
+          },
         ),
       ],
     );
   }
 
   Widget _buildOrderFields() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ValueListenableBuilder(
-          valueListenable: _selectedOrderStatus,
-          builder: (context, selectedOrderStatus, child) {
-            return CustomDropDownWidget(
+    return ValueListenableBuilder<Map<String, dynamic>?>(
+      valueListenable: _selectedOrderStatus,
+      builder: (context, selectedOrderStatus, child) {
+        final status =
+            selectedOrderStatus?['DisplayName']?.toString().toLowerCase();
+
+        final isFavourable = status == 'favourable';
+        final isNonFavourable = status == 'non-favourable';
+        final showDate = isFavourable || isNonFavourable;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CustomDropDownWidget(
               title: "Order Status",
               hintText: "Select Order Status",
               isRequired: true,
@@ -365,9 +432,15 @@ class _AddRequestTaxTrackerScreenState
               initialValue: selectedOrderStatus,
               onSelected: (value) {
                 _selectedOrderStatus.value = value;
+                _selectedAuthorityType.value = null;
+                _amountUnderDisputeC.clear();
+                date = null;
               },
               onValueClear: () {
                 _selectedOrderStatus.value = null;
+                _selectedAuthorityType.value = null;
+                _amountUnderDisputeC.clear();
+                date = null;
               },
               validator: (value) {
                 if (value == null || value['zAttributesId'] == -1) {
@@ -375,122 +448,17 @@ class _AddRequestTaxTrackerScreenState
                 }
                 return null;
               },
-            );
-          },
-        ),
-        CustomMultiFilePicker(
-          title: "Documents",
-          isRequired: true,
-          maxFiles: 20,
-          filePickType: FilePickType.kycDocument,
-          initialFileList: files.fileNameList,
-          onFilePickedCallback: (bytesList, fileNameList) {
-            files.fileNameList = fileNameList;
-            files.fileBytesList = bytesList;
-          },
-
-          onFileDeleteCallback: (fileBytesList, fileNameList, deletedFile) {
-            files.fileNameList = fileNameList;
-            files.fileBytesList = fileBytesList;
-            files.deletedFileList = deletedFile;
-          },
-
-          validator: (fileList) {
-            if (fileList == null || fileList.isEmpty) {
-              return "Document is required.";
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAppealFields() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: CustomDatePicker(
-                title: "Date of Appeal",
-                hint: "Enter Date of Appeal",
-                initialDate: appealDate,
-                setValue: (value) => appealDate = value,
-                isRequired: true,
-                validator: (value) {
-                  if (value == null) {
-                    return 'Date of Appeal is required';
-                  }
-                  return null;
-                },
-              ),
             ),
-            horizontalSpacing(),
-            Expanded(
-              child: CustomDatePicker(
-                title: "Appeal Due Date",
-                hint: "Enter Appeal Due Date",
-                initialDate: appealDueDate,
-                setValue: (value) => appealDueDate = value,
-                isRequired: true,
-                validator: (value) {
-                  if (value == null) {
-                    return 'Appeal Due Date is required';
-                  }
-                  return null;
-                },
-              ),
-            ),
-          ],
-        ),
-        CustomMultiFilePicker(
-          title: "Documents",
-          isRequired: true,
-          maxFiles: 20,
-          filePickType: FilePickType.kycDocument,
-          initialFileList: files.fileNameList,
-          onFilePickedCallback: (bytesList, fileNameList) {
-            files.fileNameList = fileNameList;
-            files.fileBytesList = bytesList;
-          },
-
-          onFileDeleteCallback: (fileBytesList, fileNameList, deletedFile) {
-            files.fileNameList = fileNameList;
-            files.fileBytesList = fileBytesList;
-            files.deletedFileList = deletedFile;
-          },
-
-          validator: (fileList) {
-            if (fileList == null || fileList.isEmpty) {
-              return "Document is required.";
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildNoticeFields() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ValueListenableBuilder(
-              valueListenable: _selectedAuthorityType,
-              builder: (context, selectedAuthorityType, child) {
-                return Expanded(
-                  child: CustomDropDownWidget(
-                    title: "Authority Type",
+            if (isNonFavourable) ...[
+              ValueListenableBuilder<Map<String, dynamic>?>(
+                valueListenable: _selectedAuthorityType,
+                builder: (context, authorityType, child) {
+                  return CustomDropDownWidget(
+                    title: "Select Authority Type",
                     hintText: "Select Authority Type",
                     isRequired: true,
                     dataList: taxTrackerAuthorityType,
-                    initialValue: selectedAuthorityType,
+                    initialValue: authorityType,
                     onSelected: (value) {
                       _selectedAuthorityType.value = value;
                     },
@@ -503,78 +471,334 @@ class _AddRequestTaxTrackerScreenState
                       }
                       return null;
                     },
-                  ),
-                );
-              },
-            ),
-            horizontalSpacing(),
-            Expanded(
-              child: CustomTextField(
-                title: "Officer Name",
-                hint: "Enter Officer Name",
-                textController: _officerNameC,
-                isRequired: true,
-
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Officer Name is required';
-                  }
-                  return null;
+                  );
                 },
               ),
-            ),
-          ],
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: CustomMultiFilePicker(
-                title: "Documents",
-                isRequired: true,
-                maxFiles: 20,
-                filePickType: FilePickType.kycDocument,
-                initialFileList: files.fileNameList,
-                onFilePickedCallback: (bytesList, fileNameList) {
-                  files.fileNameList = fileNameList;
-                  files.fileBytesList = bytesList;
-                },
-
-                onFileDeleteCallback: (
-                  fileBytesList,
-                  fileNameList,
-                  deletedFile,
-                ) {
-                  files.fileNameList = fileNameList;
-                  files.fileBytesList = fileBytesList;
-                  files.deletedFileList = deletedFile;
-                },
-
-                validator: (fileList) {
-                  if (fileList == null || fileList.isEmpty) {
-                    return "Document is required.";
-                  }
-                  return null;
-                },
-              ),
-            ),
-            horizontalSpacing(),
-            Expanded(
-              child: CustomDatePicker(
+            ],
+            if (showDate) ...[
+              CustomDatePicker(
                 title: "Date",
                 hint: "Enter Date",
                 initialDate: date,
+                startDate: DateTime.now(),
                 setValue: (value) => date = value,
                 isRequired: true,
                 validator: (value) {
                   if (value == null) {
-                    return 'Date is required';
+                    return 'Date is required.';
                   }
                   return null;
                 },
               ),
+            ],
+            if (isNonFavourable) ...[
+              CustomTextField(
+                title: "Amount Under Dispute (₹)",
+                hint: "Enter Amount Under Dispute",
+                textController: _amountUnderDisputeC,
+                prefixType: CustomTextFieldPrefix.rupees,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatterList: InputValidator.digitWithDecimal(
+                  maxDigitsBeforeDecimal: 16,
+                ),
+                isRequired: true,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Amount Under Dispute is required.';
+                  }
+                  if (double.tryParse(value.trim()) == null) {
+                    return 'Enter a valid amount.';
+                  }
+                  return null;
+                },
+              ),
+            ],
+            CustomMultiFilePicker(
+              title: "Document",
+              isRequired: true,
+              maxFiles: 20,
+              filePickType: FilePickType.kycDocument,
+              initialFileList: files.fileNameList,
+              onFilePickedCallback: (bytesList, fileNameList) {
+                files.fileNameList = fileNameList;
+                files.fileBytesList = bytesList;
+              },
+              onFileDeleteCallback: (fileBytesList, fileNameList, deletedFile) {
+                files.fileNameList = fileNameList;
+                files.fileBytesList = fileBytesList;
+                files.deletedFileList = deletedFile;
+              },
+              validator: (fileList) {
+                if (fileList == null || fileList.isEmpty) {
+                  return "Document is required.";
+                }
+                return null;
+              },
             ),
           ],
+        );
+      },
+    );
+  }
+
+  Widget _buildAppealFields() {
+    return ValueListenableBuilder<DateTime?>(
+      valueListenable: appealDateNotifier,
+      builder: (context, appealDate, child) {
+        return ValueListenableBuilder<DateTime?>(
+          valueListenable: appealDueDateNotifier,
+          builder: (context, appealDueDate, child) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: CustomDatePicker(
+                        title: "Date of Appeal",
+                        hint: "Enter Date of Appeal",
+                        initialDate: appealDate,
+                        startDate: DateUtils.dateOnly(
+                          DateTime.now().add(const Duration()),
+                        ),
+                        setValue: (value) {
+                          appealDateNotifier.value = value;
+                          appealDueDateNotifier.value =
+                              value == null ? null : addTwoMonths(value);
+                        },
+                        isRequired: true,
+                        validator: (value) {
+                          if (value == null) {
+                            return 'Date of Appeal is required';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    horizontalSpacing(),
+                    Expanded(
+                      child: CustomDatePicker(
+                        title: "Appeal Due Date",
+                        hint: "Enter Appeal Due Date",
+                        startDate: DateTime.now(),
+                        initialDate: appealDueDate,
+                        setValue: (_) {},
+                        readOnly: true,
+                      ),
+                    ),
+                  ],
+                ),
+
+                CustomMultiFilePicker(
+                  title: "Documents",
+                  isRequired: true,
+                  maxFiles: 5,
+                  filePickType: FilePickType.kycDocument,
+                  initialFileList: files.fileNameList,
+                  onFilePickedCallback: (bytesList, fileNameList) {
+                    files.fileNameList = fileNameList;
+                    files.fileBytesList = bytesList;
+                  },
+                  onFileDeleteCallback: (
+                    fileBytesList,
+                    fileNameList,
+                    deletedFile,
+                  ) {
+                    files.fileNameList = fileNameList;
+                    files.fileBytesList = fileBytesList;
+                    files.deletedFileList = deletedFile;
+                  },
+                  validator: (fileList) {
+                    if (fileList == null || fileList.isEmpty) {
+                      return "Document is required.";
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildAppealOrderDetails() {
+    final tracker = widget.taxTrackerModel!;
+
+    final orderDoc =
+        tracker.taxTrackerDocumentDetailsData
+            .where((doc) => doc.requestType.trim().toLowerCase() == "order")
+            .firstOrNull;
+
+    if (orderDoc == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColor.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColor.primary.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "ORDER DETAILS",
+            style: AppTextStyle.ts14M(color: AppColor.black),
+          ),
+          verticalSpacing(height: 16),
+
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      buildColumnTitleValue(
+                        title: "Order Date",
+                        value:
+                            orderDoc.amountUnderDisputeDate == null
+                                ? "-"
+                                : formatDateTimeAsDDMMMYYYY(
+                                  orderDoc.amountUnderDisputeDate!,
+                                ),
+                      ),
+                      horizontalSpacing(),
+                      buildColumnTitleValue(
+                        title: "Order Status",
+                        value: orderDoc.orderStatus,
+                      ),
+                    ],
+                  ),
+                  verticalSpacing(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      buildColumnTitleValue(
+                        title: "Amount Under Dispute (₹)",
+                        value: orderDoc.amountUnderDispute.toString(),
+                      ),
+                      horizontalSpacing(),
+                      buildColumnTitleValue(
+                        title: "Authority Type",
+                        value: orderDoc.authorityType,
+                      ),
+                    ],
+                  ),
+                  verticalSpacing(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      buildColumnTitleValue(
+                        title: "Description",
+                        value: orderDoc.noticeDescription,
+                      ),
+                      horizontalSpacing(),
+                      buildColumnTitleValue(
+                        title: "Order Document",
+                        value: orderDoc.noticeDocumentUrl,
+                        customValueWidget: CustomButton.documentOutline(
+                          onPressed: () {},
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNoticeFields() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ValueListenableBuilder<Map<String, dynamic>?>(
+          valueListenable: _selectedAuthorityType,
+          builder: (context, authorityType, child) {
+            return CustomDropDownWidget(
+              title: "Authority Type",
+              hintText: "Select Authority Type",
+              isRequired: true,
+              dataList: taxTrackerAuthorityType,
+              initialValue: authorityType,
+              onSelected: (value) {
+                _selectedAuthorityType.value = value;
+              },
+              onValueClear: () {
+                _selectedAuthorityType.value = null;
+              },
+              validator: (value) {
+                if (value == null || value['zAttributesId'] == -1) {
+                  return 'Authority Type is required.';
+                }
+                return null;
+              },
+            );
+          },
+        ),
+        CustomTextField(
+          title: "Officer Name",
+          hint: "Enter Officer Name",
+          textController: _officerNameC,
+          isRequired: true,
+
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Officer Name is required';
+            }
+            return null;
+          },
+        ),
+        CustomMultiFilePicker(
+          title: "Documents",
+          isRequired: true,
+          maxFiles: 5,
+          filePickType: FilePickType.kycDocument,
+          initialFileList: files.fileNameList,
+          onFilePickedCallback: (bytesList, fileNameList) {
+            files.fileNameList = fileNameList;
+            files.fileBytesList = bytesList;
+          },
+
+          onFileDeleteCallback: (fileBytesList, fileNameList, deletedFile) {
+            files.fileNameList = fileNameList;
+            files.fileBytesList = fileBytesList;
+            files.deletedFileList = deletedFile;
+          },
+
+          validator: (fileList) {
+            if (fileList == null || fileList.isEmpty) {
+              return "Document is required.";
+            }
+            return null;
+          },
+        ),
+        CustomDatePicker(
+          title: "Date",
+          hint: "Enter Date",
+          initialDate: date,
+          startDate: DateTime.now(),
+          setValue: (value) => date = value,
+          isRequired: true,
+          validator: (value) {
+            if (value == null) {
+              return 'Date is required';
+            }
+            return null;
+          },
         ),
         CustomTextField(
           title: "Divisional Address",
@@ -584,7 +808,7 @@ class _AddRequestTaxTrackerScreenState
           minLines: 3,
           maxLines: 10,
           validator: (value) {
-            if (value == null) {
+            if (value == null || value.trim().isEmpty) {
               return 'Divisional Address is required';
             }
             return null;
@@ -601,7 +825,7 @@ class _AddRequestTaxTrackerScreenState
         CustomMultiFilePicker(
           title: "Documents",
           isRequired: true,
-          maxFiles: 20,
+          maxFiles: 5,
           filePickType: FilePickType.kycDocument,
           initialFileList: files.fileNameList,
           onFilePickedCallback: (bytesList, fileNameList) {

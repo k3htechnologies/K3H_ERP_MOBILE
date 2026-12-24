@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
+import 'package:k3h_erp_app/core/services/call_monitoring_service.dart';
+import 'package:k3h_erp_app/di/app_dependencies.dart';
 import 'package:k3h_erp_app/features/call_monitoring/presentation/pages/call_monitoring_screen.dart';
 import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expanded_text.dart';
 import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/cubit/customer_info_cubit.dart';
@@ -18,7 +20,12 @@ import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class ViewCustomerInfoScreen extends StatefulWidget {
   final int preSaleEnquiryId;
-  const ViewCustomerInfoScreen({super.key, required this.preSaleEnquiryId});
+  final int projectId;
+  const ViewCustomerInfoScreen({
+    super.key,
+    required this.preSaleEnquiryId,
+    required this.projectId,
+  });
 
   @override
   State<ViewCustomerInfoScreen> createState() => _ViewCustomerInfoScreenState();
@@ -33,7 +40,7 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
   late AuthorizationModel _routeAuthorizationModel;
   // TAB CONTROLLER
   late TabController _tabController;
-
+  late CallMonitoringService _callMonitoringService;
   @override
   void initState() {
     super.initState();
@@ -41,6 +48,8 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
     _routeAuthorizationModel =
         Authorization.routeAuthorizationMap[AppRoutes.customerInfo]!;
     _customerInfoCubit = context.read<CustomerInfoCubit>();
+    _callMonitoringService = serviceLocator<CallMonitoringService>();
+    _initializeCallMonitoring();
     // FOR OVERVIEW
     _customerInfoCubit.getPreSaleEnquiryById(
       preSaleEnquiryId: widget.preSaleEnquiryId,
@@ -66,6 +75,14 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
     _tabController.dispose();
 
     super.dispose();
+  }
+
+  Future<void> _initializeCallMonitoring() async {
+    final granted = await _callMonitoringService.ensurePhonePermission();
+
+    if (granted) {
+      debugPrint('Call monitoring initialized successfully');
+    }
   }
 
   @override
@@ -118,6 +135,7 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
                   CallMonitoringScreen(
                     pageName: "CustomerInfo",
                     id: widget.preSaleEnquiryId,
+                    projectId: widget.projectId,
                     routeAuthorizationModel: _routeAuthorizationModel,
                   ),
                 ],
@@ -199,8 +217,23 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
                             customValueWidget: CustomClickToContactText(
                               countryCode: enquiry.mobileNumberCountryCode,
                               value: enquiry.mobileNumber,
-                              type: ContactType.phone,
-                              onCall: (phoneNumber) async {},
+
+                              onCall: (phoneNumber) async {
+                                final granted =
+                                    await _callMonitoringService
+                                        .ensurePhonePermission();
+
+                                if (!granted) return;
+
+                                _callMonitoringService.startCallTracking(
+                                  phoneNumber: phoneNumber,
+                                  config: CallMonitoringConfig(
+                                    projectId: enquiry.projectId,
+                                    id: enquiry.preSaleEnquiryId,
+                                    pageName: 'CustomerInfo',
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ],
@@ -503,8 +536,8 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
               SectionCard(
                 margin: 0.sp,
                 title: "Address Details",
-                headerBackgroundColor: AppColor.lightPurpleBg2,
-                titleTextColor: AppColor.purpleColor,
+                headerBackgroundColor: Color(0xffEAFCFF),
+                titleTextColor: Color(0xff12A3DD),
                 children: [
                   buildColumnTitleValue(
                     title: "Current Location",
@@ -517,6 +550,8 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
               SectionCard(
                 title: "Property Preferences",
                 margin: 0.sp,
+                headerBackgroundColor: AppColor.lightPurpleBg2,
+                titleTextColor: AppColor.purpleColor,
                 children: [
                   Column(
                     spacing: 10,
@@ -584,8 +619,8 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
               // CUSTOMER DETAILS
               SectionCard(
                 margin: 0.sp,
-                headerBackgroundColor: AppColor.lightBlueBg2,
-                titleTextColor: AppColor.slightDarkBlue,
+                headerBackgroundColor: AppColor.lightPurpleBg2,
+                titleTextColor: AppColor.darkPurple,
                 title: "Customer Details",
                 children: [
                   Column(
@@ -644,8 +679,8 @@ class _ViewCustomerInfoScreenState extends State<ViewCustomerInfoScreen>
               // SALES DETAILS
               SectionCard(
                 margin: 0.sp,
-                headerBackgroundColor: AppColor.lightYellowBg2,
-                titleTextColor: AppColor.brownYellowText,
+                headerBackgroundColor: Color(0xffFEFCE8),
+                titleTextColor: Color(0xffA16207),
                 title: "Sales Details",
                 children: [
                   Column(

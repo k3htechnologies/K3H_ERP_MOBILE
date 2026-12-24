@@ -8,6 +8,7 @@ import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
+import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/chip_style_tab_bar.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/section_card.dart';
@@ -55,7 +56,7 @@ _CardConfig _getCardConfig(String? orderStatus, String? requestType) {
 
     case "Appeal":
       return const _CardConfig(
-        title: "Appeal",
+        title: "Appeal Filed",
         bg: Color(0xFFF3F4F6),
         border: Color(0xFFF3F4F6),
         text: Color(0xFF1F2937),
@@ -81,10 +82,10 @@ _CardConfig _getCardConfig(String? orderStatus, String? requestType) {
 
     case "Close-Notice":
       return const _CardConfig(
-        title: "Notice Closed",
-        bg: Color(0xFFF3F4F6),
+        title: "Closed",
+        bg: Color(0xFFEBF4FA),
         border: Color(0xFFF3F4F6),
-        text: Color(0xFF1F2937),
+        text: Color(0xFF0E568B),
         label: Color(0xFF6B7280),
         fieldText: Color(0xFF374151),
         badge: Colors.white,
@@ -94,9 +95,35 @@ _CardConfig _getCardConfig(String? orderStatus, String? requestType) {
 
     case "Reopen":
       return const _CardConfig(
-        title: "Notice Reopened",
-        bg: Color(0xFFF3F4F6),
+        title: "Reopened",
+        bg: Color(0xFFC8D7FF),
         border: Color(0xFFF3F4F6),
+        text: Color(0xFF116EB2),
+        label: Color(0xFF116EB2),
+        fieldText: Color(0xFF116EB2),
+        badge: Colors.white,
+        badgeText: Color(0xFF2563EB),
+        footer: Color(0xFF1F2937),
+      );
+
+    case "Reply":
+      return const _CardConfig(
+        title: "Reply Submitted",
+        bg: Color(0xFF002060),
+        border: Color(0xFF1E3A8A),
+        text: AppColor.white,
+        label: Colors.white70,
+        fieldText: Colors.white70,
+        badge: Colors.transparent,
+        badgeText: Colors.white,
+        footer: Color(0xFF1F2937),
+      );
+
+    case "Notice":
+      return const _CardConfig(
+        title: "Notice Received",
+        bg: Color(0xFFE8EEF9),
+        border: Color(0xFFE8EEF9),
         text: Color(0xFF1F2937),
         label: Color(0xFF6B7280),
         fieldText: Color(0xFF374151),
@@ -105,22 +132,9 @@ _CardConfig _getCardConfig(String? orderStatus, String? requestType) {
         footer: Color(0xFF1F2937),
       );
 
-    case "Reply":
-      return const _CardConfig(
-        title: "Reply Prepared",
-        bg: Color(0xFF1E3A8A),
-        border: Color(0xFF1E3A8A),
-        text: Colors.white,
-        label: Colors.white70,
-        fieldText: Colors.white70,
-        badge: Colors.transparent,
-        badgeText: Colors.white,
-        footer: Color(0xFF1F2937),
-      );
-
     default:
       return const _CardConfig(
-        title: "Notice Received",
+        title: "Initial Notice Received",
         bg: Color(0xFFE8EEF9),
         border: Color(0xFFE8EEF9),
         text: Color(0xFF1F2937),
@@ -137,11 +151,13 @@ class ViewTaxTrackerScreen extends StatefulWidget {
   final TaxTrackerModel? taxTrackerModel;
   final List<TaxTrackerDocumentDetails>? taxTrackerDocumentDetailsList;
   final NoticeCycle cycle;
+  final int taxTrackerDocumentId;
   const ViewTaxTrackerScreen({
     super.key,
     required this.taxTrackerModel,
     required this.cycle,
     this.taxTrackerDocumentDetailsList,
+    required this.taxTrackerDocumentId,
   });
 
   @override
@@ -171,8 +187,70 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
     if (_tabController.index == 1) {}
   }
 
+  Widget _buildNoticeSummaryCard(TaxTrackerModel doc) {
+    return Container(
+      margin: EdgeInsets.only(left: 16.sp, right: 16.sp, bottom: 12.sp),
+      padding: EdgeInsets.all(12.sp),
+      decoration: BoxDecoration(
+        color: AppColor.white,
+        borderRadius: BorderRadius.circular(12.sp),
+        border: Border(left: BorderSide(width: 4.sp, color: AppColor.primary)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            doc.noticeType,
+            style: AppTextStyle.ts14M(color: AppColor.primary),
+          ),
+          verticalSpacing(),
+          buildColumnTitleValue(
+            title: "Government Compliance",
+            value: doc.governmentCompliance,
+            removeExpanded: true,
+          ),
+          verticalSpacing(),
+          buildColumnTitleValue(
+            title: "Notice U/S",
+            value: doc.noticeSection,
+            removeExpanded: true,
+          ),
+          verticalSpacing(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: buildColumnTitleValue(
+                  title: "Notice Date",
+                  value: formatDateTimeAsDDMMMYYYY(doc.noticeDate),
+                  removeExpanded: true,
+                ),
+              ),
+              horizontalSpacing(),
+              Expanded(
+                child: buildColumnTitleValue(
+                  title: "Reply Due Date",
+                  value: formatDateTimeAsDDMMMYYYY(doc.dueDate),
+                  removeExpanded: true,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final doc = widget.cycle.anchorDoc;
     return Scaffold(
       appBar: CustomAppBarWithBackButton(
         screenTitle: "Tax Tracker",
@@ -189,6 +267,7 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
               style: AppTextStyle.ts14M(color: AppColor.grey),
             ),
           ),
+          _buildNoticeSummaryCard(doc),
           ChipStyleTabBar(
             controller: _tabController,
             tabs: ["Details", "Tracking"],
@@ -265,47 +344,30 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                buildColumnTitleValue(
-                  title: "Officer Name",
-                  value: detail?.officerName,
-                  removeExpanded: false,
-                ),
-                horizontalSpacing(),
-                buildColumnTitleValue(
-                  title: "Divisional Address",
-                  value: detail?.officerAddress,
-                  removeExpanded: false,
-                ),
-              ],
+            buildRowTitleValue(
+              title: "Officer Name",
+              value: detail!.officerName,
+              singleLine: false,
             ),
-            verticalSpacing(),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                buildColumnTitleValue(
-                  title: "Notice Document",
-                  value: detail?.noticeDocumentUrl,
-                  customValueWidget: DocumentPreviewText(
-                    title: "Notice Document",
-                    text: detail!.noticeDocumentUrl.isEmpty ? "-" : "View",
-                    fileUrl: detail.noticeDocumentUrl,
-                  ),
-                  removeExpanded: false,
-                ),
-
-                horizontalSpacing(),
-
-                buildColumnTitleValue(
-                  title: "Description",
-                  value: detail.noticeDescription,
-                  removeExpanded: false,
-                ),
-              ],
+            buildRowTitleValue(
+              title: "Divisional Address",
+              value: detail.officerAddress,
+              singleLine: false,
+            ),
+            buildRowTitleValue(
+              title: "Notice Document",
+              value: detail.noticeDocumentUrl,
+              customValueWidget: DocumentPreviewText(
+                title: "Notice Document",
+                text: detail.noticeDocumentUrl.isEmpty ? "-" : "View",
+                fileUrl: detail.noticeDocumentUrl,
+              ),
+              singleLine: false,
+            ),
+            buildRowTitleValue(
+              title: "Description",
+              value: detail.noticeDescription,
+              singleLine: false,
             ),
           ],
         ),
@@ -430,6 +492,15 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 buildColumnTitleValue(
+                  title: "Status",
+                  value: detail?.noticeStatus,
+                  customValueWidget: taxTrackerNoticeStatusWidget(
+                    detail?.noticeStatus ?? "-",
+                  ),
+                  removeExpanded: false,
+                ),
+                horizontalSpacing(),
+                buildColumnTitleValue(
                   title: "Document",
                   value: documentUrl.isEmpty ? "-" : documentUrl,
                   customValueWidget: DocumentPreviewText(
@@ -439,28 +510,13 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
                   ),
                   removeExpanded: false,
                 ),
-                horizontalSpacing(),
-                buildColumnTitleValue(
-                  title: "Status",
-                  value: detail?.noticeStatus,
-                  customValueWidget: taxTrackerNoticeStatusWidget(
-                    detail?.noticeStatus ?? "-",
-                  ),
-                  removeExpanded: false,
-                ),
               ],
             ),
             verticalSpacing(),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                buildColumnTitleValue(
-                  title: "Description",
-                  value: detail?.noticeDescription,
-                  removeExpanded: false,
-                ),
-              ],
+            buildColumnTitleValue(
+              title: "Description",
+              value: detail?.noticeDescription,
+              removeExpanded: true,
             ),
           ],
         ),
@@ -648,13 +704,13 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
               children: [
                 buildColumnTitleValue(
                   title: "Created By",
-                  value: detail?.createdBy,
+                  value: widget.taxTrackerModel?.createdBy,
                   removeExpanded: false,
                 ),
                 horizontalSpacing(),
                 buildColumnTitleValue(
                   title: "Created Date",
-                  value: formatDate(detail?.createdDate),
+                  value: formatDate(widget.taxTrackerModel?.createdDate),
                   removeExpanded: false,
                 ),
               ],
@@ -666,13 +722,13 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
               children: [
                 buildColumnTitleValue(
                   title: "Modified By",
-                  value: detail?.modifiedBy,
+                  value: widget.taxTrackerModel?.modifiedBy,
                   removeExpanded: false,
                 ),
                 horizontalSpacing(),
                 buildColumnTitleValue(
                   title: "Modified Date",
-                  value: formatDate(detail?.modifiedDate),
+                  value: formatDate(widget.taxTrackerModel?.modifiedDate),
                   removeExpanded: false,
                 ),
               ],
@@ -750,12 +806,7 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
               decoration: BoxDecoration(
                 color: config.bg,
                 border: Border.all(color: config.border),
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(isLeftAligned ? 0 : 12),
-                  topRight: Radius.circular(isLeftAligned ? 12 : 0),
-                  bottomLeft: const Radius.circular(12),
-                  bottomRight: const Radius.circular(12),
-                ),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -765,83 +816,69 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
                     children: [
                       Text(
                         config.title,
-                        style: TextStyle(
-                          color: config.text,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
+                        style: AppTextStyle.ts14SB(color: config.text),
                       ),
-                      Text(
-                        formatDateTimeAsDDMMMYYYY(item.amountUnderDisputeDate),
-                        style: TextStyle(
-                          color:
-                              (item.requestType == "Reply" ||
-                                      item.requestType == "Order")
-                                  ? Colors.white
-                                  : Colors.grey,
-                          fontSize: 11,
+                      if (showsExtraCreatedDate) ...[
+                        Text(
+                          formatDateTimeAsDDMMMYYYY(item.createdDate),
+                          style: AppTextStyle.ts12M(color: AppColor.grey),
                         ),
-                      ),
+                      ] else ...[
+                        Text(
+                          formatDateTimeAsDDMMMYYYY(
+                            item.amountUnderDisputeDate,
+                          ),
+                          style: AppTextStyle.ts12M(
+                            color:
+                                (item.requestType == "Reply" ||
+                                        item.requestType == "Order")
+                                    ? Colors.white
+                                    : Colors.grey,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                  if (showsExtraCreatedDate) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      formatDateTimeAsDDMMMYYYY(item.createdDate),
-                      style: TextStyle(color: config.label, fontSize: 11),
-                    ),
-                  ],
+
                   if (item.noticeDescription.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text.rich(
-                      TextSpan(
+                    verticalSpacing(height: 8.sp),
+                    RichText(
+                      text: TextSpan(
                         children: [
                           TextSpan(
                             text: "Description : ",
-                            style: TextStyle(
-                              color: config.label,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
+                            style: AppTextStyle.ts12SB(color: config.label),
                           ),
                           TextSpan(
                             text: item.noticeDescription,
-                            style: TextStyle(
-                              color: config.fieldText,
-                              fontWeight: FontWeight.normal,
-                              fontSize: 13,
-                            ),
+                            style: AppTextStyle.ts14R(color: config.fieldText),
                           ),
                         ],
                       ),
                     ),
                   ],
                   if (item.noticeDocumentUrl.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    GestureDetector(
-                      onTap:
+                    verticalSpacing(height: 8.sp),
+                    CustomButton.documentOutline(
+                      onPressed:
                           () => showFilePreviewDialog(
                             context,
                             item.noticeDocumentUrl.split(","),
                           ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: config.badge,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(Icons.attachment, size: 14),
-                            SizedBox(width: 4),
-                            Text("Document", style: TextStyle(fontSize: 12)),
-                          ],
-                        ),
-                      ),
+                      borderColor:
+                          item.requestType == "Order" ||
+                                  item.requestType == "Reply"
+                              ? AppColor.white
+                              : AppColor.mediumBlue,
+                      textColor:
+                          item.requestType == "Order" ||
+                                  item.requestType == "Reply"
+                              ? Colors.white
+                              : AppColor.mediumBlue,
+                      iconColor:
+                          item.requestType == "Reply"
+                              ? Colors.white
+                              : AppColor.primary,
                     ),
                   ],
                 ],
@@ -905,30 +942,17 @@ class _ViewTaxTrackerScreenState extends State<ViewTaxTrackerScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 110,
+            width: 150,
             child: Text(
               label,
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
-                color: Colors.grey,
-              ),
+              style: AppTextStyle.ts12SB(color: AppColor.grey),
             ),
           ),
-          const Text(
-            ": ",
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-          ),
+          Text(": ", style: AppTextStyle.ts12SB(color: AppColor.grey)),
           Expanded(
             child: Text(
               value,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
-                color: config.footer,
-              ),
+              style: AppTextStyle.ts12SB(color: AppColor.black),
             ),
           ),
         ],

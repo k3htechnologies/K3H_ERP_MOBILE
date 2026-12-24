@@ -316,9 +316,7 @@ class _DARAllocationScreenState extends State<DARAllocationScreen> {
                           children: [
                             Text(
                               darAllocation.employeeName,
-                              style: AppTextStyle.ts14M(
-                                color: AppColor.primary,
-                              ),
+                              style: AppTextStyle.ts14M(),
                             ),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,

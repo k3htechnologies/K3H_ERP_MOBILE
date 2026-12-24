@@ -28,7 +28,6 @@ class CustomerInfoState extends BaseState {
   final String filterSalesAdvisor;
   final String filterSourcingManager;
   final String filterAccommodation;
-  final String filterFollowUpDays;
   final String filterFinalStage;
   final DateTime? filterStartDate;
   final DateTime? filterEndDate;
@@ -60,7 +59,6 @@ class CustomerInfoState extends BaseState {
     required this.filterSalesAdvisor,
     required this.filterSourcingManager,
     required this.filterAccommodation,
-    required this.filterFollowUpDays,
     required this.filterFinalStage,
     this.filterStartDate,
     this.filterEndDate,
@@ -91,7 +89,6 @@ class CustomerInfoState extends BaseState {
     filterSalesAdvisor: '',
     filterSourcingManager: '',
     filterAccommodation: '',
-    filterFollowUpDays: '',
     filterFinalStage: '',
     filterStartDate: null,
     filterEndDate: null,
@@ -110,6 +107,7 @@ class CustomerInfoState extends BaseState {
     PreSaleEnquiryModel? currentPreSaleEnquiryDetails,
     bool? isFetchingEnquiryDetails,
     bool clearChannelPartner = false,
+    bool clearChannelPartnerModel = false,
     String? selectedNationality,
     ChannelPartnerModel? channelPartnerModel,
 
@@ -129,7 +127,6 @@ class CustomerInfoState extends BaseState {
     String? filterSalesAdvisor,
     String? filterSourcingManager,
     String? filterAccommodation,
-    String? filterFollowUpDays,
     String? filterFinalStage,
     Object? filterStartDate = _noChange,
     Object? filterEndDate = _noChange,
@@ -150,7 +147,10 @@ class CustomerInfoState extends BaseState {
       isFetchingEnquiryDetails:
           isFetchingEnquiryDetails ?? this.isFetchingEnquiryDetails,
       selectedNationality: selectedNationality ?? this.selectedNationality,
-      channelPartnerModel: channelPartnerModel ?? this.channelPartnerModel,
+      channelPartnerModel:
+          clearChannelPartnerModel
+              ? null
+              : (channelPartnerModel ?? this.channelPartnerModel),
       isFetchingChannelPartners:
           isFetchingChannelPartners == _noChange
               ? this.isFetchingChannelPartners
@@ -184,8 +184,6 @@ class CustomerInfoState extends BaseState {
           filterSourcingManager ?? this.filterSourcingManager,
 
       filterAccommodation: filterAccommodation ?? this.filterAccommodation,
-
-      filterFollowUpDays: filterFollowUpDays ?? this.filterFollowUpDays,
 
       filterFinalStage: filterFinalStage ?? this.filterFinalStage,
 
@@ -230,7 +228,6 @@ class CustomerInfoState extends BaseState {
     filterSalesAdvisor,
     filterSourcingManager,
     filterAccommodation,
-    filterFollowUpDays,
     filterFinalStage,
     filterStartDate,
     filterEndDate,

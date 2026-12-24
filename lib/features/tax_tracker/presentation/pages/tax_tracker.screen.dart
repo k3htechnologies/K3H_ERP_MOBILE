@@ -7,22 +7,22 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/masters/company_setup/employee_master/presentation/cubit/employee_master_cubit.dart';
+import 'package:k3h_erp_app/features/tax_tracker/data/model/tax_tracker.model.dart';
 import 'package:k3h_erp_app/features/tax_tracker/presentation/cubit/tax_tracker_cubit.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
-import 'package:k3h_erp_app/utils/functions/common_date_function.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/static/static_dropdown_data.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar.dart';
+import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/custom_date_picker.dart';
 import 'package:k3h_erp_app/widgets/dropdown/custom_dropdown.dart';
 import 'package:k3h_erp_app/widgets/dropdown/custom_multi_select_pop_up.dart';
-import 'package:k3h_erp_app/widgets/section_card.dart';
 import 'package:k3h_erp_app/widgets/status/status.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
@@ -42,6 +42,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
   late AuthorizationModel _routeAuthorizationModel;
   late TextEditingController _searchC,
       _filterByNoticeTitleC,
+      _filterNoticeUSC,
       _filterByAuthorityC,
       _filterByFinancialYearC,
       _filterByGovernmentComplianceC;
@@ -82,6 +83,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
   void initialiseControllers() {
     _searchC = TextEditingController();
     _filterByNoticeTitleC = TextEditingController();
+    _filterNoticeUSC = TextEditingController();
     _filterByAuthorityC = TextEditingController();
     _filterByFinancialYearC = TextEditingController();
     _filterByGovernmentComplianceC = TextEditingController();
@@ -91,6 +93,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
   void dispose() {
     _searchC.dispose();
     _filterByNoticeTitleC.dispose();
+    _filterNoticeUSC.dispose();
     _filterByAuthorityC.dispose();
     _filterByFinancialYearC.dispose();
     _filterByGovernmentComplianceC.dispose();
@@ -194,6 +197,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
             : null;
     _searchC.text = state.searchText;
     _filterByNoticeTitleC.text = state.searchText;
+    _filterNoticeUSC.text = state.filterByNoticeUS;
     _filterByAuthorityC.text = state.filterByAuthority;
     _filterByFinancialYearC.text = state.filterByFinancialYear;
     _filterByGovernmentComplianceC.text = state.filterByGovernmentCompliance;
@@ -201,6 +205,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
     _endDateNotifier.value = state.filterByToDate;
     final String initialName = _searchC.text;
     final String initialNoticeTitle = _filterByNoticeTitleC.text;
+    final String initialNoticeUS = _filterNoticeUSC.text;
     final String initialAuthority = _filterByAuthorityC.text;
     final String initialFinancialYear = _filterByFinancialYearC.text;
     final initialCompany = state.filterByCompany;
@@ -253,6 +258,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
         manualClose =
             (_searchC.text.trim() != initialNoticeTitle) ||
             (_filterByNoticeTitleC.text.trim() != initialName) ||
+            (_filterNoticeUSC.text.trim() != initialNoticeUS) ||
             (_filterByAuthorityC.text.trim() != initialAuthority) ||
             (_filterByFinancialYearC.text.trim() != initialFinancialYear) ||
             (currentCompanyId != initialCompany) ||
@@ -347,6 +353,12 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
                   onChangeFunction: (_) => updateApplyState(innerState),
                 ),
                 CustomTextField(
+                  title: "Notice U/S",
+                  hint: "Enter Notice U/S",
+                  textController: _filterNoticeUSC,
+                  onChangeFunction: (_) => updateApplyState(innerState),
+                ),
+                CustomTextField(
                   title: "Authority",
                   hint: "Enter Authority",
                   textController: _filterByAuthorityC,
@@ -371,7 +383,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
                         valueListenable: _startDateNotifier,
                         builder: (context, startDate, child) {
                           return CustomDatePicker(
-                            title: "From Date",
+                            title: "From Notice Date",
                             initialDate: startDate,
                             setValue: (value) {
                               _startDateNotifier.value = value;
@@ -392,7 +404,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
                             valueListenable: _startDateNotifier,
                             builder: (context, startDate, child) {
                               return CustomDatePicker(
-                                title: "To Date",
+                                title: "To Notice Date",
                                 isRequired: false,
                                 initialDate: endDate,
                                 setValue: (value) {
@@ -436,6 +448,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
       onClear: () {
         _searchC.clear();
         _filterByNoticeTitleC.clear();
+        _filterNoticeUSC.clear();
         _filterByAuthorityC.clear();
         _filterByFinancialYearC.clear();
         _filterByGovernmentComplianceC.clear();
@@ -454,6 +467,7 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
         _taxTrackerCubit.applyTaxTrackerFilterAndSort(
           context: context,
           noticeTitle: _searchC.text.trim(),
+          noticeUS: _filterNoticeUSC.text.trim(),
           authority: _filterByAuthorityC.text.trim(),
           financialYear: _filterByFinancialYearC.text.trim(),
           company:
@@ -476,11 +490,28 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
     // IF BOTTOM SHEET CLOSE WITHOUT APPLYING
     if (!applied && manualClose) {
       _filterByNoticeTitleC.clear();
+      _filterNoticeUSC.clear();
       _filterByAuthorityC.clear();
       _filterByFinancialYearC.clear();
       _filterByGovernmentComplianceC.clear();
       _startDateNotifier.value = null;
       _endDateNotifier.value = null;
+    }
+  }
+
+  Future<void> _showPopupToDeleteFiles(
+    BuildContext context,
+    TaxTrackerModel obj,
+    int currentPage,
+    int index,
+  ) async {
+    var result = await DialogHelper.deleteDialog(
+      context,
+      'You are about to delete a Tax Tracker ?',
+      'Deleting this Tax Tracker will permanently remove all associated data.',
+    );
+    if (result && context.mounted) {
+      _taxTrackerCubit.deleteTaxTracker(index, obj, context);
     }
   }
 
@@ -509,7 +540,9 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
           onAddCallback: () {
             goRouter.pushNamed(AppRoutes.addTaxTracker);
           },
-          onExportCallback: (value) {},
+          onExportCallback: (value) {
+            _taxTrackerCubit.exportExcelPdf(context, value);
+          },
         ),
         body: RefreshIndicator(
           onRefresh: () async {
@@ -551,135 +584,188 @@ class _TaxTrackerScreenState extends State<TaxTrackerScreen> {
                       .any(
                         (document) => document.requestType.trim().isNotEmpty,
                       );
-                  return SectionCard(
-                    headerBackgroundColor: Color(0xFFF3F7FF),
-                    title: GestureDetector(
-                      onTap: () {
-                        goRouter.pushNamed(
-                          AppRoutes.viewTaxTrackerMain,
-                          queryParameters: {
-                            "taxTrackerId": taxTracker.taxTrackerId.toString(),
-                            "taxTrackerModel": Uri.encodeQueryComponent(
-                              EncryptionManager.encryptData(
-                                jsonEncode(taxTracker.toJson()),
-                              ),
-                            ),
-                          },
-                        );
-                      },
-                      child: Text(
-                        taxTracker.noticeType,
-                        style: AppTextStyle.ts14SB(color: AppColor.primary),
-                      ),
-                    ),
-                    suffix: Row(
+
+                  final isNoticeClosed =
+                      taxTracker.noticeStatus.trim().toLowerCase() == 'closed';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: commonCardDecoration(),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        CustomIconButton.edit(
-                          onPressed: () {
-                            goRouter.pushNamed(
-                              AppRoutes.addTaxTracker,
-                              queryParameters: {
-                                "taxTrackerModel": Uri.encodeQueryComponent(
-                                  EncryptionManager.encryptData(
-                                    jsonEncode(taxTracker.toJson()),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  goRouter.pushNamed(
+                                    AppRoutes.viewTaxTrackerMain,
+                                    queryParameters: {
+                                      "taxTrackerId":
+                                          taxTracker.taxTrackerId.toString(),
+                                      "taxTrackerModel":
+                                          Uri.encodeQueryComponent(
+                                            EncryptionManager.encryptData(
+                                              jsonEncode(taxTracker.toJson()),
+                                            ),
+                                          ),
+                                    },
+                                  );
+                                },
+                                child: Text(
+                                  taxTracker.noticeType,
+                                  style: AppTextStyle.ts14SB(
+                                    color: AppColor.primary,
                                   ),
                                 ),
-                                'index': index.toString(),
-                              },
-                            );
-                          },
-                        ),
-                        horizontalSpacing(),
-                        CustomIconButton.add(
-                          onPressed: () {
-                            goRouter.pushNamed(
-                              AppRoutes.addRequestsTaxTracker,
-                              queryParameters: {
-                                "taxTracker": Uri.encodeComponent(
-                                  EncryptionManager.encryptData(
-                                    jsonEncode(taxTracker.toJson()),
-                                  ),
+                              ),
+                            ),
+                            horizontalSpacing(),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CustomIconButton.edit(
+                                  isDisabled:
+                                      hasRequestType ||
+                                      !_routeAuthorizationModel.isAction,
+                                  onPressed: () {
+                                    goRouter.pushNamed(
+                                      AppRoutes.addTaxTracker,
+                                      queryParameters: {
+                                        "taxTrackerModel":
+                                            Uri.encodeQueryComponent(
+                                              EncryptionManager.encryptData(
+                                                jsonEncode(taxTracker.toJson()),
+                                              ),
+                                            ),
+                                        'index': index.toString(),
+                                      },
+                                    );
+                                  },
                                 ),
-                              },
-                            );
-                          },
+
+                                // CustomIconButton.add(
+                                //   isDisabled:
+                                //       isNoticeClosed ||
+                                //       !_routeAuthorizationModel.isAction,
+                                //   onPressed: () {
+                                //     goRouter.pushNamed(
+                                //       AppRoutes.addRequestsTaxTracker,
+                                //       queryParameters: {
+                                //         "taxTracker": Uri.encodeComponent(
+                                //           EncryptionManager.encryptData(
+                                //             jsonEncode(taxTracker.toJson()),
+                                //           ),
+                                //         ),
+                                //       },
+                                //     );
+                                //   },
+                                // ),
+                                horizontalSpacing(),
+                                CustomIconButton.delete(
+                                  isDisabled:
+                                      hasRequestType ||
+                                      !_routeAuthorizationModel.isAction,
+                                  onPressed: () {
+                                    _showPopupToDeleteFiles(
+                                      context,
+                                      taxTracker,
+                                      state.currentPage,
+                                      index,
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        horizontalSpacing(),
-                        CustomIconButton.delete(
-                          isDisabled: hasRequestType,
-                          onPressed: () {},
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            buildColumnTitleValue(
+                              title: "Company Name",
+                              value: taxTracker.companyName,
+                            ),
+                            horizontalSpacing(),
+                            buildColumnTitleValue(
+                              title: "Notice Status",
+                              value: taxTracker.noticeStatus,
+                              customValueWidget: taxTrackerNoticeStatusWidget(
+                                taxTracker.noticeStatus,
+                              ),
+                            ),
+                          ],
+                        ),
+                        verticalSpacing(),
+                        buildColumnTitleValue(
+                          title: "Government Compliance",
+                          value: taxTracker.governmentCompliance,
+                          removeExpanded: true,
+                        ),
+                        verticalSpacing(),
+                        buildColumnTitleValue(
+                          title: "Notice U/S",
+                          value: taxTracker.noticeSection,
+                          removeExpanded: true,
+                        ),
+                        verticalSpacing(),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            buildColumnTitleValue(
+                              title: "Notice Date",
+                              value: formatDateTimeAsDDMMMYYYY(
+                                taxTracker.noticeDate,
+                              ),
+                            ),
+                            horizontalSpacing(),
+                            buildColumnTitleValue(
+                              title: "Reply Due Date",
+                              value: formatDateTimeAsDDMMMYYYY(
+                                taxTracker.dueDate,
+                              ),
+                            ),
+                          ],
+                        ),
+                        verticalSpacing(height: 5.sp),
+                        Divider(thickness: 1.sp, color: AppColor.dividerColor),
+                        verticalSpacing(height: 5.sp),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            CustomButton(
+                              isDisable:
+                                  isNoticeClosed ||
+                                  !_routeAuthorizationModel.isAction,
+                              backgroundColor: AppColor.lightBlue,
+                              leading: const Icon(Icons.add, size: 18),
+                              textColor: AppColor.primary,
+                              text: 'Add Request',
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 6,
+                                horizontal: 8,
+                              ),
+                              onPressed: () {
+                                goRouter.pushNamed(
+                                  AppRoutes.addRequestsTaxTracker,
+                                  queryParameters: {
+                                    "taxTracker": Uri.encodeComponent(
+                                      EncryptionManager.encryptData(
+                                        jsonEncode(taxTracker.toJson()),
+                                      ),
+                                    ),
+                                    "index": index.toString(),
+                                  },
+                                );
+                              },
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              buildColumnTitleValue(
-                                title: "Company Name",
-                                value: taxTracker.companyName,
-                              ),
-                              horizontalSpacing(),
-                              buildColumnTitleValue(
-                                title: "Notice Status",
-                                value: taxTracker.noticeStatus,
-                                customValueWidget: taxTrackerNoticeStatusWidget(
-                                  taxTracker.noticeStatus,
-                                ),
-                              ),
-                            ],
-                          ),
-                          verticalSpacing(),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              buildColumnTitleValue(
-                                title: "Government Compliance",
-                                value: taxTracker.governmentCompliance,
-                              ),
-                            ],
-                          ),
-                          verticalSpacing(),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              buildColumnTitleValue(
-                                title: "Authority Type",
-                                value: taxTracker.authority,
-                              ),
-                              horizontalSpacing(),
-                              buildColumnTitleValue(
-                                title: "Financial Year",
-                                value: taxTracker.financialYear,
-                              ),
-                            ],
-                          ),
-                          verticalSpacing(),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              buildColumnTitleValue(
-                                title: "Notice Date",
-                                value: formatDateTimeAsDDMMMYYYY(
-                                  taxTracker.noticeDate,
-                                ),
-                              ),
-                              horizontalSpacing(),
-                              buildColumnTitleValue(
-                                title: "Reply Due Date",
-                                value: formatDateTimeAsDDMMMYYYY(
-                                  taxTracker.dueDate,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
                   );
                 },
               );

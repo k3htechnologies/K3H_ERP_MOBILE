@@ -180,6 +180,7 @@ class _ViewEnquiryScreenState extends State<ViewEnquiryScreen>
                   CallMonitoringScreen(
                     pageName: 'Enquiry',
                     id: widget.enquiryId,
+                    projectId: _project.projectId,
                     routeAuthorizationModel: _routeAuthorizationModel,
                   ),
                 ],

@@ -51,7 +51,6 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
       _salesAdvisorC,
       _sourcingManagerC,
       _accommodationC,
-      _followUpDaysC,
       _finalStageC;
   // AUTHORIZATION
   late AuthorizationModel _routeAuthorizationModel;
@@ -98,7 +97,6 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
     _salesAdvisorC = TextEditingController();
     _sourcingManagerC = TextEditingController();
     _accommodationC = TextEditingController();
-    _followUpDaysC = TextEditingController();
     _finalStageC = TextEditingController();
   }
 
@@ -119,7 +117,6 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
     _salesAdvisorC.dispose();
     _sourcingManagerC.dispose();
     _accommodationC.dispose();
-    _followUpDaysC.dispose();
     _finalStageC.dispose();
     scrollController.dispose();
     _debounce?.cancel();
@@ -170,7 +167,6 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
     _salesAdvisorC.text = state.filterSalesAdvisor;
     _sourcingManagerC.text = state.filterSourcingManager;
     _accommodationC.text = state.filterAccommodation;
-    _followUpDaysC.text = state.filterFollowUpDays;
     _finalStageC.text = state.filterFinalStage;
 
     // INITIAL DATA
@@ -190,7 +186,6 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
     final String initialSalesAdvisor = _salesAdvisorC.text;
     final String initialSourcingManager = _sourcingManagerC.text;
     final String initialAccommodation = _accommodationC.text;
-    final String initialFollowUpDays = _followUpDaysC.text;
     final String initialFinalStage = _finalStageC.text;
     final initialSource = state.filterSource;
     _startDateNotifier.value = initialStartDate;
@@ -231,7 +226,6 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
             (_salesAdvisorC.text.trim() != initialSalesAdvisor) ||
             (_sourcingManagerC.text.trim() != initialSourcingManager) ||
             (_accommodationC.text.trim() != initialAccommodation) ||
-            (_followUpDaysC.text.trim() != initialFollowUpDays) ||
             (_finalStageC.text.trim() != initialFinalStage) ||
             (_startDateNotifier.value != initialStartDate) ||
             (_endDateNotifier.value != initialEndDate) ||
@@ -476,16 +470,9 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
                 ),
 
                 CustomTextField(
-                  textController: _followUpDaysC,
-                  title: "Follow Up Days",
-                  hint: "Enter Follow Up Days",
-                  onChangeFunction: (_) => updateApplyState(innerState),
-                ),
-
-                CustomTextField(
                   textController: _finalStageC,
-                  title: "Final Stage",
-                  hint: "Enter Final Stage",
+                  title: "Stage",
+                  hint: "Enter Stage",
                   onChangeFunction: (_) => updateApplyState(innerState),
                 ),
               ],
@@ -510,7 +497,6 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
         _salesAdvisorC.clear();
         _sourcingManagerC.clear();
         _accommodationC.clear();
-        _followUpDaysC.clear();
         _finalStageC.clear();
         _startDateNotifier.value = null;
         _endDateNotifier.value = null;
@@ -548,7 +534,6 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
           filterSalesAdvisor: _salesAdvisorC.text.trim(),
           filterSourcingManager: _sourcingManagerC.text.trim(),
           filterAccommodation: _accommodationC.text.trim(),
-          filterFollowUpDays: _followUpDaysC.text.trim(),
           filterFinalStage: _finalStageC.text.trim(),
           filterStartDate: _startDateNotifier.value,
           filterEndDate: _endDateNotifier.value,
@@ -576,7 +561,6 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
       _salesAdvisorC.clear();
       _sourcingManagerC.clear();
       _accommodationC.clear();
-      _followUpDaysC.clear();
       _finalStageC.clear();
       _startDateNotifier.value = null;
       _endDateNotifier.value = null;
@@ -657,9 +641,7 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
                         : const SizedBox.shrink();
                   }
                   final preSaleEnquiry = state.preSaleEnquiryList[index];
-                  final isSendDisable =
-                      preSaleEnquiry.salesAdvisor.isEmpty &&
-                      preSaleEnquiry.sourcingManager.isEmpty;
+                  final isSendDisable = preSaleEnquiry.isSend;
                   return Container(
                     margin: EdgeInsets.only(bottom: 10.sp),
                     padding: EdgeInsets.all(12.sp),
@@ -678,11 +660,13 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
                                     AppRoutes.viewCustomerInfo,
                                     queryParameters: {
                                       "preSaleEnquiryId":
-                                          Uri.encodeQueryComponent(
-                                            EncryptionManager.encryptData(
-                                              preSaleEnquiry.preSaleEnquiryId
-                                                  .toString(),
-                                            ),
+                                          EncryptionManager.encryptData(
+                                            preSaleEnquiry.preSaleEnquiryId
+                                                .toString(),
+                                          ),
+                                      "projectId":
+                                          EncryptionManager.encryptData(
+                                            preSaleEnquiry.projectId.toString(),
                                           ),
                                     },
                                   );
@@ -706,7 +690,10 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
                                           "lost" ||
                                       preSaleEnquiry.finalStage.toLowerCase() ==
                                           "cancelled" ||
-                                      !_routeAuthorizationModel.isAction,
+                                      !_routeAuthorizationModel.isAction ||
+                                      preSaleEnquiry.finalStage.toLowerCase() ==
+                                          "booking done" ||
+                                      isSendDisable,
                                   onPressed: () {
                                     goRouter.pushNamed(
                                       AppRoutes.addCustomerInfo,
@@ -727,7 +714,7 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
                                 horizontalSpacing(),
                                 CustomIconButton(
                                   isDisable:
-                                      !isSendDisable ||
+                                      isSendDisable ||
                                       !_routeAuthorizationModel.isAction,
                                   onPressed: () {
                                     goRouter.pushNamed(
@@ -749,7 +736,7 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
                                     LucideIcons.send,
                                     size: 16,
                                     color:
-                                        !isSendDisable ||
+                                        isSendDisable ||
                                                 !_routeAuthorizationModel
                                                     .isAction
                                             ? AppColor.grey2
@@ -792,7 +779,9 @@ class _CustomerInfoScreenState extends State<CustomerInfoScreen> {
                         ),
                         buildRowTitleValue(
                           title: "Enquiry Date",
-                          value: formatDate(preSaleEnquiry.enquiryDate),
+                          value: formatDateTimeAsDDMMMYYYY(
+                            preSaleEnquiry.enquiryDate,
+                          ),
                           singleLine: false,
                         ),
                         buildRowTitleValue(
