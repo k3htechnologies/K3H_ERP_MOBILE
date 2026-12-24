@@ -425,6 +425,7 @@ class _SourcingViewScreenState extends State<SourcingViewScreen>
                   CallMonitoringScreen(
                     pageName: 'Channel Partner Sourcing',
                     id: widget.channelPartner.channelPartnerId,
+                    projectId: widget.projectId,
                     routeAuthorizationModel: _routeAuthorizationModel,
                   ),
                 ],

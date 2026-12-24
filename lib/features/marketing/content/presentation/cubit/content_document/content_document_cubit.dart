@@ -128,7 +128,7 @@ class ContentDocumentCubit extends Cubit<ContentDocumentState> {
           ),
         );
         goRouter.pop();
-        showSuccessMessage(context);
+        showSuccessMessage(context, subTitle: response['message']);
 
         // Return true to indicate document was added successfully
         // This will be used by the folder screen to refresh the list
@@ -191,7 +191,7 @@ class ContentDocumentCubit extends Cubit<ContentDocumentState> {
         );
         list[index] = (response['data'][0] as ContentDocumentModel);
         emit(state.copyWith(marketingContentDocumentList: list));
-        showSuccessMessage(context);
+        showSuccessMessage(context, subTitle: response['message']);
       },
     );
   }
@@ -221,7 +221,7 @@ class ContentDocumentCubit extends Cubit<ContentDocumentState> {
         return false;
       },
       (response) {
-        showSuccessMessage(context);
+        showSuccessMessage(context, subTitle: response["message"]);
         if (index != null) {
           final updatedList = List<ContentDocumentModel>.from(
             state.marketingContentDocumentList,
@@ -258,30 +258,6 @@ class ContentDocumentCubit extends Cubit<ContentDocumentState> {
     int marketingContentFolderId,
   ) async {
     emit(state.copyWith(searchText: value, marketingContentDocumentList: []));
-    await getContentDocumentList(
-      context,
-      1,
-      10,
-      projectId,
-      marketingContentFolderId,
-    );
-  }
-
-  // SORT CONTENT DOCUMENT
-  Future sortContentDocument(
-    BuildContext context,
-    String value,
-    String direction,
-    int projectId,
-    int marketingContentFolderId,
-  ) async {
-    emit(
-      state.copyWith(
-        currentSortColumn: value,
-        currentSortDirection: direction,
-        marketingContentDocumentList: [],
-      ),
-    );
     await getContentDocumentList(
       context,
       1,

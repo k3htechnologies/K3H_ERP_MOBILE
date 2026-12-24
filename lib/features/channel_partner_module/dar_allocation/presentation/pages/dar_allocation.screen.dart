@@ -316,14 +316,14 @@ class _DARAllocationScreenState extends State<DARAllocationScreen> {
                           children: [
                             Text(
                               darAllocation.employeeName,
-                              style: AppTextStyle.ts14M(
-                                color: AppColor.primary,
-                              ),
+                              style: AppTextStyle.ts14M(),
                             ),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
                                 CustomIconButton.edit(
+                                  isDisabled:
+                                      !_routeAuthorizationModel.isAction,
                                   onPressed: () {
                                     goRouter.pushNamed(
                                       AppRoutes.addDarAllocation,
@@ -341,6 +341,8 @@ class _DARAllocationScreenState extends State<DARAllocationScreen> {
                                 ),
                                 horizontalSpacing(),
                                 CustomIconButton.delete(
+                                  isDisabled:
+                                      !_routeAuthorizationModel.isAction,
                                   onPressed: () {
                                     _showPopupToDeleteDarAllocation(
                                       context,

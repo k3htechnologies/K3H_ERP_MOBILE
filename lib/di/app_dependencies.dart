@@ -16,6 +16,7 @@ import 'package:k3h_erp_app/di/feature_dependencies/finance/term_sheet_report.de
 import 'package:k3h_erp_app/di/feature_dependencies/inventory/inventory_report.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/legal/litigation/litigation.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/legal/litigation_dashboard/litigation_dashboard.dependencies.dart';
+import 'package:k3h_erp_app/di/feature_dependencies/management_report/module_approval_report/module_approval_report.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/marketing/content/content.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/masters/compliance_master/notice_section_master.dependecies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/masters/payroll_master/holiday_mapping_master.dependencies.dart';
@@ -39,6 +40,7 @@ import 'package:k3h_erp_app/di/feature_dependencies/more/otp_logs/otp_logs.depen
 import 'package:k3h_erp_app/di/feature_dependencies/more/ticket/ticket.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/notification/notification.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/payroll/resignation/resignation.dependencies.dart';
+import 'package:k3h_erp_app/di/feature_dependencies/pre_sale/customer_info/customer_info.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/profile/profile.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/project_document/approval_category/approval_category.dependencies.dart';
 import 'package:k3h_erp_app/di/feature_dependencies/project_document/approval_document/approval_document.dependencies.dart';
@@ -304,6 +306,8 @@ void initDependencies() {
   // CRM DASHBOARD
   registerCrmDashboardDependencies(serviceLocator);
   registerTaxTrackerDependencies(serviceLocator);
+  // PRE-SALE
+  registerCustomerInfoDependencies(serviceLocator);
   registerCrmReportsDependencies(serviceLocator);
   registerCrmReportsCollectionReportDependencies(serviceLocator);
   // CLIENT LOAN REPORT
@@ -321,6 +325,8 @@ void initDependencies() {
   registerConstructionAreaDependencies(serviceLocator);
   // COMPLIANCE MASTERS
   registerNoticeSectionMasterDependencies(serviceLocator);
+  // MODULE APPROVAL REPORT
+  registerModuleApprovalReportDependencies(serviceLocator);
   // GATE PASS (must be before Visitor Management Dashboard as VisitorManagementDashboardCubit depends on it)
   registerGatePassDependencies(serviceLocator);
   // VISITOR MANAGEMENT DASHBOARD

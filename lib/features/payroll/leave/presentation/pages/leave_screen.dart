@@ -14,7 +14,6 @@ import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar.dart';
-import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
 import 'package:k3h_erp_app/widgets/chip_style_tab_bar.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
@@ -272,21 +271,15 @@ class _LeaveScreenState extends State<LeaveScreen>
             _leaveCubit.exportExcelPdf(context, value);
           },
           isFilterOn: true,
+          onAddCallback: () async {
+            await goRouter.pushNamed(AppRoutes.applyLeave);
+            if (context.mounted) {
+              _leaveCubit.getLeaveList(context, 1);
+            }
+          },
           onFilterTap: () {
             _showBottomSheetToFilterLeave(context);
           },
-          secondaryBuilder:
-              (_) => CustomButton(
-                text: "Apply",
-                onPressed: () async {
-                  await goRouter.pushNamed(AppRoutes.applyLeave);
-                  if (context.mounted) {
-                    _leaveCubit.getLeaveList(context, 1);
-                  }
-                },
-                backgroundColor: AppColor.primary,
-                leading: Icon(Icons.add, size: 16, color: AppColor.white),
-              ),
         ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

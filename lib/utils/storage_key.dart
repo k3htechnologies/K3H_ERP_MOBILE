@@ -28,4 +28,7 @@ class StorageKey {
   static const String oldFcmToken = "OLD_FCM_TOKEN";
 
   static String addressMasterData = "ADDRESS_MASTER_DATA";
+
+  // PAY TRACK ACTIVE CALL
+  static String payTrackActiveCall = "PAY_TRACK_ACTICE_CALL";
 }

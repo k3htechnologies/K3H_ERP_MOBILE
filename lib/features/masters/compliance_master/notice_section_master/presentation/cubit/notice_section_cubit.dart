@@ -19,7 +19,10 @@ class NoticeSectionMasterCubit extends Cubit<NoticeSectionMasterState> {
   }
 
   Future getNoticeSectionList(BuildContext context, int pageNumber) async {
-    emit(state.copyWith(isLoading: true));
+    final shouldShowInitialLoader =
+        pageNumber == 1 && state.noticeSectionList.isEmpty;
+
+    emit(state.copyWith(isLoading: shouldShowInitialLoader));
     Map<String, dynamic> queryParams = {
       "NoticeSection": state.searchText,
       "GovernmentCompliance": state.filterByGovernmentCompliance,
@@ -62,7 +65,6 @@ class NoticeSectionMasterCubit extends Cubit<NoticeSectionMasterState> {
   }) async {
     DialogHelper.showProcessingOverlay(context);
     Map<String, dynamic> requestBody = {
-      "NoticeSectionMasterId": 0,
       "GovernmentCompliance": governmentCompliance,
       "NoticeSection": noticeSection,
     };
@@ -75,10 +77,10 @@ class NoticeSectionMasterCubit extends Cubit<NoticeSectionMasterState> {
         showErrorMessage(context, 'Error', failure.message);
         return;
       },
-      (response) {
+      (response) async {
         goRouter.pop();
-        showSuccessMessage(context, subTitle: response['message']);
-        getNoticeSectionList(context, 1);
+        showSuccessMessage(context, subTitle: response["message"]);
+        searchNoticeSection(context, "");
       },
     );
   }

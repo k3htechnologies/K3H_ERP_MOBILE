@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:call_log/call_log.dart';
 import 'package:call_state_listener/call_state_listener.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -197,23 +198,43 @@ class CallMonitoringService {
         _currentConfig == null) {
       return;
     }
-
+    final phone = _currentPhoneNumber!;
+    final config = _currentConfig!;
+    final dialedAt = _callStartTime!;
     final endedAt = DateTime.now();
-    final duration = endedAt.difference(_callStartTime!).inSeconds;
+
+    _clearCurrentCall();
+
+    final talkSeconds = await _getTalkDurationFromCallLog(
+      phoneNumber: phone,
+      dialedAt: dialedAt,
+    );
+
+    final int durationSeconds;
+    final DateTime startedAt;
+
+    if (talkSeconds != null) {
+      durationSeconds = talkSeconds;
+      startedAt =
+          talkSeconds > 0
+              ? endedAt.subtract(Duration(seconds: talkSeconds))
+              : dialedAt;
+    } else {
+      durationSeconds = endedAt.difference(dialedAt).inSeconds;
+      startedAt = dialedAt;
+    }
 
     final entry = CallLogEntry(
-      phoneNumber: _currentPhoneNumber!,
-      startedAt: _callStartTime!,
+      phoneNumber: phone,
+      startedAt: startedAt,
       endedAt: endedAt,
-      durationSeconds: duration,
-      projectId: _currentConfig!.projectId,
-      id: _currentConfig!.id,
-      pageName: _currentConfig!.pageName,
+      durationSeconds: durationSeconds,
+      projectId: config.projectId,
+      id: config.id,
+      pageName: config.pageName,
     );
 
     _saveLog(entry);
-    _clearCurrentCall();
-
     await syncCallLogs();
   }
 
@@ -252,7 +273,6 @@ class CallMonitoringService {
   /// 12. API SYNCHRONIZATION
   Future<bool> syncCallLogs() async {
     if (_syncInProgress) {
-      // A call may have ended mid-sync; run once more when this one finishes.
       _resyncRequested = true;
       return false;
     }
@@ -271,7 +291,6 @@ class CallMonitoringService {
       final sentKeys = logs.map((e) => e.key).toSet();
       final failedKeys = <String>{};
 
-      // Group logs by module information.
       final Map<String, List<CallLogEntry>> groups = {};
       for (final log in logs) {
         final groupKey = '${log.projectId}_${log.id}_${log.pageName}';
@@ -324,8 +343,6 @@ class CallMonitoringService {
         }
       }
 
-      // Re-read storage: drop logs sent successfully, keep failed ones
-      // and any logs added while the sync was running.
       final latestLogsToKeep =
           getCallLogs().where((log) {
             final k = log.key;
@@ -363,6 +380,47 @@ class CallMonitoringService {
     _callStartTime = null;
     _pendingPhoneNumber = null;
     _pendingConfig = null;
+  }
+
+  Future<int?> _getTalkDurationFromCallLog({
+    required String phoneNumber,
+    required DateTime dialedAt,
+  }) async {
+    String last10(String n) {
+      final digits = n.replaceAll(RegExp(r'\D'), '');
+      return digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+    }
+
+    final target = last10(phoneNumber);
+
+    for (var attempt = 0; attempt < 4; attempt++) {
+      await Future.delayed(const Duration(milliseconds: 800));
+
+      try {
+        final entries = await CallLog.query(
+          dateFrom:
+              dialedAt
+                  .subtract(const Duration(seconds: 10))
+                  .millisecondsSinceEpoch,
+          type: CallType.outgoing,
+        );
+
+        final matches =
+            entries.where((e) => last10(e.number ?? '') == target).toList();
+
+        if (matches.isNotEmpty) {
+          final latest = matches.reduce(
+            (a, b) => (a.timestamp ?? 0) >= (b.timestamp ?? 0) ? a : b,
+          );
+          return latest.duration ?? 0;
+        }
+      } catch (e) {
+        debugPrint('Call log read failed: $e');
+        return null;
+      }
+    }
+
+    return null;
   }
 
   /// 15. DISPOSE

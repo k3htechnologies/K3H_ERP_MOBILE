@@ -7,7 +7,6 @@ import 'package:k3h_erp_app/features/call_monitoring/presentation/cubit/call_mon
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
-import 'package:k3h_erp_app/utils/functions/utility_function.dart';
 
 class CallMonitoringCubit extends Cubit<CallMonitoringState> {
   CallMonitoringCubit() : super(CallMonitoringState.inital());
@@ -28,7 +27,7 @@ class CallMonitoringCubit extends Cubit<CallMonitoringState> {
     int projectId,
     String value,
   ) async {
-    emit(state.copyWith(filterByName: value, callMonitoringList: []));
+    emit(state.copyWith(filterByCallPurpose: value, callMonitoringList: []));
 
     await getCallMonitoring(
       context: context,
@@ -39,9 +38,8 @@ class CallMonitoringCubit extends Cubit<CallMonitoringState> {
 
   Future<void> applyCallMonitoringFilter({
     required int id,
+    required int projectId,
     required BuildContext context,
-    String? callLogApplicantName,
-    String? callLogApplicantMobileNumber,
     String? callLogStatus,
     String? callLogPurpose,
     DateTime? fromDate,
@@ -51,8 +49,6 @@ class CallMonitoringCubit extends Cubit<CallMonitoringState> {
     if (isClear ?? false) {
       emit(
         state.copyWith(
-          filterByName: "",
-          filterByMobileNumber: "",
           filterByCallStatus: "",
           filterByCallPurpose: "",
           filterByFromDate: null,
@@ -62,9 +58,6 @@ class CallMonitoringCubit extends Cubit<CallMonitoringState> {
     } else {
       emit(
         state.copyWith(
-          filterByName: callLogApplicantName ?? state.filterByName,
-          filterByMobileNumber:
-              callLogApplicantMobileNumber ?? state.filterByMobileNumber,
           filterByCallStatus: callLogStatus ?? state.filterByCallStatus,
           filterByCallPurpose: callLogPurpose ?? state.filterByCallPurpose,
           filterByFromDate: fromDate,
@@ -76,16 +69,14 @@ class CallMonitoringCubit extends Cubit<CallMonitoringState> {
     await getCallMonitoring(
       context: context,
       pageNumber: 1,
-      projectId: getProject().projectId,
+      projectId: projectId,
     );
   }
 
   int updateFilterCount(CallMonitoringState state) {
     return getActiveFilterCount([
-      state.filterByName.trim().isNotEmpty,
       state.filterByCallStatus.trim().isNotEmpty,
       state.filterByCallPurpose.trim().isNotEmpty,
-      state.filterByMobileNumber.trim().isNotEmpty,
       state.filterByFromDate != null,
       state.filterByToDate != null,
     ]);
@@ -100,8 +91,6 @@ class CallMonitoringCubit extends Cubit<CallMonitoringState> {
 
     final Map<String, dynamic> queryParams = {
       "PageName": state.pageName,
-      "Name": state.filterByName,
-      "MobileNumber": state.filterByMobileNumber,
       "CallStatus": state.filterByCallStatus,
       "CallPurpose": state.filterByCallPurpose,
       "RescheduleDateFromDate": state.filterByFromDate.apiDate,
@@ -256,7 +245,6 @@ class CallMonitoringCubit extends Cubit<CallMonitoringState> {
         "Id": state.id,
         "PageName": state.pageName,
         "ExportType": exportType,
-        "MobileNumber": state.filterByMobileNumber,
         "CallStatus": state.filterByCallStatus,
         "CallPurpose": state.filterByCallPurpose,
         "RescheduleDateFromDate": state.filterByFromDate.apiDate,

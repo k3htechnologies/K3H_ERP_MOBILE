@@ -5,10 +5,8 @@ class CallMonitoringState extends BaseState {
   final List<CallMonitoringModel> callMonitoringList;
   final int id;
   final String pageName;
-  final String filterByName;
   final String filterByCallStatus;
   final String filterByCallPurpose;
-  final String filterByMobileNumber;
   final DateTime? filterByFromDate;
   final DateTime? filterByToDate;
 
@@ -18,10 +16,8 @@ class CallMonitoringState extends BaseState {
   const CallMonitoringState({
     super.isLoading,
     required this.callMonitoringList,
-    required this.filterByName,
     required this.filterByCallStatus,
     required this.filterByCallPurpose,
-    required this.filterByMobileNumber,
     this.filterByFromDate,
     this.filterByToDate,
     required this.currentPage,
@@ -32,10 +28,8 @@ class CallMonitoringState extends BaseState {
 
   factory CallMonitoringState.inital() => CallMonitoringState(
     callMonitoringList: [],
-    filterByName: "",
     filterByCallStatus: "",
     filterByCallPurpose: "",
-    filterByMobileNumber: "",
     filterByFromDate: null,
     filterByToDate: null,
     currentPage: 1,
@@ -49,10 +43,8 @@ class CallMonitoringState extends BaseState {
   CallMonitoringState copyWith({
     bool? isLoading,
     List<CallMonitoringModel>? callMonitoringList,
-    String? filterByName,
     String? filterByCallStatus,
     String? filterByCallPurpose,
-    String? filterByMobileNumber,
     Object? filterByFromDate = _noChange,
     Object? filterByToDate = _noChange,
     int? currentPage,
@@ -63,10 +55,8 @@ class CallMonitoringState extends BaseState {
     return CallMonitoringState(
       isLoading: isLoading ?? this.isLoading,
       callMonitoringList: callMonitoringList ?? this.callMonitoringList,
-      filterByName: filterByName ?? this.filterByName,
       filterByCallStatus: filterByCallStatus ?? this.filterByCallStatus,
       filterByCallPurpose: filterByCallPurpose ?? this.filterByCallPurpose,
-      filterByMobileNumber: filterByMobileNumber ?? this.filterByMobileNumber,
       filterByFromDate:
           filterByFromDate == _noChange
               ? this.filterByFromDate
@@ -86,10 +76,8 @@ class CallMonitoringState extends BaseState {
   List<Object?> get props => [
     isLoading,
     callMonitoringList,
-    filterByName,
     filterByCallStatus,
     filterByCallPurpose,
-    filterByMobileNumber,
     filterByFromDate,
     filterByToDate,
     currentPage,

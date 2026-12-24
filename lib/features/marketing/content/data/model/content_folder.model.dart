@@ -27,7 +27,7 @@ class ContentFolderModel {
     required this.createdDate,
     required this.modifiedById,
     required this.modifiedBy,
-    this.modifiedDate,
+    required this.modifiedDate,
     this.isSelected = false,
   });
 
@@ -53,5 +53,17 @@ class ContentFolderModel {
             : parseValue<DateTime>(json, "ModifiedDate"),
   );
 
-  Map<String, dynamic> toJson() => {};
+  Map<String, dynamic> toJson() => {
+    "MarketingContentFolderId": marketingContentFolderId,
+    "Uniquekey": uniquekey,
+    "ProjectId": projectId,
+    "MarketingContentFolderName": marketingContentFolderName,
+    "NumberOfMarketingContent": numberOfMarketingContent,
+    "CreatedById": createdById,
+    "CreatedBy": createdBy,
+    "CreatedDate": createdDate.toIso8601String(),
+    "ModifiedById": modifiedById,
+    "ModifiedBy": modifiedBy,
+    "ModifiedDate": modifiedDate?.toIso8601String(),
+  };
 }

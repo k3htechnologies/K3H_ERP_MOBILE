@@ -561,8 +561,16 @@ class AppRoutes {
 
   // TAX TRACKER
   static String taxTracker = "/taxTracker";
+  static String addRequestsTaxTracker = "/addRequestsTaxTracker";
   static String addTaxTracker = "/addTaxTracker";
   static String viewTaxTracker = "/viewTaxTracker";
+  static String viewTaxTrackerMain = "/viewTaxTrackerMain";
+
+  // PRE-SALE
+  static String customerInfo = "/customerInfo";
+  static String viewCustomerInfo = "/viewCustomerInfo";
+  static String addCustomerInfo = "/addCustomerInfo";
+  static String sendCustomerInfo = "/sendCustomerInfo";
 
   // FINANCE
   static String termSheet = "/termSheet";
@@ -603,6 +611,10 @@ class AppRoutes {
 
   // otp LOGS
   static String otpLogs = "/otpLogs";
+  // MANAGEMENT REPORT
+  static String moduleApprovalReport = "/moduleApprovalReport";
+  static String viewModuleApprovalReport = "/viewModuleApprovalReport";
+  static String viewPerModuleReport = "/viewPerModuleReport";
 
   // VISITOR MANAGEMENT
   static String visitorManagementDashboard = "/visitorManagementDashboard";

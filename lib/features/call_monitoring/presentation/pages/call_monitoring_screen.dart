@@ -11,13 +11,10 @@ import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
-import 'package:k3h_erp_app/utils/functions/utility_function.dart';
-import 'package:k3h_erp_app/utils/input_validator.dart';
 import 'package:k3h_erp_app/utils/static/static_dropdown_data.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_export_button.dart';
 import 'package:k3h_erp_app/widgets/app_bar/search_widget.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
-import 'package:k3h_erp_app/widgets/custom_click_to_contact_widget.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/custom_from_to_date_picker.dart';
 import 'package:k3h_erp_app/widgets/dropdown/custom_dropdown.dart';
@@ -29,6 +26,7 @@ import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 class CallMonitoringScreen extends StatefulWidget {
   final String pageName;
   final int id;
+  final int? projectId;
   final AuthorizationModel routeAuthorizationModel;
 
   const CallMonitoringScreen({
@@ -36,6 +34,7 @@ class CallMonitoringScreen extends StatefulWidget {
     required this.pageName,
     required this.id,
     required this.routeAuthorizationModel,
+    this.projectId,
   });
 
   @override
@@ -45,8 +44,7 @@ class CallMonitoringScreen extends StatefulWidget {
 class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
   late final CallMonitoringCubit _cubit;
   late final ScrollController _scrollController;
-  late final TextEditingController _filterNameC;
-  late final TextEditingController _filterMobileC;
+  late final TextEditingController _filterCallPurposeC;
   Timer? _debounce;
 
   final ValueNotifier<Map<String, dynamic>?> _selectedCallStatus =
@@ -57,15 +55,14 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
   final ValueNotifier<DateTime?> _toDateNotifier = ValueNotifier(null);
   final ValueNotifier<int> _filterCount = ValueNotifier(0);
 
-  int get _projectId => getProject().projectId;
+  int get _projectId => widget.projectId!;
 
   @override
   void initState() {
     super.initState();
     _cubit = context.read<CallMonitoringCubit>();
     updatePageInfo();
-    _filterNameC = TextEditingController();
-    _filterMobileC = TextEditingController();
+    _filterCallPurposeC = TextEditingController();
 
     _onScroll();
 
@@ -74,14 +71,14 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
       id: widget.id,
       context: context,
       isClear: true,
+      projectId: widget.projectId!,
     );
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
-    _filterNameC.dispose();
-    _filterMobileC.dispose();
+    _filterCallPurposeC.dispose();
     _selectedCallStatus.dispose();
     _selectedCallPurpose.dispose();
     _fromDateNotifier.dispose();
@@ -144,13 +141,10 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
   Future<void> _showBottomSheetToFilterCallLog(BuildContext context) async {
     final state = _cubit.state;
 
-    _filterNameC.text = state.filterByName;
-    _filterMobileC.text = state.filterByMobileNumber;
+    _filterCallPurposeC.text = state.filterByCallPurpose;
     _fromDateNotifier.value = state.filterByFromDate;
     _toDateNotifier.value = state.filterByToDate;
 
-    final initialName = _filterNameC.text;
-    final initialMobile = _filterMobileC.text;
     final initialCallStatus = state.filterByCallStatus;
     final initialCallPurpose = state.filterByCallPurpose;
 
@@ -161,27 +155,17 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
               (e) => e['DisplayName'] == initialCallStatus,
               orElse: () => callStatus.first,
             );
-    _selectedCallPurpose.value =
-        initialCallPurpose.isEmpty
-            ? null
-            : callPurpose.firstWhere(
-              (e) => e['DisplayName'] == initialCallPurpose,
-              orElse: () => callPurpose.first,
-            );
 
     final ValueNotifier<bool> applyEnabled = ValueNotifier<bool>(false);
     bool applied = false;
 
     void updateApplyState(StateSetter innerState) {
       final currentStatus = _selectedCallStatus.value?['DisplayName'] ?? '';
-      final currentPurpose = _selectedCallPurpose.value?['DisplayName'] ?? '';
 
       innerState(() {
         applyEnabled.value =
-            _filterNameC.text.trim() != initialName ||
-            _filterMobileC.text.trim() != initialMobile ||
             currentStatus != initialCallStatus ||
-            currentPurpose != initialCallPurpose ||
+            _filterCallPurposeC.text.trim() != initialCallPurpose ||
             _fromDateNotifier.value != state.filterByFromDate ||
             _toDateNotifier.value != state.filterByToDate;
       });
@@ -216,40 +200,13 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
                     );
                   },
                 ),
-                ValueListenableBuilder(
-                  valueListenable: _selectedCallPurpose,
-                  builder: (context, value, child) {
-                    return CustomDropDownWidget(
-                      title: "Call Purpose",
-                      hintText: "Select Call Purpose",
-                      initialValue: value,
-                      dataList: callPurpose,
-                      onSelected: (value) {
-                        _selectedCallPurpose.value = value;
-                        updateApplyState(innerState);
-                      },
-                      onValueClear: () {
-                        _selectedCallPurpose.value = null;
-                        updateApplyState(innerState);
-                      },
-                    );
-                  },
-                ),
                 CustomTextField(
-                  title: "Name",
-                  hint: "Enter Name",
-                  textController: _filterNameC,
+                  title: "Call Purpose",
+                  hint: "Enter Call Purpose",
+                  textController: _filterCallPurposeC,
                   onChangeFunction: (_) => updateApplyState(innerState),
                 ),
-                CustomTextField(
-                  title: "Mobile Number",
-                  hint: "Enter Mobile Number",
-                  prefixType: CustomTextFieldPrefix.mobile,
-                  textController: _filterMobileC,
-                  keyboardType: TextInputType.phone,
-                  inputFormatterList: InputValidator.digit(10),
-                  onChangeFunction: (_) => updateApplyState(innerState),
-                ),
+
                 CustomFromToDatePicker(
                   fromDateTitle: "Reschedule From Date",
                   toDateTitle: "Reschedule To Date",
@@ -270,16 +227,15 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
         },
       ),
       onClear: () {
-        _filterNameC.clear();
-        _filterMobileC.clear();
+        _filterCallPurposeC.clear();
         _selectedCallStatus.value = null;
-        _selectedCallPurpose.value = null;
         _fromDateNotifier.value = null;
         _toDateNotifier.value = null;
 
         _cubit.applyCallMonitoringFilter(
           context: context,
           id: widget.id,
+          projectId: widget.projectId!,
           isClear: true,
         );
       },
@@ -288,10 +244,9 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
         _cubit.applyCallMonitoringFilter(
           context: context,
           id: widget.id,
-          callLogApplicantName: _filterNameC.text.trim(),
-          callLogApplicantMobileNumber: _filterMobileC.text.trim(),
+          projectId: widget.projectId!,
           callLogStatus: _selectedCallStatus.value?['DisplayName'] ?? "",
-          callLogPurpose: _selectedCallPurpose.value?['DisplayName'] ?? "",
+          callLogPurpose: _filterCallPurposeC.text.trim(),
           fromDate: _fromDateNotifier.value,
           toDate: _toDateNotifier.value,
         );
@@ -302,8 +257,7 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
 
     // Sheet closed without applying: restore the search box to applied state.
     if (!applied) {
-      _filterNameC.text = _cubit.state.filterByName;
-      _filterMobileC.text = _cubit.state.filterByMobileNumber;
+      _filterCallPurposeC.text = _cubit.state.filterByCallPurpose;
     }
   }
 
@@ -444,11 +398,6 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
                 buildRowTitleValue(
                   title: "Mobile Number",
                   value: item.mobileNumber,
-                  customValueWidget: CustomClickToContactText(
-                    value: item.mobileNumber,
-                    countryCode: "+91",
-                    type: ContactType.phone,
-                  ),
                 ),
                 buildRowTitleValue(
                   title: "Call Time",
@@ -495,7 +444,7 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
             children: [
               Expanded(
                 child: SearchWidget(
-                  hintText: "Search by Name",
+                  hintText: "Search by Call Purpose",
                   onSubmit: (value) async {
                     await _cubit.searchCallMonitoring(
                       context,
@@ -503,7 +452,7 @@ class _CallMonitoringScreenState extends State<CallMonitoringScreen> {
                       value,
                     );
                   },
-                  textController: _filterNameC,
+                  textController: _filterCallPurposeC,
                   isFilterOn: true,
                   filterCountNotifier: _filterCount,
                   onFilterTap: () => _showBottomSheetToFilterCallLog(context),

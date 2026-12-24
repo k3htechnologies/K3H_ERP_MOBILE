@@ -10,6 +10,7 @@ import 'package:k3h_erp_app/service/base_client.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/utils/storage_key.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:call_log/call_log.dart';
 
 class PayTrackCallLogEntry {
   final String phoneNumber;
@@ -134,7 +135,15 @@ class PayTrackCallLogService {
     required int bookingId,
   }) {
     if (!Platform.isAndroid) return;
-
+    LocalStorageManager().setString(
+      StorageKey.payTrackActiveCall,
+      jsonEncode({
+        'phoneNumber': phoneNumber,
+        'projectId': projectId,
+        'bookingId': bookingId,
+        'dialedAt': DateTime.now().toIso8601String(),
+      }),
+    );
     _pendingCallNumber = phoneNumber;
     _pendingProjectId = projectId;
     _pendingBookingId = bookingId;
@@ -145,6 +154,78 @@ class PayTrackCallLogService {
     debugPrint('ProjectId: $_pendingProjectId');
     debugPrint('BookingId: $_pendingBookingId');
     debugPrint('========================================');
+  }
+
+  Future<void> recoverInterruptedCall() async {
+    if (!Platform.isAndroid) return;
+    if (_currentCallNumber != null) return; // live call being handled normally
+
+    final raw = LocalStorageManager().getString(StorageKey.payTrackActiveCall);
+    if (raw == null || raw.isEmpty) return;
+
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final phone = data['phoneNumber'] as String;
+      final projectId = data['projectId'] as int;
+      final bookingId = data['bookingId'] as int;
+      final dialedAt = DateTime.parse(data['dialedAt'] as String);
+
+      // Drop stale markers (e.g. the dialer was opened but no call was made)
+      if (DateTime.now().difference(dialedAt) > const Duration(hours: 24)) {
+        LocalStorageManager().setString(StorageKey.payTrackActiveCall, '');
+        return;
+      }
+
+      if (!await Permission.phone.isGranted) return;
+
+      String last10(String n) {
+        final d = n.replaceAll(RegExp(r'\D'), '');
+        return d.length > 10 ? d.substring(d.length - 10) : d;
+      }
+
+      final entries = await CallLog.query(
+        dateFrom:
+            dialedAt
+                .subtract(const Duration(seconds: 10))
+                .millisecondsSinceEpoch,
+        type: CallType.outgoing,
+      );
+
+      final matches =
+          entries
+              .where((e) => last10(e.number ?? '') == last10(phone))
+              .toList();
+      if (matches.isEmpty)
+        return; // call not finished or never placed; keep marker
+
+      final latest = matches.reduce(
+        (a, b) => (a.timestamp ?? 0) >= (b.timestamp ?? 0) ? a : b,
+      );
+
+      final talkSeconds = latest.duration ?? 0;
+      final startedAt = DateTime.fromMillisecondsSinceEpoch(
+        latest.timestamp ?? dialedAt.millisecondsSinceEpoch,
+      );
+      // Note: on most devices `timestamp` is when dialing began, so add
+      // ring time if you want connect time; end = start + ring + talk.
+      final endedAt = startedAt.add(Duration(seconds: talkSeconds));
+
+      _saveLog(
+        PayTrackCallLogEntry(
+          phoneNumber: phone,
+          projectId: projectId,
+          bookingId: bookingId,
+          startedAt: startedAt,
+          endedAt: endedAt,
+          durationSeconds: talkSeconds,
+        ),
+      );
+
+      LocalStorageManager().setString(StorageKey.payTrackActiveCall, '');
+      await syncPayTrackCallLogsToApi();
+    } catch (e) {
+      debugPrint('PayTrack recovery failed: $e');
+    }
   }
 
   void _handleCallState(String state) {
@@ -203,9 +284,37 @@ class PayTrackCallLogService {
       return;
     }
 
+    final phone = _currentCallNumber!;
+    final projectId = _currentProjectId!;
+    final bookingId = _currentBookingId!;
+    final dialedAt = _callStartTime!;
     final endedAt = DateTime.now();
 
-    final durationSeconds = endedAt.difference(_callStartTime!).inSeconds;
+    _currentCallNumber = null;
+    _currentProjectId = null;
+    _currentBookingId = null;
+    _callStartTime = null;
+
+    final talkSeconds = await _getTalkDurationFromCallLog(
+      phoneNumber: phone,
+      startedAt: dialedAt,
+    );
+
+    debugPrint('PAYTRACK talkSeconds from call log => $talkSeconds');
+    debugPrint(
+      'PAYTRACK dial-to-hangup => ${endedAt.difference(dialedAt).inSeconds}',
+    );
+
+    final int durationSeconds;
+    final DateTime startedAt;
+
+    if (talkSeconds != null) {
+      durationSeconds = talkSeconds;
+      startedAt = endedAt.subtract(Duration(seconds: talkSeconds));
+    } else {
+      durationSeconds = endedAt.difference(dialedAt).inSeconds;
+      startedAt = dialedAt;
+    }
 
     debugPrint('========================================');
     debugPrint('PAYTRACK CALL ENDED');
@@ -216,16 +325,18 @@ class PayTrackCallLogService {
     debugPrint('========================================');
 
     final entry = PayTrackCallLogEntry(
-      phoneNumber: _currentCallNumber!,
-      projectId: _currentProjectId!,
-      bookingId: _currentBookingId!,
-      startedAt: _callStartTime!,
+      phoneNumber: phone,
+      projectId: projectId,
+      bookingId: bookingId,
+      startedAt: startedAt,
       endedAt: endedAt,
       durationSeconds: durationSeconds,
       isSynced: false,
     );
 
     _saveLog(entry);
+
+    LocalStorageManager().setString(StorageKey.payTrackActiveCall, '');
 
     debugPrint('Total local PayTrack logs => ${getPayTrackCallLogs().length}');
 
@@ -238,6 +349,57 @@ class PayTrackCallLogService {
     );
 
     _clearCurrentCall();
+  }
+
+  /// Returns actual talk time in seconds (0 if not answered),
+  /// or null if the call log couldn't be read.
+  Future<int?> _getTalkDurationFromCallLog({
+    required String phoneNumber,
+    required DateTime startedAt,
+  }) async {
+    String last10(String n) {
+      final digits = n.replaceAll(RegExp(r'\D'), '');
+      return digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+    }
+
+    final target = last10(phoneNumber);
+
+    // The system call log can lag slightly behind the IDLE event, so retry.
+    for (var attempt = 0; attempt < 4; attempt++) {
+      await Future.delayed(const Duration(milliseconds: 800));
+
+      try {
+        final entries = await CallLog.query(
+          dateFrom:
+              startedAt
+                  .subtract(const Duration(seconds: 10))
+                  .millisecondsSinceEpoch,
+          type: CallType.outgoing,
+        );
+
+        final matches =
+            entries.where((e) => last10(e.number ?? '') == target).toList();
+
+        for (final e in matches) {
+          debugPrint(
+            'CALLLOG entry: ${e.number} ts=${e.timestamp} dur=${e.duration}',
+          );
+        }
+
+        if (matches.isNotEmpty) {
+          // Most recent matching entry
+          final latest = matches.reduce(
+            (a, b) => (a.timestamp ?? 0) >= (b.timestamp ?? 0) ? a : b,
+          );
+          return latest.duration ?? 0;
+        }
+      } catch (e) {
+        debugPrint('PayTrack: failed to read call log: $e');
+        return null;
+      }
+    }
+
+    return null;
   }
 
   void _saveLog(PayTrackCallLogEntry entry) {

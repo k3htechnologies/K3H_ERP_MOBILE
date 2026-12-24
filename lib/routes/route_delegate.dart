@@ -36,8 +36,18 @@ import 'package:k3h_erp_app/features/estimation_and_budget/construction_area/pre
 import 'package:k3h_erp_app/features/estimation_and_budget/budget/presentation/pages/view_budget_summary_screen.dart';
 import 'package:k3h_erp_app/features/inventory/presentation/pages/inventory_drawing.screen.dart';
 import 'package:k3h_erp_app/features/inventory/presentation/pages/inventory_drawing_document_overall.screen.dart';
+import 'package:k3h_erp_app/features/management_report/module_approval_report/presentation/cubit/module_approval_report_cubit.dart';
+import 'package:k3h_erp_app/features/management_report/module_approval_report/presentation/pages/module_approval_report.screen.dart';
+import 'package:k3h_erp_app/features/management_report/module_approval_report/presentation/pages/view_module_approval_report.screen.dart';
+import 'package:k3h_erp_app/features/management_report/module_approval_report/presentation/pages/view_per_module.screen.dart';
 import 'package:k3h_erp_app/features/masters/compliance_master/notice_section_master/presentation/cubit/notice_section_cubit.dart';
 import 'package:k3h_erp_app/features/masters/compliance_master/notice_section_master/presentation/screen/notice_section_master_screen.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/data/model/customer_info.model.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/cubit/customer_info_cubit.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/add_customer_info.screen.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/customer_info.screen.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/send_customer_info.screen.dart';
+import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/view_customer_info.screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_stages_summary_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/cubit/procurement_enquiry_cubit.dart';
@@ -82,6 +92,10 @@ import 'package:k3h_erp_app/features/rebuild/project_lead/presentation/pages/lan
 import 'package:k3h_erp_app/features/rebuild/project_lead/presentation/pages/project_lead.screen.dart';
 import 'package:k3h_erp_app/features/rebuild/project_lead/presentation/pages/redevelopment/add_redevelopment.screen.dart';
 import 'package:k3h_erp_app/features/rebuild/project_lead/presentation/pages/redevelopment/view_redevelopment.screen.dart';
+import 'package:k3h_erp_app/features/tax_tracker/data/model/tax_tracker.model.dart';
+import 'package:k3h_erp_app/features/tax_tracker/presentation/pages/add_request_tax_tracker.screen.dart';
+import 'package:k3h_erp_app/features/tax_tracker/presentation/pages/tax_tracker.screen.dart';
+import 'package:k3h_erp_app/features/tax_tracker/presentation/pages/view_tax_tracker_main.screen.dart';
 import 'package:k3h_erp_app/features/visitor_management/gate_pass/data/model/gate_pass.model.dart';
 import 'package:k3h_erp_app/features/visitor_management/gate_pass/presentation/cubit/gate_pass_cubit.dart';
 import 'package:k3h_erp_app/features/visitor_management/gate_pass/presentation/pages/add_gate_pass.screen.dart';
@@ -413,7 +427,7 @@ import 'package:k3h_erp_app/features/login/presentation/pages/splash_screen.dart
 import 'package:k3h_erp_app/features/marketing/content/presentation/cubit/content_document/content_document_cubit.dart';
 import 'package:k3h_erp_app/features/marketing/content/presentation/cubit/content_folder/content_folder_cubit.dart';
 import 'package:k3h_erp_app/features/marketing/content/presentation/pages/content_document_screen.dart';
-import 'package:k3h_erp_app/features/marketing/content/presentation/pages/content_folder_screen.dart';
+import 'package:k3h_erp_app/features/marketing/content/presentation/pages/content.screen.dart';
 import 'package:k3h_erp_app/features/masters/company_setup/company_master/presentation/cubit/company_master/company_master_cubit.dart';
 import 'package:k3h_erp_app/features/masters/company_setup/company_master/presentation/cubit/company_master_add/company_master_add_cubit.dart';
 import 'package:k3h_erp_app/features/masters/company_setup/company_master/presentation/pages/add_company_master_screen.dart';
@@ -3522,7 +3536,9 @@ final GoRouter goRouter = GoRouter(
             GoRoute(
               path: AppRoutes.content,
               name: AppRoutes.content,
-              builder: (context, state) => ContentFolderScreen(),
+              builder: (context, state) {
+                return ContentScreen();
+              },
             ),
             GoRoute(
               name: AppRoutes.contentDocument,
@@ -3530,6 +3546,10 @@ final GoRouter goRouter = GoRouter(
               builder: (context, state) {
                 final queryParameterMarketingContentFolderId =
                     state.uri.queryParameters['marketingContentFolderId'];
+
+                final marketingContentFolderName =
+                    state.uri.queryParameters['marketingContentFolderName'] ??
+                    '';
 
                 if (queryParameterMarketingContentFolderId != null) {
                   final decodedJson = jsonDecode(
@@ -3544,6 +3564,7 @@ final GoRouter goRouter = GoRouter(
                     create: (_) => ContentDocumentCubit(),
                     child: ContentDocumentScreen(
                       marketingContentFolderId: decodedJson,
+                      marketingContentFolderName: marketingContentFolderName,
                     ),
                   );
                 }
@@ -4105,10 +4126,7 @@ final GoRouter goRouter = GoRouter(
         ShellRoute(
           builder: (context, state, child) {
             return MultiBlocProvider(
-              providers: [
-                BlocProvider(create: (_) => DarAllocationCubit()),
-                BlocProvider(create: (_) => EnquiryCubit()),
-              ],
+              providers: [BlocProvider(create: (_) => DarAllocationCubit())],
 
               child: child,
             );
@@ -7976,21 +7994,208 @@ final GoRouter goRouter = GoRouter(
               name: AppRoutes.taxTracker,
               path: AppRoutes.taxTracker,
               builder: (context, state) {
-                return ComingSoonScreen(title: "Tax Tracker");
+                return TaxTrackerScreen();
               },
             ),
             GoRoute(
               name: AppRoutes.addTaxTracker,
               path: AppRoutes.addTaxTracker,
               builder: (context, state) {
-                return const AddTaxTrackerScreen();
+                final queryParameterTaxTracker =
+                    state.uri.queryParameters['taxTrackerModel'];
+
+                final TaxTrackerModel? taxTracker =
+                    queryParameterTaxTracker != null
+                        ? TaxTrackerModel.fromJson(
+                          jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeComponent(queryParameterTaxTracker),
+                            ),
+                          ),
+                        )
+                        : null;
+
+                final index =
+                    int.tryParse(state.uri.queryParameters['index'] ?? '') ?? 0;
+
+                return AddTaxTrackerScreen(
+                  taxTrackerModel: taxTracker,
+                  index: index,
+                );
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.addRequestsTaxTracker,
+              path: AppRoutes.addRequestsTaxTracker,
+              builder: (context, state) {
+                final queryParameterTaxTracker =
+                    state.uri.queryParameters['taxTracker'];
+
+                final index =
+                    int.tryParse(state.uri.queryParameters['index'] ?? '') ?? 0;
+
+                final TaxTrackerModel? taxTrackerModel =
+                    queryParameterTaxTracker != null
+                        ? TaxTrackerModel.fromJson(
+                          jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeComponent(queryParameterTaxTracker),
+                            ),
+                          ),
+                        )
+                        : null;
+
+                return AddRequestTaxTrackerScreen(
+                  taxTrackerModel: taxTrackerModel,
+                  index: index,
+                );
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.viewTaxTrackerMain,
+              path: AppRoutes.viewTaxTrackerMain,
+              builder: (context, state) {
+                final taxTrackerId =
+                    int.tryParse(
+                      state.uri.queryParameters['taxTrackerId'] ?? '',
+                    ) ??
+                    0;
+
+                final queryParameterTaxTracker =
+                    state.uri.queryParameters['taxTrackerModel'];
+
+                final TaxTrackerModel? taxTracker =
+                    queryParameterTaxTracker != null
+                        ? TaxTrackerModel.fromJson(
+                          jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeComponent(queryParameterTaxTracker),
+                            ),
+                          ),
+                        )
+                        : null;
+
+                return ViewTaxTrackerMainScreen(
+                  taxTrackerId: taxTrackerId,
+                  taxTrackerModel: taxTracker,
+                );
               },
             ),
             GoRoute(
               name: AppRoutes.viewTaxTracker,
               path: AppRoutes.viewTaxTracker,
               builder: (context, state) {
-                return const ViewTaxTrackerScreen();
+                final extra = state.extra as Map<String, dynamic>;
+
+                return ViewTaxTrackerScreen(
+                  taxTrackerModel: extra['taxTrackerModel'] as TaxTrackerModel?,
+                  taxTrackerDocumentDetailsList:
+                      extra['taxTrackerDocumentDetails']
+                          as List<TaxTrackerDocumentDetails>,
+                  cycle: extra['cycle'] as NoticeCycle,
+                  taxTrackerDocumentId: extra["taxTrackerDocumentId"],
+                );
+              },
+            ),
+          ],
+        ),
+        //PRE SALE - CUSTOMER INFO
+        ShellRoute(
+          builder: (context, state, child) {
+            return BlocProvider(
+              create: (_) => CustomerInfoCubit(),
+              child: child,
+            );
+          },
+          routes: [
+            GoRoute(
+              name: AppRoutes.customerInfo,
+              path: AppRoutes.customerInfo,
+              builder: (context, state) {
+                return CustomerInfoScreen();
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.viewCustomerInfo,
+              path: AppRoutes.viewCustomerInfo,
+              builder: (context, state) {
+                final encryptedId =
+                    state.uri.queryParameters['preSaleEnquiryId'];
+
+                final encryptedProjectId =
+                    state.uri.queryParameters['projectId'];
+
+                final preSaleEnquiryId =
+                    encryptedId != null
+                        ? int.tryParse(
+                          EncryptionManager.decryptData(encryptedId),
+                        )
+                        : null;
+
+                final projectId =
+                    encryptedProjectId != null
+                        ? int.tryParse(
+                          EncryptionManager.decryptData(encryptedProjectId),
+                        )
+                        : null;
+
+                return ViewCustomerInfoScreen(
+                  preSaleEnquiryId: preSaleEnquiryId!,
+                  projectId: projectId!,
+                );
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.addCustomerInfo,
+              path: AppRoutes.addCustomerInfo,
+              builder: (context, state) {
+                final queryParameterPreSaleEnquiry =
+                    state.uri.queryParameters['preSaleEnquiry'];
+                final preSaleEnquiry =
+                    queryParameterPreSaleEnquiry != null &&
+                            queryParameterPreSaleEnquiry.isNotEmpty
+                        ? PreSaleEnquiryModel.fromJson(
+                          jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeComponent(queryParameterPreSaleEnquiry),
+                            ),
+                          ),
+                        )
+                        : null;
+
+                final index =
+                    int.tryParse(state.uri.queryParameters['index'] ?? '') ?? 0;
+                return AddCustomerInfoScreen(
+                  preSaleEnquiryModel: preSaleEnquiry,
+                  index: index,
+                );
+              },
+            ),
+
+            GoRoute(
+              name: AppRoutes.sendCustomerInfo,
+              path: AppRoutes.sendCustomerInfo,
+              builder: (context, state) {
+                final queryParameterPreSaleEnquiry =
+                    state.uri.queryParameters['preSaleEnquiry'];
+                final preSaleEnquiry =
+                    queryParameterPreSaleEnquiry != null &&
+                            queryParameterPreSaleEnquiry.isNotEmpty
+                        ? PreSaleEnquiryModel.fromJson(
+                          jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeComponent(queryParameterPreSaleEnquiry),
+                            ),
+                          ),
+                        )
+                        : null;
+
+                final index =
+                    int.tryParse(state.uri.queryParameters['index'] ?? '') ?? 0;
+                return SendCustomerInfoScreen(
+                  preSaleEnquiryModel: preSaleEnquiry,
+                  index: index,
+                );
               },
             ),
           ],
@@ -8396,6 +8601,73 @@ final GoRouter goRouter = GoRouter(
             ),
           ],
         ),
+        // MANAGEMENT REPORT
+        ShellRoute(
+          builder: (context, state, child) {
+            return MultiBlocProvider(
+              providers: [
+                BlocProvider(create: (_) => ModuleApprovalReportCubit()),
+              ],
+              child: child,
+            );
+          },
+          routes: [
+            GoRoute(
+              name: AppRoutes.moduleApprovalReport,
+              path: AppRoutes.moduleApprovalReport,
+              builder: (context, state) {
+                return const ModuleApprovalReportScreen();
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.viewModuleApprovalReport,
+              path: AppRoutes.viewModuleApprovalReport,
+              builder: (context, state) {
+                final encryptedId = state.uri.queryParameters['employeeId'];
+
+                final employeeId =
+                    encryptedId != null
+                        ? int.tryParse(
+                          EncryptionManager.decryptData(
+                            Uri.decodeComponent(encryptedId),
+                          ),
+                        )
+                        : null;
+                return ViewModuleApprovalReportScreen(employeeId: employeeId!);
+              },
+            ),
+            GoRoute(
+              name: AppRoutes.viewPerModuleReport,
+              path: AppRoutes.viewPerModuleReport,
+              builder: (context, state) {
+                final param = state.uri.queryParameters['moduleApprovalModel'];
+
+                final List<ModuleApprovalModel> documents = [];
+
+                if (param != null && param.isNotEmpty) {
+                  final decoded =
+                      jsonDecode(
+                            EncryptionManager.decryptData(
+                              Uri.decodeQueryComponent(param),
+                            ),
+                          )
+                          as List;
+
+                  documents.addAll(
+                    decoded.map(
+                      (item) => ModuleApprovalModel.fromJson(
+                        Map<String, dynamic>.from(item),
+                      ),
+                    ),
+                  );
+                }
+
+                return ViewPerModuleScreen(moduleApprovalModel: documents);
+              },
+            ),
+          ],
+        ),
+
         //  GATE PASS
         ShellRoute(
           builder: (context, state, child) {
@@ -8466,6 +8738,7 @@ final GoRouter goRouter = GoRouter(
             ),
           ],
         ),
+
         //  PROJECT LEAD
         ShellRoute(
           builder: (context, state, child) {

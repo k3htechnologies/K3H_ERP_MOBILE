@@ -130,7 +130,7 @@ class TaxTrackerDocumentDetails {
   String officerName;
   String officerAddress;
   DateTime? amountUnderDisputeDate;
-  int amountUnderDispute;
+  double amountUnderDispute;
   String orderStatus;
   String noticeStatus;
   int createdById;
@@ -139,6 +139,8 @@ class TaxTrackerDocumentDetails {
   int modifiedById;
   String modifiedBy;
   DateTime? modifiedDate;
+  DateTime? dateOfAppeal;
+  
 
   TaxTrackerDocumentDetails({
     required this.taxTrackerDocumentId,
@@ -160,6 +162,7 @@ class TaxTrackerDocumentDetails {
     required this.modifiedById,
     required this.modifiedBy,
     required this.modifiedDate,
+    required this.dateOfAppeal,
   });
 
   factory TaxTrackerDocumentDetails.fromJson(Map<String, dynamic> json) =>
@@ -177,7 +180,7 @@ class TaxTrackerDocumentDetails {
             json["AmountUnderDisputeDate"] == null
                 ? null
                 : DateTime.parse(json["AmountUnderDisputeDate"]),
-        amountUnderDispute: parseValue<int>(json, "AmountUnderDispute"),
+        amountUnderDispute: parseValue<double>(json, "AmountUnderDispute"),
         orderStatus: parseValue<String>(json, "OrderStatus"),
         noticeStatus: parseValue<String>(json, "NoticeStatus"),
         createdById: parseValue<int>(json, "CreatedById"),
@@ -192,6 +195,10 @@ class TaxTrackerDocumentDetails {
             json["ModifiedDate"] == null
                 ? null
                 : DateTime.parse(json["ModifiedDate"]),
+        dateOfAppeal:
+            json["DateOfAppeal"] == null
+                ? null
+                : DateTime.parse(json["DateOfAppeal"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -214,5 +221,6 @@ class TaxTrackerDocumentDetails {
     "ModifiedById": modifiedById,
     "ModifiedBy": modifiedBy,
     "ModifiedDate": modifiedDate?.toIso8601String(),
+    "DateOfAppeal": dateOfAppeal?.toIso8601String(),
   };
 }

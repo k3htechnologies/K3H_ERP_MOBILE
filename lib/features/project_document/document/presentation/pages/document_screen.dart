@@ -371,24 +371,9 @@ class _DocumentScreenState extends State<DocumentScreen>
               );
             }
           },
-          extraHeight: 20,
-          secondaryBuilder:
-              (_) => BlocBuilder<DocumentCubit, DocumentState>(
-                builder: (context, state) {
-                  final list = state.documentCategoryModelList;
-                  if (list.isNotEmpty) {
-                    return CustomButton(
-                      text: "Add",
-                      onPressed: () {
-                        _showPopUpToAddUpdateDocument();
-                      },
-                      backgroundColor: AppColor.primary,
-                      leading: Icon(Icons.add, size: 16, color: AppColor.white),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
+          onAddCallback: () {
+            _showPopUpToAddUpdateDocument();
+          },
         ),
         body: SafeArea(
           child: Column(

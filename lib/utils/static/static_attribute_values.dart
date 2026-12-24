@@ -178,6 +178,7 @@ const directWalkingSubSourceValues = [
   'SMS',
   'Site Branding',
   'Reference',
+  'WhatsApp',
   'Other',
 ];
 
@@ -642,3 +643,37 @@ const companyDocumentValues = [
   'Solvency Certificate',
   'Tax Audit Report',
 ];
+const taxTrackerNoticeStatusValues = [
+  'Reply Submitted',
+  'Favourable',
+  'Non-Favourable',
+  'Closed',
+  'Reopened',
+  'Reply Pending',
+  'Pending',
+];
+
+const taxTrackerRequestTypeValues = [
+  'Reply',
+  'Order',
+  'Appeal',
+  'Notice',
+  'Close-Notice',
+  'Others',
+];
+const taxTrackerOrderStatusValues = ['Favourable', 'Non-Favourable'];
+const taxTrackerAuthorityTypeValues = [
+  'District Court',
+  'High Court',
+  'Supreme Court',
+  'Other',
+];
+const taxTrackerGovernmentComplianceValues = [
+  'GST (Government Service Tax)',
+  'Income Tax',
+  'PF (Provident Fund)',
+  'ESIC (Employee State Insurance)',
+  'PT (Profession Tax)',
+  'Other',
+];
+const clientLoanReportStatusValues = ['Active', 'Closed'];

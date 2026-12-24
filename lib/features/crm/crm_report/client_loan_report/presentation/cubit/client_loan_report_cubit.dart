@@ -35,6 +35,13 @@ class ClientLoanReportCubit extends Cubit<ClientLoanReportState> {
   Future applyDarAllocationFilterAndSort({
     required BuildContext context,
     String? applicantName,
+    String? applicantMobileNumber,
+    String? buildingNumber,
+    String? wing,
+    String? floor,
+    String? unitNumber,
+    int? agreementValue,
+    String? filterStatus,
     String? sortColumn,
     String? sortDirection,
     bool? isClear,
@@ -44,6 +51,13 @@ class ClientLoanReportCubit extends Cubit<ClientLoanReportState> {
         state.copyWith(
           searchText: "",
           filterByApplicantName: "",
+          filterByApplicantMobileNumber: "",
+          filterBuildingNumberC: "",
+          filterWing: "",
+          filterFloor: "",
+          filterUnitNumber: "",
+          filterAgreementValue: 0,
+          filterStatus: "",
           currentSortColumn: "Created Date",
           currentSortDirection: "DESC",
           clientLoanReportList: [],
@@ -53,7 +67,14 @@ class ClientLoanReportCubit extends Cubit<ClientLoanReportState> {
       emit(
         state.copyWith(
           searchText: applicantName ?? state.searchText,
-
+          filterByApplicantMobileNumber:
+              applicantMobileNumber ?? state.filterByApplicantMobileNumber,
+          filterBuildingNumberC: buildingNumber ?? state.filterBuildingNumberC,
+          filterWing: wing ?? state.filterWing,
+          filterFloor: floor ?? state.filterFloor,
+          filterUnitNumber: unitNumber ?? state.filterUnitNumber,
+          filterAgreementValue: agreementValue ?? state.filterAgreementValue,
+          filterStatus: filterStatus ?? state.filterStatus,
           currentSortColumn: sortColumn ?? state.currentSortColumn,
           currentSortDirection: sortDirection ?? state.currentSortDirection,
           clientLoanReportList: [],
@@ -75,6 +96,13 @@ class ClientLoanReportCubit extends Cubit<ClientLoanReportState> {
     return getActiveFilterCount([
       state.searchText.trim().isNotEmpty,
       state.filterByApplicantName.trim().isNotEmpty,
+      state.filterByApplicantMobileNumber.trim().isNotEmpty,
+      state.filterBuildingNumberC.trim().isNotEmpty,
+      state.filterWing.trim().isNotEmpty,
+      state.filterFloor.trim().isNotEmpty,
+      state.filterUnitNumber.trim().isNotEmpty,
+      state.filterAgreementValue > 0,
+      state.filterStatus.trim().isNotEmpty,
       hasSort,
     ]);
   }
@@ -84,6 +112,13 @@ class ClientLoanReportCubit extends Cubit<ClientLoanReportState> {
       state.copyWith(
         searchText: "",
         filterByApplicantName: "",
+        filterByApplicantMobileNumber: "",
+        filterBuildingNumberC: "",
+        filterWing: "",
+        filterFloor: "",
+        filterUnitNumber: "",
+        filterAgreementValue: 0,
+        filterStatus: "",
         currentSortColumn: "Created Date",
         currentSortDirection: "DESC",
         clientLoanReportList: [],
@@ -115,6 +150,13 @@ class ClientLoanReportCubit extends Cubit<ClientLoanReportState> {
           queryParams: {
             "ProjectId": projectId,
             "ApplicantName": state.searchText,
+            "ApplicantMobileNumber": state.filterByApplicantMobileNumber,
+            "BuildingNumber": state.filterBuildingNumberC,
+            "Wing": state.filterWing,
+            "Floor": state.filterFloor,
+            "Flat": state.filterUnitNumber,
+            "AgreementValue": state.filterAgreementValue,
+            "BankStatusClosedActive": state.filterStatus,
             "SortBy":
                 "${state.currentSortColumn} ${state.currentSortDirection}",
           },

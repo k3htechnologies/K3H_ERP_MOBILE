@@ -253,9 +253,6 @@ class _NoticeSectionMasterScreenState extends State<NoticeSectionMasterScreen> {
         (item) => item["DisplayName"] == noticeSection.governmentCompliance,
         orElse: () => noticeSectionTypeList.first,
       );
-    } else {
-      _noticeSectionC.clear();
-      _selectedGovernmentCompliance.value = null;
     }
     await DialogHelper.showCustomBottomSheet(
       context,
@@ -313,31 +310,41 @@ class _NoticeSectionMasterScreenState extends State<NoticeSectionMasterScreen> {
           );
         },
       ),
-      bottomActions: CustomButton.add(
+      bottomActions: CustomButton(
+        leading: Icon(
+          noticeSection != null ? Icons.edit : Icons.add,
+          size: 16,
+          color: AppColor.white,
+        ),
+        text: noticeSection != null ? "Update " : "Add",
         onPressed: () {
-          if (_formKey.currentState!.validate()) {
-            if (noticeSection != null) {
-              _noticeSectionMasterCubit.updateNoticeSectionMaster(
-                context: context,
-                noticeSectionMasterId: noticeSection.noticeSectionMasterId,
-                uniqueKey: noticeSection.uniquekey,
-                noticeSection: _noticeSectionC.text.trim(),
-                governmentCompliance:
-                    _selectedGovernmentCompliance.value?['DisplayName'] ?? "",
-                index: index!,
-              );
-            } else {
-              _noticeSectionMasterCubit.addNoticeSectionMaster(
-                context: context,
-                noticeSection: _noticeSectionC.text.trim(),
-                governmentCompliance:
-                    _selectedGovernmentCompliance.value?['DisplayName'] ?? "",
-              );
-            }
+          if (!_formKey.currentState!.validate()) {
+            return;
+          }
+          if (noticeSection != null) {
+            _noticeSectionMasterCubit.updateNoticeSectionMaster(
+              context: context,
+              noticeSectionMasterId: noticeSection.noticeSectionMasterId,
+              uniqueKey: noticeSection.uniquekey,
+              noticeSection: _noticeSectionC.text.trim(),
+              governmentCompliance:
+                  _selectedGovernmentCompliance.value?['DisplayName'] ?? "",
+              index: index!,
+            );
+          } else {
+            _noticeSectionMasterCubit.addNoticeSectionMaster(
+              context: context,
+              noticeSection: _noticeSectionC.text.trim(),
+              governmentCompliance:
+                  _selectedGovernmentCompliance.value?['DisplayName'] ?? "",
+            );
           }
         },
       ),
     );
+
+    _noticeSectionC.clear();
+    _selectedGovernmentCompliance.value = null;
   }
 
   Future<void> _showDeleteNoticeSectionDialog(
@@ -382,33 +389,34 @@ class _NoticeSectionMasterScreenState extends State<NoticeSectionMasterScreen> {
           _showBottomSheetToAddNoticeSection(context);
         },
       ),
-      body: BlocBuilder<NoticeSectionMasterCubit, NoticeSectionMasterState>(
-        builder: (context, state) {
-          if ((state.isLoading ?? false) && state.noticeSectionList.isEmpty) {
-            return Center(child: loader());
-          } else if (state.noticeSectionList.isEmpty) {
-            return Center(
-              child: noDataWidget(message: "No Notice Section Data Found"),
-            );
-          } else {
-            return RefreshIndicator(
-              onRefresh: () async {
-                _searchC.clear();
-                _noticeSectionMasterCubit.searchNoticeSection(context, "");
-              },
-              child: ListView.separated(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          _searchC.clear();
+          _noticeSectionMasterCubit.searchNoticeSection(context, "");
+        },
+        child: BlocBuilder<NoticeSectionMasterCubit, NoticeSectionMasterState>(
+          builder: (context, state) {
+            if ((state.isLoading ?? true) && state.noticeSectionList.isEmpty) {
+              return Center(child: loader());
+            }
+            if (state.noticeSectionList.isEmpty) {
+              return Center(
+                child: noDataWidget(message: "No Notice Section Data Found"),
+              );
+            } else {
+              return ListView.separated(
                 controller: scrollController,
                 itemCount: state.noticeSectionList.length + 1,
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 separatorBuilder: (context, index) => verticalSpacing(),
                 itemBuilder: (context, index) {
                   if (index == state.noticeSectionList.length) {
-                    return (_noticeSectionMasterCubit.state.currentPage * 10 <
-                            _noticeSectionMasterCubit.state.totalNumberOfRecord)
-                        ? const Padding(
-                          padding: EdgeInsets.all(16),
+                    return state.noticeSectionList.length <
+                            state.totalNumberOfRecord
+                        ? Padding(
+                          padding: const EdgeInsets.all(16),
                           child: Center(child: CircularProgressIndicator()),
-                        ) 
+                        )
                         : const SizedBox.shrink();
                   }
                   final noticeSection = state.noticeSectionList[index];
@@ -464,31 +472,45 @@ class _NoticeSectionMasterScreenState extends State<NoticeSectionMasterScreen> {
                           fixesWidth: 110,
                         ),
                         buildRowTitleValue(
-                          title: "Modified By",
-                          value:
-                              noticeSection.modifiedBy.isEmpty
-                                  ? noticeSection.createdBy
-                                  : noticeSection.modifiedBy,
+                          title: "Created By",
+                          value: noticeSection.createdBy,
                           singleLine: false,
                           fixesWidth: 110,
                         ),
                         buildRowTitleValue(
-                          title: "Modified Date",
+                          title: "Created Date",
                           value: formatDateTimeAsDDMMMYYYY(
-                            noticeSection.modifiedDate ??
-                                noticeSection.createdDate,
+                            noticeSection.createdDate,
                           ),
                           singleLine: false,
                           fixesWidth: 110,
                         ),
+
+                        if (noticeSection.modifiedBy.isNotEmpty &&
+                            noticeSection.modifiedDate != null) ...{
+                          buildRowTitleValue(
+                            title: "Modified By",
+                            value: noticeSection.modifiedBy,
+                            singleLine: false,
+                            fixesWidth: 110,
+                          ),
+                          buildRowTitleValue(
+                            title: "Modified Date",
+                            value: formatDateTimeAsDDMMMYYYY(
+                              noticeSection.modifiedDate,
+                            ),
+                            singleLine: false,
+                            fixesWidth: 110,
+                          ),
+                        },
                       ],
                     ),
                   );
                 },
-              ),
-            );
-          }
-        },
+              );
+            }
+          },
+        ),
       ),
     );
   }
