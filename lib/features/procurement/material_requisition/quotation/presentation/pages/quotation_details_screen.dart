@@ -89,7 +89,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         !isPendingMaterialRequisitionDetail ||
         status == 'CLOSED' ||
         status == 'COMPLETED' ||
-        approval != 'PENDING';
+        approval != 'APPROVED';
   }
 
   bool _isClearDisabled(MaterialRequisitionQuotationTermsModel terms) {
@@ -105,7 +105,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         _isEditDisabled ||
         terms.materialRequisitionQuotationTermsId <= 0 ||
         !hasGrandTotal ||
-        approval != 'PENDING';
+        approval != 'APPROVED';
   }
 
   VendorQuotationModel? _vendorOf(QuotationState s) => s.vendorQuotationList
@@ -277,8 +277,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                         ],
                         _sectionHeader('Other Details', AppColor.grey, '-'),
                         _otherDetails(terms, editing),
-                        if (editing)
-                          _live((t) => _totalSummary(t, pinned: false)),
                       ],
                     );
                   },

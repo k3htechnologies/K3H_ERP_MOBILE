@@ -675,10 +675,11 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
             ),
           ),
           // TODO : REVOKE FUNCTIONALITY
-          if (vendor.approvalStatus.trim().toUpperCase() == 'APPROVED')
+          if (vendor.approvalStatus.trim().toUpperCase() == 'APPROVED' &&
+              _routeAuthorizationModel.isAction)
             CustomIconButton(
               onPressed: () => _onRevoke(item: item, vendor: vendor),
-              isDisable: _isEditDisabled || _routeAuthorizationModel.isAction,
+              isDisable: _isEditDisabled || !_routeAuthorizationModel.isAction,
               backgroundColor: AppColor.mediumBlue,
               icon: const Icon(
                 LucideIcons.undo2,
