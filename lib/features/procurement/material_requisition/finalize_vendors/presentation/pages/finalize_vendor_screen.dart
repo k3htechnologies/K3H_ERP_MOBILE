@@ -388,6 +388,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
           ]),
           builder:
               (context, _) => ListView.separated(
+                padding: EdgeInsets.only(bottom: 15),
                 itemCount: state.materialWiseQuotationList.length,
                 separatorBuilder: (_, __) => verticalSpacing(height: 12),
                 itemBuilder:
@@ -611,16 +612,35 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
         ),
         _divider(),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 10,
           children: [
             buildColumnTitleValue(
               titleTextStyle: titleStyle,
-              title: 'Install / Unit',
+              title: 'Per Piece Installation',
               value: vendor.installation.toIndianCurrency(),
             ),
             buildColumnTitleValue(
               titleTextStyle: titleStyle,
-              title: 'Price / Unit',
+              title: 'Per Piece Amount',
               value: vendor.perPieceAmount.toIndianCurrency(),
+            ),
+          ],
+        ),
+        _divider(),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 10,
+          children: [
+            buildColumnTitleValue(
+              titleTextStyle: titleStyle,
+              title: 'Total GST Amount',
+              value: vendor.gstAmount.toIndianCurrency(),
+            ),
+            buildColumnTitleValue(
+              titleTextStyle: titleStyle,
+              title: 'Per Piece Initial Amount',
+              value: vendor.initialQuotationAmount.toIndianCurrency(),
             ),
           ],
         ),
@@ -674,7 +694,6 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
               ),
             ),
           ),
-          // TODO : REVOKE FUNCTIONALITY
           if (vendor.approvalStatus.trim().toUpperCase() == 'APPROVED' &&
               _routeAuthorizationModel.isAction)
             CustomIconButton(

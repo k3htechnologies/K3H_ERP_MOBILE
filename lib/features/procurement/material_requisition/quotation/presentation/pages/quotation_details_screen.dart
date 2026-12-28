@@ -273,7 +273,13 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                             ),
                           ),
                           for (final line in terms.serviceLines)
-                            _lineTile(line, editing, igstEditable),
+                            _lineTile(
+                              line,
+                              editing,
+                              igstEditable,
+                              locked: terms.materialRequisitionQuotationData
+                                  .any((e) => e.isFinalizedByOtherVendor),
+                            ),
                         ],
                         _sectionHeader('Other Details', AppColor.grey, '-'),
                         _otherDetails(terms, editing),
@@ -312,16 +318,18 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   Widget _lineTile(
     MaterialRequisitionQuotationModel line,
     bool editing,
-    bool igstEditable,
-  ) {
+    bool igstEditable, {
+    bool locked = false,
+  }) {
     final pos =
         _currentTerms()?.materialRequisitionQuotationData.indexOf(line) ?? -1;
     final id =
         '${line.materialRequisitionDetailId}_${line.materialRequisitionQuotationId}_$pos';
+    final editable = editing && !locked && !line.isFinalizedByOtherVendor;
     return QuotationLineTile(
-      key: ValueKey('tile_${id}_$editing'),
+      key: ValueKey('tile_${id}_$editable'),
       line: line,
-      editable: editing,
+      editable: editable,
       igstEditable: igstEditable,
       revision: _revision,
       onChanged: _onFieldChanged,

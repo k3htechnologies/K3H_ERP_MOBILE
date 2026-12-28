@@ -188,33 +188,41 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
             return ValueListenableBuilder<Set<String>>(
               valueListenable: _selectedMaterials,
               builder: (context, selectedMaterials, _) {
+                final visibleMaterials =
+                    materials.where((m) => m.vendorId == 0).toList();
+
+                final selectedCount =
+                    visibleMaterials
+                        .where((m) => selectedMaterials.contains(_idOf(m)))
+                        .length;
+
                 final allMaterialsSelected =
-                    materials.isNotEmpty &&
-                    materials.every(
-                      (m) => selectedMaterials.contains(_idOf(m)),
-                    );
+                    visibleMaterials.isNotEmpty &&
+                    selectedCount == visibleMaterials.length;
+
                 final sortedMaterials = [
-                  ...materials.where(
+                  ...visibleMaterials.where(
                     (m) => selectedMaterials.contains(_idOf(m)),
                   ),
-                  ...materials.where(
+                  ...visibleMaterials.where(
                     (m) => !selectedMaterials.contains(_idOf(m)),
                   ),
                 ];
+
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _sectionHeader(
                       title: 'Select Material',
                       value: allMaterialsSelected,
-                      selectedCount: selectedMaterials.length,
+                      selectedCount: selectedCount,
                       onChanged:
                           (v) => _onMaterialsToggled(
-                            materials.map(_idOf),
+                            visibleMaterials.map(_idOf),
                             v == true,
                           ),
                       trailing:
-                          (selectedMaterials.isEmpty || overview == null)
+                          (selectedCount == 0 || overview == null)
                               ? null
                               : CustomButton(
                                 onPressed: () => _openVendorSheet(overview),
@@ -231,7 +239,7 @@ class _ProcurementEnquiryScreenState extends State<ProcurementEnquiryScreen> {
                     const SizedBox(height: 12),
                     Expanded(
                       child:
-                          materials.isEmpty
+                          sortedMaterials.isEmpty
                               ? _centeredNoData(message: 'No materials found')
                               : ListView.separated(
                                 itemCount: sortedMaterials.length,

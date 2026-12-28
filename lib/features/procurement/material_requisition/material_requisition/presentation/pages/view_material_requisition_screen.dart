@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:k3h_erp_app/core/cubit/utils_cubit.dart';
@@ -19,18 +20,19 @@ import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
-import 'package:k3h_erp_app/utils/app_assets.dart';
 import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/approve_reject_widget.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_icon_button.dart';
+import 'package:k3h_erp_app/widgets/checkbox/custom_checkbox.dart';
 import 'package:k3h_erp_app/widgets/chip_style_tab_bar.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/section_card.dart';
 import 'package:k3h_erp_app/widgets/text_field/custom_text_field.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../../utils/common_enums.dart';
 
 class ViewMaterialRequisitionScreen extends StatefulWidget {
@@ -56,6 +58,8 @@ class _ViewMaterialRequisitionScreenState
   ValueNotifier<Set<int>> selectedIdsForSplit = ValueNotifier(<int>{});
   ValueNotifier<List<InvoiceModel>> invoiceList = ValueNotifier([]);
   ValueNotifier<bool> isSplit = ValueNotifier(false);
+  final Map<int, TextEditingController> _splitQtyControllers = {};
+  final _splitFormKey = GlobalKey<FormState>();
   late AuthorizationModel _enquiryAuthorizationModel,
       _finalizedVendorAuthorizationModel,
       _purchaseOrderAuthorizationModel,
@@ -127,6 +131,9 @@ class _ViewMaterialRequisitionScreenState
     selectedIdsForSplit.dispose();
     invoiceList.dispose();
     isSplit.dispose();
+    for (final c in _splitQtyControllers.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -301,6 +308,115 @@ class _ViewMaterialRequisitionScreenState
       ),
     );
     Future.delayed(const Duration(milliseconds: 500), remarkController.dispose);
+  }
+
+  void _toggleSplitMode() {
+    for (final c in _splitQtyControllers.values) {
+      c.clear();
+    }
+    selectedIdsForSplit.value = {};
+    isSplit.value = !isSplit.value;
+  }
+
+  void _toggleSplitSelection(MaterialRequisitionDetailModel detail) {
+    final id = detail.materialRequisitionDetailId;
+    final ids = {...selectedIdsForSplit.value};
+    if (!ids.remove(id)) ids.add(id);
+    _splitQtyControllers[id]?.clear();
+    selectedIdsForSplit.value = ids;
+  }
+
+  void splitMaterialRequisition({
+    required List<MaterialRequisitionDetailModel> materialList,
+    required MaterialRequisitionModel? materialRequisition,
+  }) {
+    final selected =
+        materialList
+            .where(
+              (e) => selectedIdsForSplit.value.contains(
+                e.materialRequisitionDetailId,
+              ),
+            )
+            .toList();
+
+    if (selected.isEmpty) {
+      showErrorMessage(context, 'Error', 'Select at least one material.');
+      return;
+    }
+
+    if (!_splitFormKey.currentState!.validate()) return;
+
+    final quantities = <int, double>{
+      for (final m in selected)
+        m.materialRequisitionDetailId: double.parse(
+          _splitQtyControllers[m.materialRequisitionDetailId]!.text.trim(),
+        ),
+    };
+    DialogHelper.showCustomDialogue(
+      context,
+      title: "Split Material Entry",
+      childContent: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: 200.h),
+            child: SingleChildScrollView(
+              child: Column(
+                spacing: 10,
+                children: [
+                  for (final m in selected)
+                    Row(
+                      spacing: 10,
+                      children: [
+                        const CustomCheckBox(isSelected: true),
+                        Expanded(
+                          child: Text(
+                            m.materialRequisitionType == 'Direct'
+                                ? m.level2Name
+                                : m.subMaterialName,
+                            style: AppTextStyle.ts12M(),
+                          ),
+                        ),
+                        Text(
+                          '${quantities[m.materialRequisitionDetailId]?.addCommas()}',
+                          style: AppTextStyle.ts12SB(),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          CustomButton(
+            text: "Confirm Split",
+            onPressed: () async {
+              final success = await _materialRequisitionCubit
+                  .splitMaterialRequisition(
+                    context: context,
+                    materialRequisitionId: widget.materialRequisitionId,
+                    uniqueKey: widget.uniquekey,
+                    projectId: widget.projectId,
+                    remarks: materialRequisition?.remarks ?? "",
+                    splitQuantities: quantities,
+                    materialRequisitionDetailJSON: materialList,
+                  );
+              if (success && mounted) _toggleSplitMode();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  TextInputFormatter _maxQuantityFormatter(num max) {
+    return TextInputFormatter.withFunction((oldValue, newValue) {
+      final text = newValue.text;
+      if (text.isEmpty) return newValue;
+      if (!RegExp(r'^\d*\.?\d{0,2}$').hasMatch(text)) return oldValue;
+
+      return (double.tryParse(text) ?? 0) > max ? oldValue : newValue;
+    });
   }
 
   @override
@@ -485,6 +601,8 @@ class _ViewMaterialRequisitionScreenState
     final totalCreditNote = sum((i) => i.creditNoteAmount);
     final totalRetention = sum((i) => i.retentionAmount);
     final totalPayable = sum(payableOf);
+    final materialList =
+        materialRequisition?.materialRequisitionDetailData ?? [];
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -569,398 +687,564 @@ class _ViewMaterialRequisitionScreenState
               ),
             ],
           ),
-          SectionCard(
-            titleTextColor: AppColor.purple700,
-            headerBackgroundColor: AppColor.lightPurpleBg2,
-            maxContentHeight: 420,
-            title: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  spacing: 10,
-                  children: [
-                    Text(
-                      "Material Items",
-                      style: AppTextStyle.ts14SB(color: AppColor.purple700),
-                    ),
-                    Container(
-                      padding: EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColor.purple20,
-                        shape: BoxShape.circle,
+          ListenableBuilder(
+            listenable: Listenable.merge([isSplit, selectedIdsForSplit]),
+
+            builder:
+                (_, _) => SectionCard(
+                  titleTextColor: AppColor.purple700,
+                  headerBackgroundColor: AppColor.lightPurpleBg2,
+                  maxContentHeight: 420,
+                  title: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        spacing: 10,
+                        children: [
+                          Text(
+                            "Material Items",
+                            style: AppTextStyle.ts14SB(
+                              color: AppColor.purple700,
+                            ),
+                          ),
+                          Container(
+                            padding: EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColor.purple20,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              (materialRequisition
+                                          ?.materialRequisitionDetailData
+                                          .length ??
+                                      0)
+                                  .addCommas(),
+                              style: AppTextStyle.ts14SB(
+                                color: AppColor.purple700,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColor.lightPurple,
+                              border: Border.all(
+                                color: AppColor.purple700.withValues(
+                                  alpha: 0.1,
+                                ),
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              (materialRequisition
+                                              ?.materialRequisitionDetailData ??
+                                          [])
+                                      .isNotEmpty
+                                  ? (materialRequisition
+                                              ?.materialRequisitionDetailData ??
+                                          [])
+                                      .first
+                                      .materialRequisitionType
+                                  : "",
+                              style: AppTextStyle.ts10M(
+                                color: AppColor.purple700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Text(
-                        (materialRequisition
-                                    ?.materialRequisitionDetailData
-                                    .length ??
-                                0)
-                            .addCommas(),
-                        style: AppTextStyle.ts14SB(color: AppColor.purple700),
-                      ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColor.lightPurple,
-                        border: Border.all(
-                          color: AppColor.purple700.withValues(alpha: 0.1),
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        (materialRequisition?.materialRequisitionDetailData ??
-                                    [])
-                                .isNotEmpty
-                            ? (materialRequisition
-                                        ?.materialRequisitionDetailData ??
-                                    [])
-                                .first
-                                .materialRequisitionType
-                            : "",
-                        style: AppTextStyle.ts10M(color: AppColor.purple700),
-                      ),
-                    ),
-                  ],
-                ),
-                CustomButton(
-                  backgroundColor: AppColor.lightRed.withValues(alpha: 0.5),
-                  textColor: AppColor.red,
-                  borderColor: AppColor.lightRed,
-                  text: "PDF",
-                  leading: Image.asset(
-                    AppAssets.pdfLogo,
-                    height: 20,
-                    width: 20,
-                    color: AppColor.red,
+                    ],
                   ),
-                  onPressed: () {
-                    _materialRequisitionCubit.exportOverviewPdf(context);
-                  },
-                ),
-              ],
-            ),
-            children: [
-              Column(
-                children:
-                    (materialRequisition?.materialRequisitionDetailData ?? []).mapIndexed((
-                      i,
-                      detail,
-                    ) {
-                      return Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                  suffix: Row(
+                    spacing: 10,
+                    children: [
+                      if (!isSplit.value &&
+                          materialList.every((m) => m.purchaseOrderURL.isEmpty))
+                        CustomIconButton(
+                          backgroundColor: AppColor.primary.withValues(
+                            alpha: 0.15,
+                          ),
+                          onPressed: _toggleSplitMode,
+                          icon: Icon(
+                            LucideIcons.split,
+                            size: 16,
+                            color: AppColor.primary,
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: AppColor.white,
-                          border: Border.all(color: AppColor.grey2),
-                          borderRadius: BorderRadius.circular(10),
+                      CustomIconButton(
+                        backgroundColor: AppColor.lightRed.withValues(
+                          alpha: 0.9,
                         ),
-                        margin: EdgeInsets.only(bottom: 16),
-                        child: Column(
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  spacing: 8,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                        icon: Icon(
+                          LucideIcons.file,
+                          size: 16,
+                          color: AppColor.red,
+                        ),
+                        onPressed: () {
+                          _materialRequisitionCubit.exportOverviewPdf(context);
+                        },
+                      ),
+                    ],
+                  ),
+                  footer:
+                      isSplit.value
+                          ? Row(
+                            spacing: 10,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              CustomButton.cancel(onPressed: _toggleSplitMode),
+                              CustomButton(
+                                text: "Split",
+                                onPressed:
+                                    () => splitMaterialRequisition(
+                                      materialList: materialList,
+                                      materialRequisition: materialRequisition,
+                                    ),
+                              ),
+                            ],
+                          )
+                          : null,
+                  children: [
+                    Form(
+                      key: _splitFormKey,
+                      child: Column(
+                        children:
+                            (materialRequisition?.materialRequisitionDetailData ?? []).mapIndexed((
+                              i,
+                              detail,
+                            ) {
+                              return Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColor.white,
+                                  border: Border.all(color: AppColor.grey2),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                margin: EdgeInsets.only(bottom: 16),
+                                child: Column(
                                   children: [
-                                    Expanded(
-                                      child: Row(
-                                        spacing: 8,
-                                        children: [
-                                          Text(
-                                            '#${i + 1}',
-                                            style: AppTextStyle.ts10M(
-                                              color: AppColor.grey,
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          spacing: 8,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Expanded(
+                                              child: Row(
+                                                spacing: 8,
+                                                children: [
+                                                  if (isSplit.value)
+                                                    CustomCheckBox(
+                                                      isSelected:
+                                                          selectedIdsForSplit
+                                                              .value
+                                                              .contains(
+                                                                detail
+                                                                    .materialRequisitionDetailId,
+                                                              ),
+                                                      onChanged:
+                                                          (_) =>
+                                                              _toggleSplitSelection(
+                                                                detail,
+                                                              ),
+                                                    ),
+                                                  Text(
+                                                    '#${i + 1}',
+                                                    style: AppTextStyle.ts10M(
+                                                      color: AppColor.grey,
+                                                    ),
+                                                  ),
+                                                  Flexible(
+                                                    child: Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 10,
+                                                            vertical: 4,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(
+                                                          0xFFF0F4F9,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              6,
+                                                            ),
+                                                      ),
+                                                      child: Text(
+                                                        detail.materialRequisitionType ==
+                                                                'Direct'
+                                                            ? detail.level1Name
+                                                            : detail
+                                                                .materialName,
+                                                        style:
+                                                            AppTextStyle.ts14SB(
+                                                              color:
+                                                                  AppColor.grey,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                          ),
-                                          Flexible(
-                                            child: Container(
+                                            Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    horizontal: 10,
+                                                    horizontal: 12,
                                                     vertical: 4,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFF0F4F9),
+                                                color: AppColor.lightBlue
+                                                    .withValues(alpha: 0.6),
+                                                border: Border.all(
+                                                  color: AppColor.lightBlue,
+                                                ),
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
+                                                    BorderRadius.circular(13),
                                               ),
                                               child: Text(
-                                                detail.materialRequisitionType ==
-                                                        'Direct'
-                                                    ? detail.level1Name
-                                                    : detail.materialName,
-                                                style: AppTextStyle.ts14SB(
-                                                  color: AppColor.grey,
+                                                '${detail.materialQuantity.addCommas()} ${detail.materialRequisitionType == 'Direct' ? detail.level4SubMaterialUomCode : detail.uomCode}',
+                                                style: AppTextStyle.ts12SB(
+                                                  color: AppColor.darkBlue,
                                                 ),
                                               ),
                                             ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          detail.materialRequisitionType ==
+                                                  'Direct'
+                                              ? detail.level2Name
+                                              : detail.subMaterialName,
+                                          style: AppTextStyle.ts14M(),
+                                        ),
+                                      ],
+                                    ),
+                                    if (isSplit.value) ...[
+                                      Divider(
+                                        height: 20,
+                                        color: AppColor.dividerColor,
+                                      ),
+                                      CustomTextField(
+                                        title: "Split Quantity",
+                                        hint: "Enter Split Quantity",
+                                        inputFormatterList: [
+                                          _maxQuantityFormatter(
+                                            detail.materialQuantity,
                                           ),
                                         ],
+                                        keyboardType:
+                                            TextInputType.numberWithOptions(),
+                                        readOnly:
+                                            !selectedIdsForSplit.value.contains(
+                                              detail
+                                                  .materialRequisitionDetailId,
+                                            ),
+                                        textController: _splitQtyControllers
+                                            .putIfAbsent(
+                                              detail
+                                                  .materialRequisitionDetailId,
+                                              () => TextEditingController(),
+                                            ),
+                                        bottomMargin: 0,
+                                        validator: (v) {
+                                          if (!selectedIdsForSplit.value
+                                              .contains(
+                                                detail
+                                                    .materialRequisitionDetailId,
+                                              )) {
+                                            return null;
+                                          }
+
+                                          final qty = double.tryParse(
+                                            v?.trim() ?? '',
+                                          );
+                                          if (qty == null || qty <= 0) {
+                                            return 'Split quantity is required.';
+                                          }
+                                          if (qty >= detail.materialQuantity) {
+                                            return 'Split quantity should be less than ${detail.materialQuantity.addCommas()}.';
+                                          }
+                                          return null;
+                                        },
                                       ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColor.lightBlue.withValues(
-                                          alpha: 0.6,
+                                    ] else ...[
+                                      verticalSpacing(height: 5),
+                                      Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 12.w,
+                                          vertical: 10.h,
                                         ),
-                                        border: Border.all(
-                                          color: AppColor.lightBlue,
+                                        margin: EdgeInsets.only(bottom: 10),
+                                        decoration: BoxDecoration(
+                                          color: AppColor.lightGreyBackground,
+                                          border: Border.all(
+                                            color: AppColor.grey2,
+                                            width: .5,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                         ),
-                                        borderRadius: BorderRadius.circular(13),
-                                      ),
-                                      child: Text(
-                                        '${detail.materialQuantity.addCommas()} ${detail.materialRequisitionType == 'Direct' ? detail.level4SubMaterialUomCode : detail.uomCode}',
-                                        style: AppTextStyle.ts12SB(
-                                          color: AppColor.darkBlue,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  detail.materialRequisitionType == 'Direct'
-                                      ? detail.level2Name
-                                      : detail.subMaterialName,
-                                  style: AppTextStyle.ts14M(),
-                                ),
-                              ],
-                            ),
-                            verticalSpacing(height: 5),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 12.w,
-                                vertical: 10.h,
-                              ),
-                              margin: EdgeInsets.only(bottom: 10),
-                              decoration: BoxDecoration(
-                                color: AppColor.lightGreyBackground,
-                                border: Border.all(
-                                  color: AppColor.grey2,
-                                  width: .5,
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (detail.materialRequisitionType ==
-                                      'Direct') ...[
-                                    buildRowTitleValue(
-                                      title: "Description",
-                                      singleLine: false,
-                                      fixesWidth: 120,
-                                      value: detail.level3Name,
-                                    ),
-                                    buildRowTitleValue(
-                                      title: "Sub Material",
-                                      fixesWidth: 120,
-                                      singleLine: false,
-                                      value: detail.level4Name,
-                                    ),
-                                  ],
-                                  buildRowTitleValue(
-                                    title: "Required Date",
-                                    fixesWidth: 120,
-                                    value: formatDateTimeAsDDMMMYYYY(
-                                      detail.requiredDate,
-                                    ),
-                                  ),
-                                  buildColumnTitleValue(
-                                    title: "Vendor Status",
-                                    value:
-                                        detail.vendorCompanyName.isEmpty
-                                            ? ""
-                                            : detail.approvalStatus,
-                                    removeExpanded: true,
-                                    customValueWidget:
-                                        detail.vendorCompanyName.isEmpty
-                                            ? null
-                                            : ApproveRejectWidget(
-                                              actionTitle:
-                                                  detail.approvalStatus.isEmpty
-                                                      ? "Pending"
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            if (detail
+                                                    .materialRequisitionType ==
+                                                'Direct') ...[
+                                              buildRowTitleValue(
+                                                title: "Description",
+                                                singleLine: false,
+                                                fixesWidth: 120,
+                                                value: detail.level3Name,
+                                              ),
+                                              buildRowTitleValue(
+                                                title: "Sub Material",
+                                                fixesWidth: 120,
+                                                singleLine: false,
+                                                value: detail.level4Name,
+                                              ),
+                                            ],
+                                            buildRowTitleValue(
+                                              title: "Required Date",
+                                              fixesWidth: 120,
+                                              value: formatDateTimeAsDDMMMYYYY(
+                                                detail.requiredDate,
+                                              ),
+                                            ),
+                                            buildColumnTitleValue(
+                                              title: "Vendor Status",
+                                              value:
+                                                  detail
+                                                          .vendorCompanyName
+                                                          .isEmpty
+                                                      ? ""
                                                       : detail.approvalStatus,
-                                              showApproval: false,
-                                              popupTitle: "",
-                                              isActionAlreadyPerformed: true,
-                                              onApprove: (val) async {},
-                                              onReject: (val) async {},
-                                              onThirdTap: () async {
-                                                final approvalLogHistoryList =
-                                                    await _utilsCubit.getApprovalLogHistory(
-                                                      context: context,
-                                                      projectId:
-                                                          widget.projectId,
-                                                      id:
-                                                          widget
-                                                              .materialRequisitionId,
-                                                      subId:
-                                                          detail
-                                                              .materialRequisitionDetailId,
-                                                      subSubId: detail.vendorId,
-                                                      moduleName:
-                                                          "FINALIZE VENDOR APPROVAL",
-                                                    );
-                                                if (context.mounted) {
-                                                  goRouter.pushNamed(
-                                                    AppRoutes
-                                                        .approvalLogHistory,
-                                                    queryParameters: {
-                                                      "subTitle": Uri.encodeComponent(
-                                                        EncryptionManager.encryptData(
-                                                          "${detail.vendorName} ${detail.amount > 0 ? " > ${detail.amount.toIndianCurrency()}" : ""}",
-                                                        ),
+                                              removeExpanded: true,
+                                              customValueWidget:
+                                                  detail
+                                                          .vendorCompanyName
+                                                          .isEmpty
+                                                      ? null
+                                                      : ApproveRejectWidget(
+                                                        actionTitle:
+                                                            detail
+                                                                    .approvalStatus
+                                                                    .isEmpty
+                                                                ? "Pending"
+                                                                : detail
+                                                                    .approvalStatus,
+                                                        showApproval: false,
+                                                        popupTitle: "",
+                                                        isActionAlreadyPerformed:
+                                                            true,
+                                                        onApprove:
+                                                            (val) async {},
+                                                        onReject:
+                                                            (val) async {},
+                                                        onThirdTap: () async {
+                                                          final approvalLogHistoryList =
+                                                              await _utilsCubit.getApprovalLogHistory(
+                                                                context:
+                                                                    context,
+                                                                projectId:
+                                                                    widget
+                                                                        .projectId,
+                                                                id:
+                                                                    widget
+                                                                        .materialRequisitionId,
+                                                                subId:
+                                                                    detail
+                                                                        .materialRequisitionDetailId,
+                                                                subSubId:
+                                                                    detail
+                                                                        .vendorId,
+                                                                moduleName:
+                                                                    "FINALIZE VENDOR APPROVAL",
+                                                              );
+                                                          if (context.mounted) {
+                                                            goRouter.pushNamed(
+                                                              AppRoutes
+                                                                  .approvalLogHistory,
+                                                              queryParameters: {
+                                                                "subTitle": Uri.encodeComponent(
+                                                                  EncryptionManager.encryptData(
+                                                                    "${detail.vendorName} ${detail.amount > 0 ? " > ${detail.amount.toIndianCurrency()}" : ""}",
+                                                                  ),
+                                                                ),
+                                                                "title": Uri.encodeComponent(
+                                                                  EncryptionManager.encryptData(
+                                                                    "Finalize Vendor Log History",
+                                                                  ),
+                                                                ),
+                                                                "approvalList": Uri.encodeComponent(
+                                                                  EncryptionManager.encryptData(
+                                                                    jsonEncode(
+                                                                      approvalLogHistoryList
+                                                                          .map(
+                                                                            (
+                                                                              e,
+                                                                            ) =>
+                                                                                e.toJson(),
+                                                                          )
+                                                                          .toList(),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              },
+                                                            );
+                                                          }
+                                                        },
                                                       ),
-                                                      "title": Uri.encodeComponent(
-                                                        EncryptionManager.encryptData(
-                                                          "Finalize Vendor Log History",
-                                                        ),
-                                                      ),
-                                                      "approvalList": Uri.encodeComponent(
-                                                        EncryptionManager.encryptData(
-                                                          jsonEncode(
-                                                            approvalLogHistoryList
-                                                                .map(
-                                                                  (e) =>
-                                                                      e.toJson(),
-                                                                )
-                                                                .toList(),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      infoCard(
+                                        titleWidget: Column(
+                                          spacing: 10,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              spacing: 4,
+                                              children: [
+                                                Text(
+                                                  detail
+                                                          .vendorCompanyName
+                                                          .isEmpty
+                                                      ? "Vendor Not Finalized"
+                                                      : detail
+                                                          .vendorCompanyName,
+                                                  style: AppTextStyle.ts14M(),
+                                                ),
+                                                if (detail
+                                                    .vendorName
+                                                    .isNotEmpty)
+                                                  vendorNameTile(
+                                                    companyName:
+                                                        detail.vendorName,
+                                                  ),
+                                              ],
+                                            ),
+                                            Divider(
+                                              height: 1,
+                                              color: AppColor.dividerColor,
+                                            ),
+                                          ],
+                                        ),
+                                        bgColor: AppColor.lightGreyBackground,
+                                        borderColor: AppColor.grey2,
+                                        [
+                                          {
+                                            "title": "PO Code",
+                                            "value":
+                                                detail.poSystemGeneratedCode,
+                                          },
+                                          {
+                                            "title": "PO",
+                                            "value": detail.purchaseOrderURL,
+                                            "widget": CustomIconButton(
+                                              backgroundColor:
+                                                  Colors.transparent,
+                                              icon: Icon(
+                                                Icons.remove_red_eye_outlined,
+                                                color:
+                                                    detail
+                                                            .purchaseOrderURL
+                                                            .isEmpty
+                                                        ? AppColor.grey2
+                                                        : AppColor.primary,
+                                                size: 18,
+                                              ),
+                                              onPressed: () {
+                                                if (detail
+                                                    .purchaseOrderURL
+                                                    .isNotEmpty) {
+                                                  showFilePreviewDialog(
+                                                    title: "PO Document",
+                                                    context,
+                                                    detail.purchaseOrderURL
+                                                        .split(","),
                                                   );
                                                 }
                                               },
                                             ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            infoCard(
-                              titleWidget: Column(
-                                spacing: 10,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    spacing: 4,
-                                    children: [
-                                      Text(
-                                        detail.vendorCompanyName.isEmpty
-                                            ? "Vendor Not Finalized"
-                                            : detail.vendorCompanyName,
-                                        style: AppTextStyle.ts14M(),
+                                          },
+                                          {
+                                            "title": "Amount",
+                                            "value":
+                                                detail.amount
+                                                    .toIndianCurrency(),
+                                          },
+                                          {
+                                            "title": "Service Charges",
+                                            "value":
+                                                detail
+                                                    .totalVendorServicesExtraCharges
+                                                    .toIndianCurrency(),
+                                          },
+                                          {
+                                            "title": "Received Quantity (GRN)",
+                                            "value":
+                                                "${detail.materialReceivedQuantityTillDate.addCommas()} ${detail.materialRequisitionType == 'Direct' ? detail.level4SubMaterialUomCode : detail.uomCode}",
+                                          },
+                                          {"spacer": true},
+                                          {
+                                            "title": "PO Created By / Date",
+                                            "value":
+                                                "${detail.purchaseOrderCreatedBy} - ${formatDate(detail.purchaseOrderCreatedDate)}",
+                                          },
+                                        ],
                                       ),
-                                      if (detail.vendorName.isNotEmpty)
-                                        vendorNameTile(
-                                          companyName: detail.vendorName,
+                                      Container(
+                                        width: double.infinity,
+                                        margin: EdgeInsets.only(top: 10),
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 12.w,
+                                          vertical: 10.h,
                                         ),
+                                        decoration: BoxDecoration(
+                                          color: AppColor.lightGreyBackground,
+                                          border: Border.all(
+                                            color: AppColor.grey2,
+                                            width: .5,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: ExpandableTextColumn(
+                                          title: "Remark",
+                                          value: detail.remark,
+                                          titleTextStyle: AppTextStyle.ts12M(
+                                            color: AppColor.grey,
+                                          ),
+                                          splitByComma: false,
+                                        ),
+                                      ),
                                     ],
-                                  ),
-                                  Divider(
-                                    height: 1,
-                                    color: AppColor.dividerColor,
-                                  ),
-                                ],
-                              ),
-                              bgColor: AppColor.lightGreyBackground,
-                              borderColor: AppColor.grey2,
-                              [
-                                {
-                                  "title": "PO Code",
-                                  "value": detail.poSystemGeneratedCode,
-                                },
-                                {
-                                  "title": "PO",
-                                  "value": detail.purchaseOrderURL,
-                                  "widget": CustomIconButton(
-                                    backgroundColor: Colors.transparent,
-                                    icon: Icon(
-                                      Icons.remove_red_eye_outlined,
-                                      color:
-                                          detail.purchaseOrderURL.isEmpty
-                                              ? AppColor.grey2
-                                              : AppColor.primary,
-                                      size: 18,
-                                    ),
-                                    onPressed: () {
-                                      if (detail.purchaseOrderURL.isNotEmpty) {
-                                        showFilePreviewDialog(
-                                          title: "PO Document",
-                                          context,
-                                          detail.purchaseOrderURL.split(","),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                },
-                                {
-                                  "title": "Amount",
-                                  "value": detail.amount.toIndianCurrency(),
-                                },
-                                {
-                                  "title": "Service Charges",
-                                  "value":
-                                      detail.totalVendorServicesExtraCharges
-                                          .toIndianCurrency(),
-                                },
-                                {
-                                  "title": "Received Quantity (GRN)",
-                                  "value":
-                                      "${detail.materialReceivedQuantityTillDate.addCommas()} ${detail.materialRequisitionType == 'Direct' ? detail.level4SubMaterialUomCode : detail.uomCode}",
-                                },
-                                {"spacer": true},
-                                {
-                                  "title": "PO Created By / Date",
-                                  "value":
-                                      "${detail.purchaseOrderCreatedBy} - ${formatDate(detail.purchaseOrderCreatedDate)}",
-                                },
-                              ],
-                            ),
-                            Container(
-                              width: double.infinity,
-                              margin: EdgeInsets.only(top: 10),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 12.w,
-                                vertical: 10.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColor.lightGreyBackground,
-                                border: Border.all(
-                                  color: AppColor.grey2,
-                                  width: .5,
+                                  ],
                                 ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: ExpandableTextColumn(
-                                title: "Remark",
-                                value: detail.remark,
-                                titleTextStyle: AppTextStyle.ts12M(
-                                  color: AppColor.grey,
-                                ),
-                                splitByComma: false,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-              ),
-            ],
+                              );
+                            }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
           ),
           SectionCard(
             title: "Remark",

@@ -580,4 +580,82 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
       },
     );
   }
+
+  Future<bool> splitMaterialRequisition({
+    required BuildContext context,
+    required int materialRequisitionId,
+    required String uniqueKey,
+    required int projectId,
+    required String remarks,
+    required Map<int, double> splitQuantities,
+    required List<MaterialRequisitionDetailModel> materialRequisitionDetailJSON,
+  }) async {
+    final selectedList =
+        materialRequisitionDetailJSON
+            .where(
+              (e) => splitQuantities.containsKey(e.materialRequisitionDetailId),
+            )
+            .map((e) {
+              final qty = splitQuantities[e.materialRequisitionDetailId]!;
+              return {
+                'MaterialRequisitionDetailId': e.materialRequisitionDetailId,
+                'MaterialMasterId': e.materialMasterId,
+                'MaterialName': e.materialName,
+                'SubMaterialMasterId': e.subMaterialMasterId,
+                'SubMaterialName': e.subMaterialName,
+                'UomCode': e.uomCode,
+                'UomMasterId': e.uomMasterId,
+                'LevelId1': e.levelId1,
+                'Level1Name': e.level1Name,
+                'LevelId2': e.levelId2,
+                'Level2Name': e.level2Name,
+                'LevelId3': e.levelId3,
+                'Level3Name': e.level3Name,
+                'LevelId4': e.levelId4,
+                'Level4Name': e.level4Name,
+                'Level4SubMaterialUomCode': e.level4SubMaterialUomCode,
+                'Level4SubMaterialUom': e.level4SubMaterialUom,
+                'MaterialQuantity': qty % 1 == 0 ? qty.toInt() : qty,
+                'RequiredDate': e.requiredDate.toIso8601String(),
+                'MaterialRequisitionType': e.materialRequisitionType,
+                'Remark': e.remark,
+              };
+            })
+            .toList();
+
+    DialogHelper.showProcessingOverlay(context);
+
+    final result = await _materialRequisitionRepository
+        .addUpdateMaterialRequisition(
+          body: {
+            "MaterialRequisitionId": materialRequisitionId.toString(),
+            "ProjectId": projectId.toString(),
+            "Uniquekey": uniqueKey,
+            "Remarks": remarks,
+            "IsSplit": "1",
+            "IsCopy": "0",
+            "MaterialRequisitionDetailJSON": jsonEncode(selectedList),
+          },
+          fileList: [],
+        );
+
+    goRouter.pop();
+
+    return result.fold(
+      (failure) {
+        showErrorMessage(context, 'Error', failure.message);
+        return false;
+      },
+      (response) {
+        goRouter.pop();
+        showSuccessMessage(context, subTitle: response['message']);
+        getMaterialRequisitionOverview(
+          context: context,
+          projectId: projectId,
+          materialRequisitionId: materialRequisitionId,
+        );
+        return true;
+      },
+    );
+  }
 }

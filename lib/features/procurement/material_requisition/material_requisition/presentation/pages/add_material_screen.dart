@@ -594,6 +594,7 @@ class _AddMaterialScreenState extends State<AddMaterialScreen>
           ChipStyleTabBar(
             controller: _tabController,
             tabs: _types,
+            margin: EdgeInsets.symmetric(horizontal: 16),
             style: ChipTabBarStyle.segmented,
           ),
           Expanded(

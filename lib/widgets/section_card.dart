@@ -29,6 +29,7 @@ class SectionCard extends StatelessWidget {
   final double? margin;
   final BoxBorder? border;
   final double? maxContentHeight;
+  final Widget? footer;
   const SectionCard({
     super.key,
     required this.title,
@@ -44,6 +45,7 @@ class SectionCard extends StatelessWidget {
     this.margin,
     this.border,
     this.maxContentHeight,
+    this.footer,
   });
 
   @override
@@ -62,6 +64,10 @@ class SectionCard extends StatelessWidget {
     );
   }
 
+  Widget _buildFooter() {
+    return SizedBox(width: double.infinity, child: footer);
+  }
+
   Widget _buildViewCard() {
     return Container(
       width: double.infinity,
@@ -71,7 +77,15 @@ class SectionCard extends StatelessWidget {
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [_buildViewHeader(), _buildViewContent()],
+        children: [
+          _buildViewHeader(),
+          _buildViewContent(),
+          if (footer != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: _buildFooter(),
+            ),
+        ],
       ),
     );
   }
@@ -134,6 +148,7 @@ class SectionCard extends StatelessWidget {
           ),
           verticalSpacing(),
           _buildNormalContent(),
+          if (footer != null) ...[verticalSpacing(), _buildFooter()],
         ],
       ),
     );

@@ -35,6 +35,11 @@ class VendorQuotationModel {
   String districtName;
   int cityMasterId;
   String cityName;
+  int bankListMasterId;
+  String bankName;
+  String accountNumber;
+  String ifscCode;
+  String cancelledChequeUrl;
   String availableMaterialList;
   String availableContractList;
   int createdById;
@@ -54,6 +59,7 @@ class VendorQuotationModel {
   String projectName;
   String projectLocation;
   String materialRequisitionSystemGeneratedCode;
+
   VendorQuotationModel({
     required this.vendorId,
     required this.uniquekey,
@@ -84,6 +90,11 @@ class VendorQuotationModel {
     required this.districtName,
     required this.cityMasterId,
     required this.cityName,
+    required this.bankListMasterId,
+    required this.bankName,
+    required this.accountNumber,
+    required this.ifscCode,
+    required this.cancelledChequeUrl,
     required this.availableMaterialList,
     required this.availableContractList,
     required this.createdById,
@@ -103,6 +114,7 @@ class VendorQuotationModel {
     required this.projectLocation,
     required this.materialRequisitionSystemGeneratedCode,
   });
+
   factory VendorQuotationModel.fromJson(
     Map<String, dynamic> json,
   ) => VendorQuotationModel(
@@ -138,6 +150,11 @@ class VendorQuotationModel {
     districtName: parseValue<String>(json, "DistrictName"),
     cityMasterId: parseValue<int>(json, "CityMasterId"),
     cityName: parseValue<String>(json, "CityName"),
+    bankListMasterId: parseValue<int>(json, "BankListMasterId"),
+    bankName: parseValue<String>(json, "BankName"),
+    accountNumber: parseValue<String>(json, "AccountNumber"),
+    ifscCode: parseValue<String>(json, "IFSCCode"),
+    cancelledChequeUrl: parseValue<String>(json, "CancelledChequeURL"),
     availableMaterialList: parseValue<String>(json, "AvailableMaterialList"),
     availableContractList: parseValue<String>(json, "AvailableContractList"),
     createdById: parseValue<int>(json, "CreatedById"),
@@ -179,6 +196,7 @@ class VendorQuotationModel {
       "MaterialRequisitionSystemGeneratedCode",
     ),
   );
+
   Map<String, dynamic> toJson() => {
     "VendorId": vendorId,
     "Uniquekey": uniquekey,
@@ -209,6 +227,11 @@ class VendorQuotationModel {
     "DistrictName": districtName,
     "CityMasterId": cityMasterId,
     "CityName": cityName,
+    "BankListMasterId": bankListMasterId,
+    "BankName": bankName,
+    "AccountNumber": accountNumber,
+    "IFSCCode": ifscCode,
+    "CancelledChequeURL": cancelledChequeUrl,
     "AvailableMaterialList": availableMaterialList,
     "AvailableContractList": availableContractList,
     "CreatedById": createdById,
@@ -231,6 +254,7 @@ class VendorQuotationModel {
     "MaterialRequisitionSystemGeneratedCode":
         materialRequisitionSystemGeneratedCode,
   };
+
   double get baseTotal => round2(
     materialRequisitionQuotationTermsData.fold(0.0, (s, t) => s + t.baseTotal),
   );
@@ -258,6 +282,7 @@ class MaterialRequisitionQuotationTermsModel {
   String vendorName;
   String mobileNumber;
   String emailId;
+
   MaterialRequisitionQuotationTermsModel({
     required this.materialRequisitionQuotationTermsId,
     required this.uniquekey,
@@ -275,6 +300,7 @@ class MaterialRequisitionQuotationTermsModel {
     required this.mobileNumber,
     required this.emailId,
   });
+
   factory MaterialRequisitionQuotationTermsModel.fromJson(
     Map<String, dynamic> json,
   ) => MaterialRequisitionQuotationTermsModel(
@@ -290,10 +316,10 @@ class MaterialRequisitionQuotationTermsModel {
     quotationUrl: parseValue<String>(json, "QuotationURL"),
     total: parseValue<double>(json, "Total"),
     materialRequisitionQuotationData:
-        List<MaterialRequisitionQuotationModel>.from(
-          json["MaterialRequisitionQuotationData"].map(
-            (x) => MaterialRequisitionQuotationModel.fromJson(x),
-          ),
+        parseList<MaterialRequisitionQuotationModel>(
+          json,
+          "MaterialRequisitionQuotationData",
+          MaterialRequisitionQuotationModel.fromJson,
         ),
     systemGeneratedCode: parseValue<String>(json, "SystemGeneratedCode"),
     projectName: parseValue<String>(json, "ProjectName"),
@@ -302,6 +328,7 @@ class MaterialRequisitionQuotationTermsModel {
     mobileNumber: parseValue<String>(json, "MobileNumber"),
     emailId: parseValue<String>(json, "EmailId"),
   );
+
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionQuotationTermsId": materialRequisitionQuotationTermsId,
     "Uniquekey": uniquekey,
@@ -311,9 +338,8 @@ class MaterialRequisitionQuotationTermsModel {
     "ExpectedPaymentInDays": expectedPaymentInDays,
     "QuotationURL": quotationUrl,
     "Total": total,
-    "MaterialRequisitionQuotationData": List<dynamic>.from(
-      materialRequisitionQuotationData.map((x) => x.toJson()),
-    ),
+    "MaterialRequisitionQuotationData":
+        materialRequisitionQuotationData.map((x) => x.toJson()).toList(),
     "SystemGeneratedCode": systemGeneratedCode,
     "ProjectName": projectName,
     "CompanyName": companyName,
@@ -321,6 +347,7 @@ class MaterialRequisitionQuotationTermsModel {
     "MobileNumber": mobileNumber,
     "EmailId": emailId,
   };
+
   double get baseTotal => round2(
     materialRequisitionQuotationData.fold(
       0.0,
@@ -379,9 +406,11 @@ class MaterialRequisitionQuotationModel {
   double cgst;
   double sgst;
   double ugst;
+  double tgst;
   String approvalStatus;
   bool isFinalized;
   bool isFinalizedByOtherVendor;
+
   MaterialRequisitionQuotationModel({
     required this.materialRequisitionQuotationId,
     required this.uniquekey,
@@ -411,10 +440,12 @@ class MaterialRequisitionQuotationModel {
     required this.cgst,
     required this.sgst,
     required this.ugst,
+    required this.tgst,
     required this.approvalStatus,
     required this.isFinalized,
     required this.isFinalizedByOtherVendor,
   });
+
   factory MaterialRequisitionQuotationModel.fromJson(
     Map<String, dynamic> json,
   ) => MaterialRequisitionQuotationModel(
@@ -458,6 +489,7 @@ class MaterialRequisitionQuotationModel {
     cgst: parseValue<double>(json, "CGST"),
     sgst: parseValue<double>(json, "SGST"),
     ugst: parseValue<double>(json, "UGST"),
+    tgst: parseValue<double>(json, "TGST"),
     approvalStatus: parseValue<String>(json, "ApprovalStatus"),
     isFinalized: parseValue<bool>(json, "IsFinalized"),
     isFinalizedByOtherVendor: parseValue<bool>(
@@ -465,6 +497,7 @@ class MaterialRequisitionQuotationModel {
       "IsFinalizedByOtherVendor",
     ),
   );
+
   Map<String, dynamic> toJson() => {
     "MaterialRequisitionQuotationId": materialRequisitionQuotationId,
     "Uniquekey": uniquekey,
@@ -494,13 +527,14 @@ class MaterialRequisitionQuotationModel {
     "CGST": cgst,
     "SGST": sgst,
     "UGST": ugst,
+    "TGST": tgst,
     "ApprovalStatus": approvalStatus,
     "IsFinalized": isFinalized,
     "IsFinalizedByOtherVendor": isFinalizedByOtherVendor,
   };
-  bool get isLogistics {
-    return materialRequisitionDetailId == 0;
-  }
+
+  /// LOGISTICS ROWS HAVE NO DETAIL ID.
+  bool get isLogistics => materialRequisitionDetailId == 0;
 
   /// SUPPLY AMOUNT: QTY X UNIT PRICE (LOGISTICS: FLAT AMOUNT).
   double get computeAmount =>
@@ -511,7 +545,7 @@ class MaterialRequisitionQuotationModel {
       isLogistics
           ? round2(amount)
           : round2(materialQuantity * (materialPerUnit + installation));
-  double get computeTaxPercent => cgst + sgst + ugst;
+  double get computeTaxPercent => cgst + sgst + ugst + tgst;
 
   /// TAX IN RUPEES, ROUNDED PER LINE.
   double get computeTaxAmount =>

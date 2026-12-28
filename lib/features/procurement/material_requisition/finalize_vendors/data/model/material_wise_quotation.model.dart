@@ -139,16 +139,20 @@ class MaterialWiseVendorQuotationModel {
   String gstCertificateUrl;
   String logistics;
   double perPieceAmount;
+  double initialQuotationAmount;
   double amount;
+  double gstAmount;
   int expectedDeliveryInDays;
   double installation;
   double cgst;
   double sgst;
   double ugst;
   double tgst;
+  String purchaseOrderUrl;
   bool isApproval;
   bool isFinalized;
   String approvalStatus;
+
   MaterialWiseVendorQuotationModel({
     required this.vendorId,
     required this.systemGeneratedCode,
@@ -162,17 +166,21 @@ class MaterialWiseVendorQuotationModel {
     required this.gstCertificateUrl,
     required this.logistics,
     required this.perPieceAmount,
+    required this.initialQuotationAmount,
     required this.amount,
+    required this.gstAmount,
     required this.expectedDeliveryInDays,
     required this.installation,
     required this.cgst,
     required this.sgst,
     required this.ugst,
     required this.tgst,
+    required this.purchaseOrderUrl,
     required this.isApproval,
     required this.isFinalized,
     required this.approvalStatus,
   });
+
   factory MaterialWiseVendorQuotationModel.fromJson(
     Map<String, dynamic> json,
   ) => MaterialWiseVendorQuotationModel(
@@ -191,17 +199,21 @@ class MaterialWiseVendorQuotationModel {
     gstCertificateUrl: parseValue<String>(json, "GSTCertificateURL"),
     logistics: parseValue<String>(json, "Logistics"),
     perPieceAmount: parseValue<double>(json, "PerPieceAmount"),
+    initialQuotationAmount: parseValue<double>(json, "InitialQuotationAmount"),
     amount: parseValue<double>(json, "Amount"),
+    gstAmount: parseValue<double>(json, "GSTAmount"),
     expectedDeliveryInDays: parseValue<int>(json, "ExpectedDeliveryInDays"),
     installation: parseValue<double>(json, "Installation"),
     cgst: parseValue<double>(json, "CGST"),
     sgst: parseValue<double>(json, "SGST"),
     ugst: parseValue<double>(json, "UGST"),
     tgst: parseValue<double>(json, "TGST"),
+    purchaseOrderUrl: parseValue<String>(json, "PurchaseOrderURL"),
     isApproval: parseValue<bool>(json, "IsApproval"),
     isFinalized: parseValue<bool>(json, "IsFinalized"),
     approvalStatus: parseValue<String>(json, "ApprovalStatus"),
   );
+
   Map<String, dynamic> toJson() => {
     "VendorId": vendorId,
     "SystemGeneratedCode": systemGeneratedCode,
@@ -215,13 +227,16 @@ class MaterialWiseVendorQuotationModel {
     "GSTCertificateURL": gstCertificateUrl,
     "Logistics": logistics,
     "PerPieceAmount": perPieceAmount,
+    "InitialQuotationAmount": initialQuotationAmount,
     "Amount": amount,
+    "GSTAmount": gstAmount,
     "ExpectedDeliveryInDays": expectedDeliveryInDays,
     "Installation": installation,
     "CGST": cgst,
     "SGST": sgst,
     "UGST": ugst,
     "TGST": tgst,
+    "PurchaseOrderURL": purchaseOrderUrl,
     "IsApproval": isApproval,
     "IsFinalized": isFinalized,
     "ApprovalStatus": approvalStatus,
