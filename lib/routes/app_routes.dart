@@ -99,10 +99,13 @@ class AppRoutes {
   static String addPurchaseOrder = "/addPurchaseOrder";
   static String addGrn = "/addGrn";
   static String addGrnMaterial = "/addGrnMaterial";
+  // TODO : CHECK
+  static String viewInvoice = '/viewInvoice';
   static String addInvoice = "/addInvoice";
   static String makePayment = "/makePayment";
   static String makePaymentScreen = "/makePaymentScreen";
   static String viewPayment = "/viewPayment";
+  // TODO
   static String materialRequisitionSummary = '/materialRequisitionSummary';
 
   // TAB ACCESS ROUTES (MATERIAL MASTER VIEW TABS)

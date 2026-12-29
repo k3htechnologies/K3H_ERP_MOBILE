@@ -390,7 +390,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                         ),
                       ],
                     ),
-                    vendorNameTile(companyName: vendor.vendorName),
+                    vendorNameTile(vendorName: vendor.vendorName),
                   ],
                 ),
               ),

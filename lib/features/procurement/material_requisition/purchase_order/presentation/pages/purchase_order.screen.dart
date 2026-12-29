@@ -368,7 +368,7 @@ class _PurchaseOrderScreenState extends State<PurchaseOrderScreen> {
                                       titleTextStyle: AppTextStyle.ts12SB(),
                                       valueTextStyle: greyTitle,
                                       customValueWidget: vendorNameTile(
-                                        companyName: po.vendorName,
+                                        vendorName: po.vendorName,
                                       ),
                                       removeExpanded: true,
                                     ),

@@ -1,5 +1,6 @@
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice_payment.model.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice_summary.model.dart';
 import 'package:k3h_erp_app/service/base_client.dart';
 import 'package:k3h_erp_app/service/exceptions.dart';
 
@@ -32,6 +33,11 @@ abstract interface class InvoiceDatasource {
     required int projectId,
     required int materialRequisitionId,
     required String uniquekey,
+  });
+
+  Future<Map<String, dynamic>> apiCallpullMaterialRequisitionInvoiceSummary({
+    required int materialRequisitionId,
+    Map<String, dynamic>? queryParams,
   });
 }
 
@@ -230,6 +236,44 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
       );
       return networkResponse;
     } catch (error) {
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> apiCallpullMaterialRequisitionInvoiceSummary({
+    required int materialRequisitionId,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    try {
+      String pullMaterialRequisitionInvoiceSummaryUrl({
+        required int materialRequisitionId,
+        Map<String, dynamic>? queryParams,
+      }) {
+        String url =
+            "MaterialRequisitionInvoice/PullMaterialRequisitionInvoiceSummary?MaterialRequisitionId=$materialRequisitionId";
+        queryParams?.forEach((key, value) => url += "&$key=$value");
+        return url;
+      }
+
+      var networkResponse = await baseClient.getRequestWithAuthentication(
+        pullMaterialRequisitionInvoiceSummaryUrl(
+          materialRequisitionId: materialRequisitionId,
+          queryParams: queryParams,
+        ),
+      );
+      return {
+        'data': List<InvoiceSummaryModel>.from(
+          networkResponse["data"].map((e) => InvoiceSummaryModel.fromJson(e)),
+        ),
+        'totalNumberOfRecord': networkResponse['totalNumberOfRecord'],
+      };
+    } catch (error) {
+      if (error is TokenExpiredException) {
+        return await apiCallpullMaterialRequisitionInvoiceSummary(
+          materialRequisitionId: materialRequisitionId,
+        );
+      }
       rethrow;
     }
   }

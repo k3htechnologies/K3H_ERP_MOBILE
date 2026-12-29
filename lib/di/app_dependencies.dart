@@ -289,16 +289,16 @@ void initDependencies() {
   //AOP ACHIEVEMENT REPORT DEPENDENCIES
   registerAopAchievementReportDependencies(serviceLocator);
   // PROCUREMENT
-  registerMaterialRequisitionFinalizeVendorDependencies(serviceLocator);
-  registerMaterialRequisitionInvoiceDependencies(serviceLocator);
+  registerMaterialRequisitionDependencies(serviceLocator);
   registerProcurementEnquiryDependencies(serviceLocator);
   registerQuotationDependencies(serviceLocator);
-  registerMaterialRequisitionDependencies(serviceLocator);
+  registerMaterialRequisitionFinalizeVendorDependencies(serviceLocator);
+  registerMaterialRequisitionPurchaseOrderDependencies(serviceLocator);
+  registerMaterialRequisitionGRNDependencies(serviceLocator);
+  registerMaterialRequisitionInvoiceDependencies(serviceLocator);
   //CRM
   // CRM PAY TRACK
   registerCRMPayTrackDependencies(serviceLocator);
-  registerMaterialRequisitionPurchaseOrderDependencies(serviceLocator);
-  registerMaterialRequisitionGRNDependencies(serviceLocator);
   // CRM BROKERAGE
   registerBrokerageDependencies(serviceLocator);
   // STOCK MANAGEMENT

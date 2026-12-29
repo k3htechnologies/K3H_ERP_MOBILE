@@ -437,7 +437,7 @@ Widget buildSummaryItem({
   );
 }
 
-Widget vendorNameTile({required String companyName}) {
+Widget vendorNameTile({required String vendorName}) {
   return Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -445,7 +445,7 @@ Widget vendorNameTile({required String companyName}) {
       SizedBox(width: 4.w),
       Expanded(
         child: Text(
-          companyName.isEmpty ? "-" : companyName,
+          vendorName.isEmpty ? "-" : vendorName,
           style: AppTextStyle.ts12M(color: AppColor.grey),
         ),
       ),

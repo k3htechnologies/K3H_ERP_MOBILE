@@ -33,6 +33,10 @@ abstract interface class InvoiceRepository {
     required int materialRequisitionId,
     required String uniquekey,
   });
+  Future<Either<Failure, Map<String, dynamic>>> getInvoiceSummary({
+    required int materialRequisitionId,
+    Map<String, dynamic>? queryParams,
+  });
 }
 
 class InvoiceRepositoryImpl implements InvoiceRepository {
@@ -141,6 +145,23 @@ class InvoiceRepositoryImpl implements InvoiceRepository {
         materialRequisitionId: materialRequisitionId,
         uniquekey: uniquekey,
       );
+      return right(result);
+    } catch (error) {
+      return left(Failure(message: ErrorHandler.getErrorMessage(error)));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> getInvoiceSummary({
+    required int materialRequisitionId,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    try {
+      var result = await invoiceDatasource
+          .apiCallpullMaterialRequisitionInvoiceSummary(
+            materialRequisitionId: materialRequisitionId,
+            queryParams: queryParams,
+          );
       return right(result);
     } catch (error) {
       return left(Failure(message: ErrorHandler.getErrorMessage(error)));

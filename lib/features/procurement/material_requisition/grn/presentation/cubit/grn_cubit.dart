@@ -36,7 +36,10 @@ class GrnCubit extends Cubit<GrnState> {
         showErrorMessage(context, "Error", failure.message);
       },
       (success) {
-        emit(state.copyWith(grnList: success['data'], isLoading: false));
+        final List<GRNModel> newData = List<GRNModel>.from(
+          success['data'] ?? [],
+        );
+        emit(state.copyWith(grnList: newData, isLoading: false));
       },
     );
   }

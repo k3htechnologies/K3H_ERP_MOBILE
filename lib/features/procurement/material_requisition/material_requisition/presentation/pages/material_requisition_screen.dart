@@ -690,7 +690,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
                               style: AppTextStyle.ts14SB(),
                             ),
                             vendorNameTile(
-                              companyName: materialRequisition.companyName,
+                              vendorName: materialRequisition.companyName,
                             ),
                           ],
                         ),

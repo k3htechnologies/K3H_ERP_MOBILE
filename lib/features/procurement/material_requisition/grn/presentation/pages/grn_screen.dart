@@ -283,7 +283,7 @@ class _GRNScreenState extends State<GRNScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(grn.companyName, style: AppTextStyle.ts14SB()),
-                    vendorNameTile(companyName: grn.vendorName),
+                    vendorNameTile(vendorName: grn.vendorName),
                   ],
                 ),
               ),

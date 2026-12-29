@@ -309,7 +309,7 @@ class _AddGrnMaterialScreenState extends State<AddGrnMaterialScreen> {
               children: [
                 Text(company, style: AppTextStyle.ts14M()),
                 SizedBox(height: 4.h),
-                vendorNameTile(companyName: vendor),
+                vendorNameTile(vendorName: vendor),
               ],
             ),
           ),

@@ -20,10 +20,6 @@ class MaterialRequisitionCubit extends Cubit<MaterialRequisitionState> {
   // REPOSITORY
   final MaterialRequisitionRepository _materialRequisitionRepository =
       serviceLocator<MaterialRequisitionRepository>();
-  final FinalizeVendorRepository finalizeVendorRepository =
-      serviceLocator<FinalizeVendorRepository>();
-  final InvoiceRepository invoiceRepository =
-      serviceLocator<InvoiceRepository>();
   Future resetOverview() async {
     emit(state.copyWith(materialRequisitionOverview: null));
   }

@@ -584,7 +584,7 @@ class _FinalizeVendorScreenState extends State<FinalizeVendorScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(vendor.companyName, style: AppTextStyle.ts14M()),
-              vendorNameTile(companyName: vendor.vendorName),
+              vendorNameTile(vendorName: vendor.vendorName),
             ],
           ),
         ),

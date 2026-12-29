@@ -304,7 +304,7 @@ class _AddGrnScreenState extends State<AddGrnScreen> {
                                   style: AppTextStyle.ts14M(),
                                 ),
                                 vendorNameTile(
-                                  companyName:
+                                  vendorName:
                                       state.materialList.first.vendorName,
                                 ),
                               ],

@@ -10,6 +10,7 @@ import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/channel_partner_module/dar_allocation/presentation/pages/widgets/expandable_text_column.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/finalize_vendors/presentation/pages/finalize_vendor_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/grn_screen.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/invoice.screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/pages/procurement_enquiry_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/data/model/material_requisition.model.dart';
@@ -568,7 +569,10 @@ class _ViewMaterialRequisitionScreenState
                                       ),
                                       // TODO : INVOICE SCREENS
                                       MaterialRequisitionTab.invoice =>
-                                        Container(),
+                                        InvoiceScreen(
+                                          overview: overview!,
+                                          onApproveSuccess: _loadOverview,
+                                        ),
                                     },
                                   )
                                   .toList(),
@@ -1135,7 +1139,7 @@ class _ViewMaterialRequisitionScreenState
                                                     .vendorName
                                                     .isNotEmpty)
                                                   vendorNameTile(
-                                                    companyName:
+                                                    vendorName:
                                                         detail.vendorName,
                                                   ),
                                               ],

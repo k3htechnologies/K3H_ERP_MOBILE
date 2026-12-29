@@ -420,7 +420,7 @@ extension _EnquiryComponent on _ProcurementEnquiryScreenState {
             ],
           ),
           const SizedBox(height: 6),
-          vendorNameTile(companyName: vendor.vendorName),
+          vendorNameTile(vendorName: vendor.vendorName),
         ],
       ),
       body: Column(

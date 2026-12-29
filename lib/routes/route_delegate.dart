@@ -48,6 +48,10 @@ import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/a
 import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/customer_info.screen.dart';
 import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/send_customer_info.screen.dart';
 import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/view_customer_info.screen.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_material_screen.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_screen.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/view_invoice_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_stages_summary_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/procurement_enquiry/presentation/cubit/procurement_enquiry_cubit.dart';
@@ -268,13 +272,6 @@ import 'package:k3h_erp_app/features/more/ticket/presentation/pages/add_ticket.s
 import 'package:k3h_erp_app/features/more/ticket/presentation/pages/assign_ticket.screen.dart';
 import 'package:k3h_erp_app/features/more/ticket/presentation/pages/ticket.screen.dart';
 import 'package:k3h_erp_app/features/more/ticket/presentation/pages/ticket_view.screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_material_screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/add_invoice.screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/add_make_payment.screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/make_payment.screen.dart';
-import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/view_payment.screen.dart';
 import 'package:k3h_erp_app/features/register/presentation/pages/register_screen.dart';
 import 'package:k3h_erp_app/features/masters/company_setup/designation_master/presentation/pages/module_access_screen.dart';
 import 'package:k3h_erp_app/features/masters/company_setup/designation_master/data/model/designation.model.dart';
@@ -7030,7 +7027,6 @@ final GoRouter goRouter = GoRouter(
                 );
               },
             ),
-
             GoRoute(
               name: AppRoutes.addGrn,
               path: AppRoutes.addGrn,
@@ -7125,54 +7121,15 @@ final GoRouter goRouter = GoRouter(
                 ),
               ],
             ),
+
+            // TODO : INVOICE SCREENS
             GoRoute(
-              name: AppRoutes.addInvoice,
-              path: AppRoutes.addInvoice,
+              name: AppRoutes.viewInvoice,
+              path: AppRoutes.viewInvoice,
               builder: (context, state) {
                 final extra = state.extra as Map<String, dynamic>?;
-                final grn = extra?['grn'] as GRNModel?;
-                final systemGeneratedCode = extra?['systemGeneratedCode'] ?? "";
-                return AddInvoiceScreen(
-                  systemgeneratedCode: systemGeneratedCode,
-                  grn: grn,
-                );
-              },
-            ),
-            GoRoute(
-              name: AppRoutes.makePayment,
-              path: AppRoutes.makePayment,
-              builder: (context, state) {
-                final extra = state.extra as Map<String, dynamic>?;
-                final grn = extra?['grn'] as GRNModel?;
-                final systemGeneratedCode = extra?['systemGeneratedCode'] ?? "";
-                return MakePaymentScreen(
-                  systemgeneratedCode: systemGeneratedCode,
-                  grn: grn,
-                );
-              },
-            ),
-            GoRoute(
-              name: AppRoutes.makePaymentScreen,
-              path: AppRoutes.makePaymentScreen,
-              builder: (context, state) {
-                final extra = state.extra as Map<String, dynamic>?;
-                final systemGeneratedCode = extra?['systemGeneratedCode'] ?? "";
-                return AddMakePaymentScreen(
-                  systemgeneratedCode: systemGeneratedCode,
-                );
-              },
-            ),
-            GoRoute(
-              name: AppRoutes.viewPayment,
-              path: AppRoutes.viewPayment,
-              builder: (context, state) {
-                final extra = state.extra as Map<String, dynamic>?;
-                final systemGeneratedCode = extra?['systemGeneratedCode'] ?? "";
-                final invoiceNumber = extra?['invoiceNumber'] ?? "";
-                return ViewPaymentScreen(
-                  systemgeneratedCode: systemGeneratedCode,
-                  invoiceNumber: invoiceNumber,
-                );
+                final invoiceSummary = extra?['invoiceSummary'] ?? "";
+                return ViewInvoiceScreen(invoiceSummaryModel: invoiceSummary);
               },
             ),
             GoRoute(
