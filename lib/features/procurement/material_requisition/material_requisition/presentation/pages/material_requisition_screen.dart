@@ -116,7 +116,7 @@ class _MaterialRequisitonScreenState extends State<MaterialRequisitonScreen> {
   }) async {
     var result = await DialogHelper.deleteDialog(
       context,
-      'You are about to delete this Material Requisition',
+      'You are about to delete this Material Requisition ?',
       'Deleting this Material Requisition will permanently remove all associated data.',
     );
     if (result && context.mounted) {

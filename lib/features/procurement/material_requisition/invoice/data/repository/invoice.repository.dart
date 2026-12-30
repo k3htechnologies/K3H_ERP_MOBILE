@@ -5,9 +5,12 @@ import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/da
 
 abstract interface class InvoiceRepository {
   Future<Either<Failure, Map<String, dynamic>>> getRequisitionInvoice({
+    required int pageNumber,
+    required int pageSize,
     required int projectId,
     required int materialRequisitionId,
-    required String uniquekey,
+    required int materialRequisitionGRNId,
+    Map<String, dynamic>? queryParams,
   });
   Future<Either<Failure, Map<String, dynamic>>> addUpdateRequisitionInvoice({
     required Map<String, String> body,
@@ -44,15 +47,21 @@ class InvoiceRepositoryImpl implements InvoiceRepository {
   InvoiceRepositoryImpl({required this.invoiceDatasource});
   @override
   Future<Either<Failure, Map<String, dynamic>>> getRequisitionInvoice({
+    required int pageNumber,
+    required int pageSize,
     required int projectId,
     required int materialRequisitionId,
-    required String uniquekey,
+    required int materialRequisitionGRNId,
+    Map<String, dynamic>? queryParams,
   }) async {
     try {
       var result = await invoiceDatasource.apicallGetMaterialRequisitionInvoice(
+        pageNumber: pageNumber,
+        pageSize: pageSize,
         projectId: projectId,
         materialRequisitionId: materialRequisitionId,
-        uniquekey: uniquekey,
+        materialRequisitionGRNId: materialRequisitionGRNId,
+        queryParams: queryParams,
       );
       return right(result);
     } catch (error) {

@@ -51,6 +51,7 @@ import 'package:k3h_erp_app/features/pre_sale/customer_info/presentation/pages/v
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_material_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/presentation/pages/add_grn_screen.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/add_invoice.screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/view_invoice_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_screen.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/pages/material_requisition_stages_summary_screen.dart';
@@ -7131,6 +7132,23 @@ final GoRouter goRouter = GoRouter(
                 final invoiceSummary = extra?['invoiceSummary'] ?? "";
                 return ViewInvoiceScreen(invoiceSummaryModel: invoiceSummary);
               },
+              routes: [
+                GoRoute(
+                  path: AppRoutes.addInvoice,
+                  name: AppRoutes.addInvoice,
+                  builder: (context, state) {
+                    final extra = state.extra as Map<String, dynamic>?;
+                    final vendor = extra?['vendor'] ?? "";
+                    final grn = extra?['grn'] ?? "";
+                    final projectId = extra?['projectId'] ?? "";
+                    return AddInvoiceScreen(
+                      vendor: vendor,
+                      grn: grn,
+                      projectId: projectId,
+                    );
+                  },
+                ),
+              ],
             ),
             GoRoute(
               name: AppRoutes.materialRequisitionSummary,

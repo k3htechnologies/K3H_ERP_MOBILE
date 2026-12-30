@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice_summary.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/cubit/invoice_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/widgets/challan_card.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/widgets/vendor_card.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
+import 'package:k3h_erp_app/routes/app_routes.dart';
+import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
-import 'package:k3h_erp_app/utils/dialog_helper.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
@@ -49,9 +51,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
     );
   }
 
-  /// Same button conditions as the web Invoice table.
   Widget? _buildGrnAction(GRNModel grn, {required bool isMrClosed}) {
-    // COMPLETED / CLOSED: only View Payment
     if (isMrClosed) return _viewPaymentButton(grn);
 
     if (grn.isInvoiceCreated == false) {
@@ -62,6 +62,14 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
         onPressed: () {
           if (isPoPaid) return;
           // TODO: navigate to Add Invoice using the GRN id
+          goRouter.pushNamed(
+            AppRoutes.addInvoice,
+            extra: {
+              "vendor": widget.invoiceSummaryModel,
+              "grn": grn,
+              "projectId": grn.projectId,
+            },
+          );
         },
         backgroundColor: AppColor.primary,
         text: "Add Invoice",
@@ -99,8 +107,6 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
   @override
   Widget build(BuildContext context) {
     final vendor = widget.invoiceSummaryModel;
-    final titleStyle = AppTextStyle.ts12R(color: AppColor.grey);
-
     final overview =
         context
             .watch<MaterialRequisitionCubit>()
@@ -116,409 +122,106 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
         screenTitle: "Invoice",
         authorization: AuthorizationModel(),
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadGrnList,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            CustomExpandableCard(
-              margin: EdgeInsets.zero,
-              padding: const EdgeInsets.all(14),
-              bodyPadding: EdgeInsets.zero,
-              decoration: BoxDecoration(
-                color: AppColor.lightBlue.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFD6E4FA)),
-              ),
-              header: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    vendor.finalVendorCompanyName,
-                    style: AppTextStyle.ts14SB(color: AppColor.primary),
-                  ),
-                  const SizedBox(height: 4),
-                  vendorNameTile(vendorName: vendor.finalVendor),
-                ],
-              ),
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Divider(height: 25, color: AppColor.dividerColor),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      buildColumnTitleValue(
-                        title: "Mobile Number",
-                        titleTextStyle: titleStyle,
-                        value: vendor.finalVendorMobileNumber,
-                        customValueWidget: CustomClickToContactText(
-                          countryCode:
-                              vendor.finalVendorMobileNumberCountryCode,
-                          value: vendor.finalVendorMobileNumber,
-                        ),
-                      ),
-                      buildColumnTitleValue(
-                        title: "GST Number",
-                        titleTextStyle: titleStyle,
-                        value:
-                            vendor.finalVendorGstNumber.isEmpty
-                                ? "-"
-                                : vendor.finalVendorGstNumber,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  buildColumnTitleValue(
-                    title: "Bank Name",
-                    titleTextStyle: titleStyle,
-                    value:
-                        vendor.finalVendorBankName.isEmpty
-                            ? "-"
-                            : vendor.finalVendorBankName,
-                    removeExpanded: true,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      buildColumnTitleValue(
-                        title: "Account Number",
-                        titleTextStyle: titleStyle,
-                        value:
-                            vendor.finalVendorAccountNumber.isEmpty
-                                ? "-"
-                                : vendor.finalVendorAccountNumber,
-                      ),
-                      buildColumnTitleValue(
-                        title: "IFSC Code",
-                        titleTextStyle: titleStyle,
-                        value:
-                            vendor.finalVendorIfscCode.isEmpty
-                                ? "-"
-                                : vendor.finalVendorIfscCode,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  buildColumnTitleValue(
-                    title: "Cancelled Cheque",
-                    titleTextStyle: titleStyle,
-                    value: vendor.finalVendorCancelledChequeUrl,
-                    removeExpanded: true,
-                    customValueWidget: CustomButton.documentOutline(
-                      isDisable: vendor.finalVendorCancelledChequeUrl.isEmpty,
-                      onPressed: () {
-                        showFilePreviewDialog(
-                          context,
-                          vendor.finalVendorCancelledChequeUrl.split(","),
-                          title: "Cancelled Cheque",
-                        );
-                      },
+      body: LayoutBuilder(
+        builder:
+            (context, constraints) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight * 0.55,
+                    ),
+                    child: SingleChildScrollView(
+                      child: VendorCard(vendor: vendor),
                     ),
                   ),
-                  Divider(height: 25, color: AppColor.dividerColor),
-                  Text(
-                    "PO Details",
-                    style: AppTextStyle.ts12SB(color: AppColor.grey),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      buildColumnTitleValue(
-                        title: "PO Code",
-                        titleTextStyle: titleStyle,
-                        value: vendor.poSystemGeneratedCode,
-                        customValueWidget: buildDocumentRow(
-                          context: context,
-                          docNumber: vendor.poSystemGeneratedCode,
-                          url: vendor.purchaseOrderUrl,
-                          title: "PO Document",
-                        ),
-                      ),
-                      buildColumnTitleValue(
-                        title: "Total (₹)",
-                        titleTextStyle: titleStyle,
-                        value: vendor.poAmount.toIndianCurrency(),
-                        valueTextStyle: AppTextStyle.ts14SB(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      buildColumnTitleValue(
-                        title: "Paid (₹)",
-                        titleTextStyle: titleStyle,
-                        value: vendor.poPaidAmount.toIndianCurrency(),
-                        valueTextStyle: AppTextStyle.ts14SB(),
-                      ),
-                      buildColumnTitleValue(
-                        title: "Outstanding (₹)",
-                        titleTextStyle: titleStyle,
-                        value: vendor.poPendingAmount.toIndianCurrency(),
-                        valueTextStyle: AppTextStyle.ts14SB(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Divider(height: 25, color: AppColor.dividerColor),
-                  Text(
-                    "Invoice Details",
-                    style: AppTextStyle.ts12SB(color: AppColor.grey),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      buildColumnTitleValue(
-                        title: "Total (₹)",
-                        titleTextStyle: titleStyle,
-                        value: vendor.totalInvoiceAmount.toIndianCurrency(),
-                        valueTextStyle: AppTextStyle.ts14SB(),
-                      ),
-                      buildColumnTitleValue(
-                        title: "Paid (₹)",
-                        titleTextStyle: titleStyle,
-                        value: vendor.totalAmountPaid.toIndianCurrency(),
-                        valueTextStyle: AppTextStyle.ts14SB(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      buildColumnTitleValue(
-                        title: "TDS Paid (₹)",
-                        titleTextStyle: titleStyle,
-                        value: vendor.totalTdsAmountPaid.toIndianCurrency(),
-                        valueTextStyle: AppTextStyle.ts14SB(),
-                      ),
-                      buildColumnTitleValue(
-                        title: "Outstanding (₹)",
-                        titleTextStyle: titleStyle,
-                        value: vendor.remainingInvoiceAmount.toIndianCurrency(),
-                        valueTextStyle: AppTextStyle.ts14SB(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      buildColumnTitleValue(
-                        title: "Credit Note (₹)",
-                        titleTextStyle: titleStyle,
-                        value: vendor.totalCreditNoteAmount.toIndianCurrency(),
-                        valueTextStyle: AppTextStyle.ts14SB(),
-                      ),
-                      buildColumnTitleValue(
-                        title: "Debit Note (₹)",
-                        titleTextStyle: titleStyle,
-                        value: vendor.totalDebitNoteAmount.toIndianCurrency(),
-                        valueTextStyle: AppTextStyle.ts14SB(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  buildColumnTitleValue(
-                    title: "Retention (₹)",
-                    titleTextStyle: titleStyle,
-                    value: vendor.totalRetentionAmount.toIndianCurrency(),
-                    valueTextStyle: AppTextStyle.ts14SB(),
-                    removeExpanded: true,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text("Challans", style: AppTextStyle.ts14SB()),
-            const SizedBox(height: 12),
-            BlocBuilder<InvoiceCubit, InvoiceState>(
-              builder: (context, state) {
-                if (state.isLoading ?? false) {
-                  return const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-
-                // Only this vendor's challans for this PO
-                final challans =
-                    state.grnList
-                        .where(
-                          (g) =>
-                              g.vendorId == vendor.vendorId &&
-                              (g.poSystemGeneratedCode.isEmpty ||
-                                  g.poSystemGeneratedCode ==
-                                      vendor.poSystemGeneratedCode),
-                        )
-                        .toList();
-
-                if (challans.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Center(
-                      child: noDataWidget(
-                        message: "No challans found for this vendor",
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                  child: Text("Challans", style: AppTextStyle.ts14SB()),
+                ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadGrnList,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      child: _challanList(
+                        projectId: overview?.projectId ?? 0,
+                        isMrClosed: isMrClosed,
                       ),
                     ),
-                  );
-                }
-
-                return Column(
-                  children: [
-                    for (final grn in challans)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE5EAF2)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              spacing: 10,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                buildColumnTitleValue(
-                                  title: "Challan Number",
-                                  titleTextStyle: titleStyle,
-                                  value: grn.systemGeneratedCode,
-                                  customValueWidget: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          grn.systemGeneratedCode,
-                                          style: AppTextStyle.ts14SB(),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 2),
-                                      if (grn.remarks.isNotEmpty)
-                                        InkWell(
-                                          onTap: () {
-                                            DialogHelper.showNoteDialog(
-                                              context,
-                                              note: grn.remarks,
-                                              title: "Remark",
-                                            );
-                                          },
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 4,
-                                            ),
-                                            child: Icon(
-                                              Icons.info_outline,
-                                              size: 16,
-                                              color: AppColor.primary,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                buildColumnTitleValue(
-                                  title: "Challan",
-                                  titleTextStyle: titleStyle,
-                                  value: grn.uploadChallanUrl,
-                                  customValueWidget:
-                                      CustomButton.documentOutline(
-                                        isDisable: grn.uploadChallanUrl.isEmpty,
-                                        onPressed: () {
-                                          showFilePreviewDialog(
-                                            context,
-                                            grn.uploadChallanUrl.split(","),
-                                            title: "Challan",
-                                          );
-                                        },
-                                      ),
-                                ),
-                              ],
-                            ),
-                            Divider(height: 24, color: AppColor.dividerColor),
-                            Row(
-                              spacing: 10,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                buildColumnTitleValue(
-                                  title: "Proof Of Document",
-                                  titleTextStyle: titleStyle,
-                                  value: grn.proofOfDocumentUrl,
-                                  customValueWidget:
-                                      CustomButton.documentOutline(
-                                        isDisable:
-                                            grn.proofOfDocumentUrl.isEmpty,
-                                        onPressed: () {
-                                          showFilePreviewDialog(
-                                            context,
-                                            grn.proofOfDocumentUrl.split(","),
-                                            title: "Proof Of Document",
-                                          );
-                                        },
-                                      ),
-                                ),
-                                buildColumnTitleValue(
-                                  title: "Vehicle Number",
-                                  titleTextStyle: titleStyle,
-                                  value:
-                                      grn.vehicleNumber.isEmpty
-                                          ? "-"
-                                          : grn.vehicleNumber,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              spacing: 10,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                buildColumnTitleValue(
-                                  title: "Last Modified Date",
-                                  titleTextStyle: titleStyle,
-                                  value: DateFormat(
-                                    'dd MMMM yyyy h:mm a',
-                                  ).format(grn.modifiedDate ?? grn.createdDate),
-                                ),
-                                buildColumnTitleValue(
-                                  title: "Last Modified By",
-                                  titleTextStyle: titleStyle,
-                                  value:
-                                      grn.modifiedBy.isEmpty
-                                          ? grn.createdBy
-                                          : grn.modifiedBy,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            if (_buildGrnAction(grn, isMrClosed: isMrClosed)
-                                case final action?)
-                              action,
-                          ],
-                        ),
-                      ),
-                  ],
-                );
-              },
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
       ),
     );
   }
+
+  Widget _challanList({required int projectId, required bool isMrClosed}) {
+    final vendor = widget.invoiceSummaryModel;
+
+    return BlocBuilder<InvoiceCubit, InvoiceState>(
+      buildWhen:
+          (previous, current) =>
+              previous.isLoading != current.isLoading ||
+              previous.grnList != current.grnList,
+      builder: (context, state) {
+        if (state.isLoading ?? false) {
+          return const Padding(
+            padding: EdgeInsets.all(32),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final challans =
+            state.grnList
+                .where(
+                  (g) =>
+                      g.vendorId == vendor.vendorId &&
+                      (g.poSystemGeneratedCode.isEmpty ||
+                          g.poSystemGeneratedCode ==
+                              vendor.poSystemGeneratedCode),
+                )
+                .toList();
+
+        if (challans.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(32),
+            child: Center(
+              child: noDataWidget(message: "No challans found for this vendor"),
+            ),
+          );
+        }
+
+        return Column(
+          children: [
+            for (final grn in challans)
+              ChallanCard(
+                key: ValueKey(grn.materialRequisitionGrnId),
+                grn: grn,
+                projectId: projectId,
+                materialRequisitionId: vendor.materialRequisitionId,
+                onChanged: _loadGrnList,
+                action: _buildGrnAction(grn, isMrClosed: isMrClosed),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _amount(String title, double value) {
+    return buildColumnTitleValue(
+      title: title,
+      titleTextStyle: AppTextStyle.ts12R(color: AppColor.grey),
+      value: value.toIndianCurrency(),
+      valueTextStyle: AppTextStyle.ts14SB(),
+    );
+  }
+
+  String _dash(String value) => value.isEmpty ? "-" : value;
 }

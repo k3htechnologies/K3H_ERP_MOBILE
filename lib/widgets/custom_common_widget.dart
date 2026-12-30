@@ -200,14 +200,32 @@ Widget buildDocumentRow({
   required String url,
   required String title,
   List<Uint8List>? fileBytes,
+  bool docNumberClickable = false,
 }) {
   return Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Flexible(
-        child: Text(
-          docNumber.isEmpty ? "-" : docNumber,
-          style: AppTextStyle.ts14M(color: AppColor.black),
+        child: GestureDetector(
+          onTap: () {
+            if ((url.isNotEmpty && url != "-") ||
+                (fileBytes != null && fileBytes.isNotEmpty)) {
+              showFilePreviewDialog(
+                context,
+                url.isNotEmpty && url != "-"
+                    ? url.split(",")
+                    : List.generate(fileBytes?.length ?? 0, (_) => ""),
+                title: title,
+                fileBytes: fileBytes,
+              );
+            }
+          },
+          child: Text(
+            docNumber.isEmpty ? "-" : docNumber,
+            style: AppTextStyle.ts14M(
+              color: docNumberClickable ? AppColor.primary : AppColor.black,
+            ),
+          ),
         ),
       ),
       if ((url.isNotEmpty && url != "-") ||

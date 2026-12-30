@@ -8,7 +8,10 @@ abstract interface class InvoiceDatasource {
   Future<Map<String, dynamic>> apicallGetMaterialRequisitionInvoice({
     required int projectId,
     required int materialRequisitionId,
-    required String uniquekey,
+    required int materialRequisitionGRNId,
+    required int pageNumber,
+    required int pageSize,
+    Map<String, dynamic>? queryParams,
   });
   Future<Map<String, dynamic>> apicallAddUpdateMaterialRequisitionInvoice({
     required Map<String, String> body,
@@ -47,26 +50,34 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
   Future<Map<String, dynamic>> apicallGetMaterialRequisitionInvoice({
     required int projectId,
     required int materialRequisitionId,
-    required String uniquekey,
+    required int materialRequisitionGRNId,
+    required int pageNumber,
+    required int pageSize,
+    Map<String, dynamic>? queryParams,
   }) async {
     try {
       String pullGetMaterialRequisitionInvoiceUrl({
         required int projectId,
         required int materialRequisitionId,
-        required String uniquekey,
+        required int materialRequisitionGRNId,
+        required int pageNumber,
+        required int pageSize,
         Map<String, dynamic>? queryParams,
       }) {
         String url =
-            "MaterialRequisitionInvoice/PullMaterialRequisitionInvoice?MaterialRequisitionId=$materialRequisitionId&Uniquekey=$uniquekey&ProjectId=$projectId";
+            "MaterialRequisitionInvoice/PullMaterialRequisitionInvoice?PageSize=$pageSize&PageNumber=$pageNumber&ProjectId=$projectId&MaterialRequisitionId=$materialRequisitionId&MaterialRequisitionGRNId=$materialRequisitionGRNId";
         queryParams?.forEach((key, value) => url += "&$key=$value");
         return url;
       }
 
       var networkResponse = await baseClient.getRequestWithAuthentication(
         pullGetMaterialRequisitionInvoiceUrl(
+          pageNumber: pageNumber,
+          pageSize: pageSize,
           projectId: projectId,
           materialRequisitionId: materialRequisitionId,
-          uniquekey: uniquekey,
+          materialRequisitionGRNId: materialRequisitionGRNId,
+          queryParams: queryParams,
         ),
       );
       return {
@@ -78,9 +89,12 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
     } catch (error) {
       if (error is TokenExpiredException) {
         return await apicallGetMaterialRequisitionInvoice(
+          pageNumber: pageNumber,
+          pageSize: pageSize,
           materialRequisitionId: materialRequisitionId,
           projectId: projectId,
-          uniquekey: uniquekey,
+          materialRequisitionGRNId: materialRequisitionGRNId,
+          queryParams: queryParams,
         );
       }
       rethrow;
@@ -123,7 +137,7 @@ class InvoiceDatasourceImpl implements InvoiceDatasource {
         Map<String, dynamic>? queryParams,
       }) {
         String url =
-            "MaterialRequisitionInvoice/DeleteMaterialRequisitionInvoice?MaterialRequisitionInvoiceId=$materialRequisitionId&Uniquekey=$uniquekey&MaterialRequisitionId=$materialRequisitionId&ProjectId=$projectId";
+            "MaterialRequisitionInvoice/DeleteMaterialRequisitionInvoice?MaterialRequisitionInvoiceId=$materialRequisitionInvoiceId&Uniquekey=$uniquekey&MaterialRequisitionId=$materialRequisitionId&ProjectId=$projectId";
         queryParams?.forEach((key, value) => url += "&$key=$value");
         return url;
       }
