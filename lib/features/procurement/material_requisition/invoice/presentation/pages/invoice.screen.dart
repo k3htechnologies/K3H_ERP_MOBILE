@@ -66,11 +66,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 children: [
                   // Header
                   GestureDetector(
-                    onTap: () {
-                      goRouter.pushNamed(
+                    onTap: () async {
+                      await goRouter.pushNamed(
                         AppRoutes.viewInvoice,
                         extra: {"invoiceSummary": vendor},
                       );
+                      await _invoiceCubit.clearGrnList();
                     },
                     child: Text(
                       vendor.finalVendorCompanyName,

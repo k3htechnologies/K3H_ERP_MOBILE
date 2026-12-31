@@ -8,6 +8,7 @@ import 'package:k3h_erp_app/core/encryption_manager.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/cubit/invoice_cubit.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
@@ -30,6 +31,7 @@ class ChallanCard extends StatefulWidget {
   final Widget? action;
   final bool isAddInvoice;
   final Future<void> Function() onChanged;
+  final Future<void> Function(InvoiceModel invoice)? onEditInvoice;
 
   const ChallanCard({
     super.key,
@@ -37,6 +39,7 @@ class ChallanCard extends StatefulWidget {
     required this.projectId,
     required this.materialRequisitionId,
     required this.onChanged,
+    this.onEditInvoice,
     this.isAddInvoice = false,
     this.action,
   });
@@ -89,6 +92,11 @@ class _ChallanCardState extends State<ChallanCard> {
 
   String _invoiceTitle(InvoiceModel invoice) =>
       "${invoice.invoiceNumber} > ${invoice.invoiceAmount.toIndianCurrency()}";
+
+  Future<void> _editInvoice(InvoiceModel invoice) async {
+    await widget.onEditInvoice?.call(invoice);
+    if (mounted) _loadInvoices();
+  }
 
   Future<void> _submitInvoiceApproval(
     InvoiceModel invoice, {
@@ -526,9 +534,7 @@ class _ChallanCardState extends State<ChallanCard> {
               children: [
                 CustomIconButton.edit(
                   isDisabled: !canEditOrDelete,
-                  onPressed: () {
-                    // TODO: open Edit Invoice with the GRN and invoice ids
-                  },
+                  onPressed: () => _editInvoice(invoice),
                 ),
                 CustomIconButton.delete(
                   isDisabled: !canEditOrDelete,
@@ -638,7 +644,15 @@ class _ChallanCardState extends State<ChallanCard> {
         ApproveRejectWidget(
           isMaster: true,
           actionTitle: invoice.approvalStatus,
-          showApproval: invoice.isApproval,
+          showApproval:
+              invoice.isApproval &&
+              context
+                      .read<MaterialRequisitionCubit>()
+                      .state
+                      .materialRequisitionOverview
+                      ?.materialRequisitionStatus
+                      .toUpperCase() !=
+                  'CLOSED',
           popupTitle: _invoiceTitle(invoice),
           onApprove:
               (remark) => _submitInvoiceApproval(

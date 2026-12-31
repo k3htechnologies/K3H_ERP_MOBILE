@@ -7,9 +7,7 @@ import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
 import 'package:k3h_erp_app/widgets/custom_click_to_contact_widget.dart';
 import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
 import 'package:k3h_erp_app/widgets/expansion_tile/custom_expansion_tile.dart';
-import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
-/// Collapsible card with a vendor's contact, bank, PO and invoice details.
 class VendorCard extends StatelessWidget {
   final InvoiceSummaryModel vendor;
 
@@ -43,8 +41,10 @@ class VendorCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12,
         children: [
-          // Contact and bank details
-          Divider(height: 1, color: AppColor.dividerColor),
+          Padding(
+            padding: const EdgeInsets.only(top: 6.0),
+            child: Divider(height: 1, color: AppColor.dividerColor),
+          ),
           Row(
             spacing: 10,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,23 +75,26 @@ class VendorCard extends StatelessWidget {
               _textField("IFSC Code", vendor.finalVendorIfscCode),
             ],
           ),
-          buildColumnTitleValue(
-            title: "Cancelled Cheque",
-            titleTextStyle: _titleStyle,
-            value: vendor.finalVendorCancelledChequeUrl,
-            removeExpanded: true,
-            customValueWidget: CustomButton.documentOutline(
-              isDisable: vendor.finalVendorCancelledChequeUrl.isEmpty,
-              onPressed:
-                  () => showFilePreviewDialog(
-                    context,
-                    vendor.finalVendorCancelledChequeUrl.split(","),
-                    title: "Cancelled Cheque",
-                  ),
-            ),
+          Row(
+            children: [
+              buildColumnTitleValue(
+                title: "Cancelled Cheque",
+                titleTextStyle: _titleStyle,
+                value: vendor.finalVendorCancelledChequeUrl,
+                removeExpanded: true,
+                customValueWidget: CustomButton.documentOutline(
+                  isDisable: vendor.finalVendorCancelledChequeUrl.isEmpty,
+                  onPressed:
+                      () => showFilePreviewDialog(
+                        context,
+                        vendor.finalVendorCancelledChequeUrl.split(","),
+                        title: "Cancelled Cheque",
+                      ),
+                ),
+              ),
+            ],
           ),
 
-          // PO details
           Divider(height: 1, color: AppColor.dividerColor),
           Text("PO Details", style: AppTextStyle.ts12SB(color: AppColor.grey)),
           Row(
@@ -121,7 +124,6 @@ class VendorCard extends StatelessWidget {
             ],
           ),
 
-          // Invoice details
           Divider(height: 1, color: AppColor.dividerColor),
           Text(
             "Invoice Details",

@@ -9,6 +9,7 @@ import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/da
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/cubit/invoice_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/widgets/challan_card.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/widgets/vendor_card.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/material_requisition/presentation/cubit/material_requisition_cubit.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
 import 'package:k3h_erp_app/utils/functions/common_function.dart';
@@ -24,14 +25,14 @@ class AddInvoiceScreen extends StatefulWidget {
   final InvoiceSummaryModel vendor;
   final GRNModel grn;
   final int projectId;
-  final InvoiceModel? invoice;
+  final InvoiceModel? invoiceModel;
 
   const AddInvoiceScreen({
     super.key,
     required this.vendor,
     required this.grn,
     required this.projectId,
-    this.invoice,
+    this.invoiceModel,
   });
 
   @override
@@ -42,31 +43,34 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
   final _formKey = GlobalKey<FormState>();
 
   late final InvoiceCubit _invoiceCubit;
+  late final ValueNotifier<GRNModel> _grn = ValueNotifier(widget.grn);
+  late final ValueNotifier<InvoiceSummaryModel> _vendor = ValueNotifier(
+    widget.vendor,
+  );
+  late final TextEditingController _invoiceNumberC,
+      _invoiceAmountC,
+      _totalAdjustmentC,
+      _payableAmountC,
+      _debitNumberC,
+      _debitAmountC,
+      _creditNumberC,
+      _creditAmountC,
+      _retentionAmountC,
+      _remarksC;
 
-  // Invoice details
-  late final TextEditingController _invoiceNumberC;
-  late final TextEditingController _invoiceAmountC;
-  late final TextEditingController _totalAdjustmentC;
-  late final TextEditingController _payableAmountC;
   DateTime? _invoiceDate;
   DateTime? _dueDate;
 
-  // Adjustments
-  late final TextEditingController _debitNumberC;
-  late final TextEditingController _debitAmountC;
-  late final TextEditingController _creditNumberC;
-  late final TextEditingController _creditAmountC;
-  late final TextEditingController _retentionAmountC;
-  late final TextEditingController _remarksC;
   DateTime? _debitDate;
   DateTime? _creditDate;
 
-  // Documents
   final _invoiceDocument = _emptyDocument();
   final _proformaDocument = _emptyDocument();
   final _measurementDocument = _emptyDocument();
   final _debitDocument = _emptyDocument();
   final _creditDocument = _emptyDocument();
+
+  bool get _isEdit => widget.invoiceModel != null;
 
   static MultiFilePickerModel _emptyDocument() => MultiFilePickerModel(
     fileBytesList: [],
@@ -74,14 +78,30 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
     deletedFileList: "",
   );
 
+  List<String> _filesOf(String url) => url.trim().isEmpty ? [] : url.split(",");
+
+  String _amountText(double value) {
+    if (value == 0) return "0";
+    return value % 1 == 0 ? value.toStringAsFixed(0) : value.toStringAsFixed(2);
+  }
+
   double _amountOf(TextEditingController controller) =>
       double.tryParse(controller.text) ?? 0;
 
-  /// A note is in use once it has a number or an amount.
   bool _hasNoteData(
     TextEditingController number,
     TextEditingController amount,
   ) => number.text.trim().isNotEmpty || _amountOf(amount) > 0;
+
+  bool _hasEntry(
+    TextEditingController number,
+    TextEditingController amount,
+    DateTime? date,
+    MultiFilePickerModel document,
+  ) =>
+      _hasNoteData(number, amount) ||
+      date != null ||
+      document.fileNameList.isNotEmpty;
 
   double get _totalAdjustment =>
       _amountOf(_debitAmountC) +
@@ -93,12 +113,15 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
   List<TextInputFormatter> get _amountFormatters => [
     FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
   ];
+  bool get _isEditMode => widget.invoiceModel != null;
 
   @override
   void initState() {
     super.initState();
     _invoiceCubit = context.read<InvoiceCubit>();
+    _loadCardDetails();
     _initializeTextEditingControllers();
+    _prefill();
     for (final controller in [
       _invoiceAmountC,
       _debitAmountC,
@@ -123,6 +146,65 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
     _remarksC = TextEditingController();
   }
 
+  void _prefill() {
+    if (!_isEditMode) return;
+    final invoice = widget.invoiceModel!;
+
+    _invoiceNumberC.text = invoice.invoiceNumber;
+    _invoiceAmountC.text = _amountText(invoice.invoiceAmount);
+    _invoiceDate = invoice.invoiceDate;
+    _dueDate = invoice.invoiceDueDate;
+    _remarksC.text = invoice.remarks;
+
+    _debitNumberC.text = invoice.debitNoteNumber;
+    _debitAmountC.text = _amountText(invoice.debitNoteAmount);
+    _debitDocument.fileNameList = _filesOf(invoice.debitNoteUrl);
+    if (_hasNoteData(_debitNumberC, _debitAmountC)) {
+      _debitDate = invoice.debitNoteDate;
+    }
+
+    _creditNumberC.text = invoice.creditNoteNumber;
+    _creditAmountC.text = _amountText(invoice.creditNoteAmount);
+    _creditDocument.fileNameList = _filesOf(invoice.creditNoteUrl);
+    if (_hasNoteData(_creditNumberC, _creditAmountC)) {
+      _creditDate = invoice.creditNoteDate;
+    }
+
+    _retentionAmountC.text = _amountText(invoice.retentionAmount);
+
+    _invoiceDocument.fileNameList = _filesOf(invoice.uploadInvoiceUrl);
+    _proformaDocument.fileNameList = _filesOf(invoice.performaInvoiceUrl);
+    _measurementDocument.fileNameList = _filesOf(invoice.measurementReportUrl);
+  }
+
+  Future<void> _loadCardDetails() async {
+    final overview =
+        context
+            .read<MaterialRequisitionCubit>()
+            .state
+            .materialRequisitionOverview;
+    final grnRequest = _invoiceCubit.getGrnById(
+      context: context,
+      projectId: widget.projectId,
+      materialRequisitionId: widget.grn.materialRequisitionId,
+      materialRequisitionGrnId: widget.grn.materialRequisitionGrnId,
+      uniquekey: overview?.uniquekey ?? "",
+    );
+    final vendorRequest = _invoiceCubit.getVendorInvoiceSummary(
+      context: context,
+      materialRequisitionId: widget.vendor.materialRequisitionId,
+      vendorId: widget.vendor.vendorId,
+      poSystemGeneratedCode: widget.vendor.poSystemGeneratedCode,
+    );
+
+    final grn = await grnRequest;
+    final vendor = await vendorRequest;
+    if (!mounted) return;
+
+    if (grn != null) _grn.value = grn;
+    if (vendor != null) _vendor.value = vendor;
+  }
+
   void _updateTotals() {
     _totalAdjustmentC.text = _totalAdjustment.toIndianCurrency();
     _payableAmountC.text = _payableAmount.toIndianCurrency();
@@ -130,6 +212,8 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
 
   @override
   void dispose() {
+    _grn.dispose();
+    _vendor.dispose();
     for (final controller in [
       _invoiceNumberC,
       _invoiceAmountC,
@@ -150,52 +234,62 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final hasDebit = _hasNoteData(_debitNumberC, _debitAmountC);
-    final hasCredit = _hasNoteData(_creditNumberC, _creditAmountC);
+    final hasDebit = _hasEntry(
+      _debitNumberC,
+      _debitAmountC,
+      _debitDate,
+      _debitDocument,
+    );
+    final hasCredit = _hasEntry(
+      _creditNumberC,
+      _creditAmountC,
+      _creditDate,
+      _creditDocument,
+    );
 
     await _invoiceCubit.addUpdateInvoice(
       context: context,
-
-      // IDs
       projectId: widget.projectId,
       materialRequisitionId: widget.vendor.materialRequisitionId,
-      materialRequisitionGRNId:
-          widget.grn.materialRequisitionGrnId, // check name
-      vendorId: widget.vendor.vendorId, // check name
-      uniqueKey: widget.invoice?.uniquekey ?? "", // check model and name
-      poSystemGeneratedCode:
-          widget.vendor.poSystemGeneratedCode, // check model and name
-      // Invoice details
+      materialRequisitionGRNId: widget.grn.materialRequisitionGrnId,
+      vendorId: widget.vendor.vendorId,
+      materialRequisitionInvoiceId:
+          widget.invoiceModel?.materialRequisitionInvoiceId ?? 0,
+      uniqueKey: widget.invoiceModel?.uniquekey ?? "",
+      poSystemGeneratedCode: widget.vendor.poSystemGeneratedCode,
+
       invoiceNumber: _invoiceNumberC.text,
       invoiceDate: _invoiceDate!,
       invoiceDueDate: _dueDate!,
       invoiceAmount: _amountOf(_invoiceAmountC),
       remarks: _remarksC.text,
-
-      // Debit note
       debitNoteNumber: _debitNumberC.text,
       debitNoteDate: hasDebit ? _debitDate : null,
       debitNoteAmount: _amountOf(_debitAmountC),
 
-      // Credit note
       creditNoteNumber: _creditNumberC.text,
       creditNoteDate: hasCredit ? _creditDate : null,
       creditNoteAmount: _amountOf(_creditAmountC),
 
-      // Retention
       retentionAmount: _amountOf(_retentionAmountC),
 
-      // Documents
       invoiceAttachments: _invoiceDocument,
       performaInvoiceAttachments: _proformaDocument,
       measurementReportAttachments: _measurementDocument,
-      debitNoteAttachments: hasDebit ? _debitDocument : _emptyDocument(),
-      creditNoteAttachments: hasCredit ? _creditDocument : _emptyDocument(),
+      debitNoteAttachments: _debitDocument,
+      creditNoteAttachments: _creditDocument,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final sectionDecoration = BoxDecoration(
+      color: AppColor.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: const Color(0xFFE5EAF2)),
+    );
+    final headingStyle = AppTextStyle.ts12SB(color: AppColor.grey);
+
     return Scaffold(
       appBar: CustomAppBarWithBackButton(
         screenTitle: "Invoice",
@@ -209,16 +303,402 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              VendorCard(vendor: widget.vendor),
-              ChallanCard(
-                grn: widget.grn,
-                projectId: widget.projectId,
-                materialRequisitionId: widget.vendor.materialRequisitionId,
-                onChanged: () async {},
-                isAddInvoice: true,
+              ValueListenableBuilder<InvoiceSummaryModel>(
+                valueListenable: _vendor,
+                builder: (context, vendor, _) => VendorCard(vendor: vendor),
               ),
-              _buildInvoiceDetailsCard(),
-              _buildAdjustmentCard(),
+              ValueListenableBuilder<GRNModel>(
+                valueListenable: _grn,
+                builder:
+                    (context, grn, _) => ChallanCard(
+                      grn: grn,
+                      projectId: widget.projectId,
+                      materialRequisitionId: grn.materialRequisitionId,
+                      onChanged: () async {},
+                      isAddInvoice: true,
+                    ),
+              ),
+
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: sectionDecoration,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text("Invoice Details", style: headingStyle),
+                    verticalSpacing(),
+                    CustomTextField(
+                      title: "Invoice Number",
+                      isRequired: true,
+                      hint: "Enter Invoice Number",
+                      textController: _invoiceNumberC,
+                      inputFormatterList: [
+                        LengthLimitingTextInputFormatter(50),
+                      ],
+                      validator:
+                          (value) =>
+                              (value ?? "").trim().isEmpty
+                                  ? "Invoice Number is required."
+                                  : null,
+                    ),
+                    CustomFromToDatePicker(
+                      fromDateTitle: 'Invoice Date',
+                      toDateTitle: 'Due Date',
+                      initialFromDate: _invoiceDate,
+                      initialToDate: _dueDate,
+                      isRequired: true,
+                      alignVertical: true,
+                      onToDateChanged: (fromDate, toDate) {
+                        _invoiceDate = fromDate;
+                        _dueDate = toDate;
+                      },
+                      fromDateValidator:
+                          (value) =>
+                              value == null
+                                  ? "Invoice Date is required."
+                                  : null,
+                      toDateValidator:
+                          (value) =>
+                              value == null ? "Due Date is required." : null,
+                    ),
+                    CustomTextField(
+                      title: "Invoice Amount (₹)",
+                      isRequired: true,
+                      hint: "Enter Invoice Amount (₹)",
+                      textController: _invoiceAmountC,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatterList: _amountFormatters,
+                      validator: (value) {
+                        if (_amountOf(_invoiceAmountC) <= 0) {
+                          return "Enter an amount greater than 0.";
+                        }
+                        if (_payableAmount < 0) {
+                          return "Adjustments exceed the invoice amount.";
+                        }
+                        return null;
+                      },
+                    ),
+                    CustomTextField(
+                      title: "Total Adjustment (₹)",
+                      readOnly: true,
+                      textController: _totalAdjustmentC,
+                    ),
+                    CustomTextField(
+                      title: "Payable Amount (₹)",
+                      readOnly: true,
+                      textController: _payableAmountC,
+                    ),
+                    StatefulBuilder(
+                      builder:
+                          (context, setUploads) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final upload in [
+                                (
+                                  title: "Invoice",
+                                  document: _invoiceDocument,
+                                  other: _proformaDocument,
+                                ),
+                                (
+                                  title: "Proforma Invoice",
+                                  document: _proformaDocument,
+                                  other: _invoiceDocument,
+                                ),
+                              ])
+                                CustomMultiFilePicker(
+                                  title: upload.title,
+                                  isRequired: upload.other.fileNameList.isEmpty,
+                                  filePickType: FilePickType.kycDocument,
+                                  initialFileList: upload.document.fileNameList,
+                                  onFilePickedCallback: (
+                                    bytesList,
+                                    fileNameList,
+                                  ) {
+                                    setUploads(() {
+                                      upload.document.fileBytesList = bytesList;
+                                      upload.document.fileNameList =
+                                          fileNameList;
+                                    });
+                                  },
+                                  onFileDeleteCallback: (
+                                    bytesList,
+                                    fileNameList,
+                                    deletedFile,
+                                  ) {
+                                    setUploads(() {
+                                      upload.document.fileBytesList = bytesList;
+                                      upload.document.fileNameList =
+                                          fileNameList;
+                                      upload.document.deletedFileList =
+                                          deletedFile;
+                                    });
+                                  },
+                                  validator:
+                                      (files) =>
+                                          upload.other.fileNameList.isEmpty &&
+                                                  (files == null ||
+                                                      files.isEmpty)
+                                              ? "${upload.title} is required."
+                                              : null,
+                                ),
+                            ],
+                          ),
+                    ),
+                    CustomMultiFilePicker(
+                      title: "Measurement Report",
+                      filePickType: FilePickType.kycDocument,
+                      initialFileList: _measurementDocument.fileNameList,
+                      onFilePickedCallback: (bytesList, fileNameList) {
+                        _measurementDocument.fileBytesList = bytesList;
+                        _measurementDocument.fileNameList = fileNameList;
+                      },
+                      onFileDeleteCallback: (
+                        bytesList,
+                        fileNameList,
+                        deletedFile,
+                      ) {
+                        _measurementDocument.fileBytesList = bytesList;
+                        _measurementDocument.fileNameList = fileNameList;
+                        _measurementDocument.deletedFileList = deletedFile;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: sectionDecoration,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text("Invoice Adjustment Details", style: headingStyle),
+                    verticalSpacing(),
+
+                    StatefulBuilder(
+                      builder:
+                          (context, setNotes) => ListenableBuilder(
+                            listenable: Listenable.merge([
+                              _debitNumberC,
+                              _debitAmountC,
+                              _creditNumberC,
+                              _creditAmountC,
+                            ]),
+                            builder:
+                                (context, _) => Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final note in [
+                                      (
+                                        type: "Debit",
+                                        number: _debitNumberC,
+                                        amount: _debitAmountC,
+                                        date: _debitDate,
+                                        document: _debitDocument,
+                                        isRequired: _hasEntry(
+                                          _debitNumberC,
+                                          _debitAmountC,
+                                          _debitDate,
+                                          _debitDocument,
+                                        ),
+                                        // Lock only an empty section, so an
+                                        // old invoice with both stays editable.
+                                        isReadOnly:
+                                            !_hasEntry(
+                                              _debitNumberC,
+                                              _debitAmountC,
+                                              _debitDate,
+                                              _debitDocument,
+                                            ) &&
+                                            _hasEntry(
+                                              _creditNumberC,
+                                              _creditAmountC,
+                                              _creditDate,
+                                              _creditDocument,
+                                            ),
+                                        onDateChanged: (DateTime? value) {
+                                          setNotes(() => _debitDate = value);
+                                        },
+                                      ),
+                                      (
+                                        type: "Credit",
+                                        number: _creditNumberC,
+                                        amount: _creditAmountC,
+                                        date: _creditDate,
+                                        document: _creditDocument,
+                                        isRequired: _hasEntry(
+                                          _creditNumberC,
+                                          _creditAmountC,
+                                          _creditDate,
+                                          _creditDocument,
+                                        ),
+                                        isReadOnly:
+                                            !_hasEntry(
+                                              _creditNumberC,
+                                              _creditAmountC,
+                                              _creditDate,
+                                              _creditDocument,
+                                            ) &&
+                                            _hasEntry(
+                                              _debitNumberC,
+                                              _debitAmountC,
+                                              _debitDate,
+                                              _debitDocument,
+                                            ),
+                                        onDateChanged: (DateTime? value) {
+                                          setNotes(() => _creditDate = value);
+                                        },
+                                      ),
+                                    ]) ...[
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: sectionDecoration,
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            Text(
+                                              "${note.type} Note Details",
+                                              style: headingStyle,
+                                            ),
+                                            verticalSpacing(),
+                                            CustomTextField(
+                                              title: "${note.type} Note Number",
+                                              isRequired: note.isRequired,
+                                              hint: "Enter Number",
+                                              readOnly: note.isReadOnly,
+                                              textController: note.number,
+                                              validator:
+                                                  (value) =>
+                                                      note.isRequired &&
+                                                              (value ?? "")
+                                                                  .trim()
+                                                                  .isEmpty
+                                                          ? "Number is required."
+                                                          : null,
+                                            ),
+                                            CustomDatePicker(
+                                              title: "${note.type} Note Date",
+                                              isRequired: note.isRequired,
+                                              readOnly: note.isReadOnly,
+                                              initialDate: note.date,
+                                              setValue: note.onDateChanged,
+                                              validator:
+                                                  (value) =>
+                                                      note.isRequired &&
+                                                              value == null
+                                                          ? "Date is required."
+                                                          : null,
+                                            ),
+                                            CustomTextField(
+                                              title:
+                                                  "${note.type} Note Amount (₹)",
+                                              isRequired: note.isRequired,
+                                              readOnly: note.isReadOnly,
+                                              textController: note.amount,
+                                              keyboardType:
+                                                  const TextInputType.numberWithOptions(
+                                                    decimal: true,
+                                                  ),
+                                              inputFormatterList:
+                                                  _amountFormatters,
+                                              validator:
+                                                  (value) =>
+                                                      note.isRequired &&
+                                                              _amountOf(
+                                                                    note.amount,
+                                                                  ) <=
+                                                                  0
+                                                          ? "Enter an amount greater than 0."
+                                                          : null,
+                                            ),
+                                            CustomMultiFilePicker(
+                                              title:
+                                                  "${note.type} Note Document",
+                                              isRequired: note.isRequired,
+                                              readOnly: note.isReadOnly,
+                                              filePickType:
+                                                  FilePickType.kycDocument,
+                                              initialFileList:
+                                                  note.document.fileNameList,
+                                              onFilePickedCallback: (
+                                                bytesList,
+                                                fileNameList,
+                                              ) {
+                                                setNotes(() {
+                                                  note.document.fileBytesList =
+                                                      bytesList;
+                                                  note.document.fileNameList =
+                                                      fileNameList;
+                                                });
+                                              },
+                                              onFileDeleteCallback: (
+                                                bytesList,
+                                                fileNameList,
+                                                deletedFile,
+                                              ) {
+                                                setNotes(() {
+                                                  note.document.fileBytesList =
+                                                      bytesList;
+                                                  note.document.fileNameList =
+                                                      fileNameList;
+                                                  note
+                                                          .document
+                                                          .deletedFileList =
+                                                      deletedFile;
+                                                });
+                                              },
+                                              validator:
+                                                  (files) =>
+                                                      note.isRequired &&
+                                                              (files == null ||
+                                                                  files.isEmpty)
+                                                          ? "${note.type} Note Document is required."
+                                                          : null,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      verticalSpacing(),
+                                    ],
+                                  ],
+                                ),
+                          ),
+                    ),
+
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: sectionDecoration,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text("Retention Details", style: headingStyle),
+                          verticalSpacing(),
+                          CustomTextField(
+                            title: "Retention Amount (₹)",
+                            textController: _retentionAmountC,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            inputFormatterList: _amountFormatters,
+                          ),
+                        ],
+                      ),
+                    ),
+                    verticalSpacing(),
+                    CustomTextField(
+                      title: "Remarks",
+                      hint: "Enter Remarks",
+                      textController: _remarksC,
+                      minLines: 3,
+                      maxLines: 5,
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -229,268 +709,11 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
           padding: const EdgeInsets.all(16),
           color: AppColor.white,
           child: CustomButton(
-            text: "Add Invoice",
+            text: _isEdit ? "Update Invoice" : "Add Invoice",
             backgroundColor: AppColor.primary,
             onPressed: _submit,
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInvoiceDetailsCard() {
-    return _buildSection(
-      title: "Invoice Details",
-      children: [
-        CustomTextField(
-          title: "Invoice Number",
-          isRequired: true,
-          hint: "Enter Invoice Number",
-          textController: _invoiceNumberC,
-          inputFormatterList: [LengthLimitingTextInputFormatter(50)],
-          validator:
-              (value) =>
-                  (value ?? "").trim().isEmpty
-                      ? "Invoice Number is required."
-                      : null,
-        ),
-        CustomFromToDatePicker(
-          fromDateTitle: 'Invoice Date',
-          toDateTitle: 'Due Date',
-          isRequired: true,
-          alignVertical: true,
-          onToDateChanged: (fromDate, toDate) {
-            _invoiceDate = fromDate;
-            _dueDate = toDate;
-          },
-          fromDateValidator:
-              (value) => value == null ? "Invoice Date is required." : null,
-          toDateValidator:
-              (value) => value == null ? "Due Date is required." : null,
-        ),
-        CustomTextField(
-          title: "Invoice Amount (₹)",
-          isRequired: true,
-          hint: "Enter Invoice Amount (₹)",
-          textController: _invoiceAmountC,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatterList: _amountFormatters,
-          validator: (value) {
-            if (_amountOf(_invoiceAmountC) <= 0) {
-              return "Enter an amount greater than 0.";
-            }
-            if (_payableAmount < 0) {
-              return "Adjustments exceed the invoice amount.";
-            }
-            return null;
-          },
-        ),
-        CustomTextField(
-          title: "Total Adjustment (₹)",
-          readOnly: true,
-          textController: _totalAdjustmentC,
-        ),
-        CustomTextField(
-          title: "Payable Amount (₹)",
-          readOnly: true,
-          textController: _payableAmountC,
-        ),
-        _buildDocumentPicker(
-          "Upload Invoice",
-          _invoiceDocument,
-          isRequired: true,
-        ),
-        _buildDocumentPicker(
-          "Upload Proforma Invoice",
-          _proformaDocument,
-          isRequired: true,
-        ),
-        _buildDocumentPicker(
-          "Measurement Report",
-          _measurementDocument,
-          isRequired: true,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAdjustmentCard() {
-    return _buildSection(
-      title: "Invoice Adjustment Details",
-      children: [
-        _buildNoteSection(
-          noteType: "Debit",
-          numberController: _debitNumberC,
-          amountController: _debitAmountC,
-          otherNumberController: _creditNumberC,
-          otherAmountController: _creditAmountC,
-          document: _debitDocument,
-          date: _debitDate,
-          onDateChanged: (value) => _debitDate = value,
-        ),
-        verticalSpacing(),
-        _buildNoteSection(
-          noteType: "Credit",
-          numberController: _creditNumberC,
-          amountController: _creditAmountC,
-          otherNumberController: _debitNumberC,
-          otherAmountController: _debitAmountC,
-          document: _creditDocument,
-          date: _creditDate,
-          onDateChanged: (value) => _creditDate = value,
-        ),
-        verticalSpacing(),
-        _buildSection(
-          title: "Retention Details",
-          children: [
-            CustomTextField(
-              title: "Retention Amount (₹)",
-              textController: _retentionAmountC,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatterList: _amountFormatters,
-            ),
-          ],
-        ),
-        verticalSpacing(),
-        CustomTextField(
-          title: "Remarks",
-          hint: "Enter Remarks",
-          textController: _remarksC,
-          minLines: 3,
-          maxLines: 5,
-        ),
-      ],
-    );
-  }
-
-  /// Only one of Debit or Credit note can be filled. Its fields become
-  /// required when an amount is entered.
-  Widget _buildNoteSection({
-    required String noteType,
-    required TextEditingController numberController,
-    required TextEditingController amountController,
-    required TextEditingController otherNumberController,
-    required TextEditingController otherAmountController,
-    required MultiFilePickerModel document,
-    required DateTime? date,
-    required void Function(DateTime?) onDateChanged,
-  }) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        amountController,
-        otherNumberController,
-        otherAmountController,
-      ]),
-      builder: (context, _) {
-        final isReadOnly = _hasNoteData(
-          otherNumberController,
-          otherAmountController,
-        );
-        final hasAmount = _amountOf(amountController) > 0;
-
-        return _buildSection(
-          title: "$noteType Note Details",
-          children: [
-            CustomTextField(
-              title: "$noteType Note Number",
-              isRequired: hasAmount,
-              hint: "Enter Number",
-              readOnly: isReadOnly,
-              textController: numberController,
-              validator:
-                  (value) =>
-                      hasAmount && (value ?? "").trim().isEmpty
-                          ? "Number is required."
-                          : null,
-            ),
-            IgnorePointer(
-              ignoring: isReadOnly,
-              child: Opacity(
-                opacity: isReadOnly ? 0.5 : 1,
-                child: CustomDatePicker(
-                  title: "$noteType Note Date",
-                  isRequired: hasAmount,
-                  initialDate: date,
-                  setValue: onDateChanged,
-                  validator:
-                      (value) =>
-                          hasAmount && value == null
-                              ? "Date is required."
-                              : null,
-                ),
-              ),
-            ),
-            CustomTextField(
-              title: "$noteType Note Amount (₹)",
-              readOnly: isReadOnly,
-              textController: amountController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatterList: _amountFormatters,
-            ),
-            _buildDocumentPicker(
-              "$noteType Note Document",
-              document,
-              isRequired: hasAmount,
-              readOnly: isReadOnly,
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildDocumentPicker(
-    String title,
-    MultiFilePickerModel document, {
-    required bool isRequired,
-    bool readOnly = false,
-  }) {
-    return CustomMultiFilePicker(
-      title: title,
-      isRequired: isRequired,
-      readOnly: readOnly,
-      filePickType: FilePickType.kycDocument,
-      initialFileList: document.fileNameList,
-      onFilePickedCallback: (bytesList, fileNameList) {
-        document.fileBytesList = bytesList;
-        document.fileNameList = fileNameList;
-      },
-      onFileDeleteCallback: (bytesList, fileNameList, deletedFile) {
-        document.fileBytesList = bytesList;
-        document.fileNameList = fileNameList;
-        document.deletedFileList = deletedFile;
-      },
-      validator:
-          (files) =>
-              isRequired && (files == null || files.isEmpty)
-                  ? "$title is required."
-                  : null,
-    );
-  }
-
-  /// White bordered card with a grey heading. Also used for the inner boxes.
-  Widget _buildSection({
-    required String title,
-    required List<Widget> children,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColor.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5EAF2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: AppTextStyle.ts12SB(color: AppColor.grey)),
-          verticalSpacing(),
-          ...children,
-        ],
       ),
     );
   }

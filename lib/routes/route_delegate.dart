@@ -7141,10 +7141,12 @@ final GoRouter goRouter = GoRouter(
                     final vendor = extra?['vendor'] ?? "";
                     final grn = extra?['grn'] ?? "";
                     final projectId = extra?['projectId'] ?? "";
+                    final invoice = extra?['invoice'] ?? "";
                     return AddInvoiceScreen(
                       vendor: vendor,
                       grn: grn,
                       projectId: projectId,
+                      invoiceModel: invoice,
                     );
                   },
                 ),

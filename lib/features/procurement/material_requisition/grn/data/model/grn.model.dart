@@ -17,7 +17,7 @@ class GRNModel {
   String companyName;
   int clientRegistrationId;
   bool? isInvoiceCreated;
-  bool? isInvoicePaymentCompleted;
+  bool isInvoicePaymentCompleted;
   String approvalStatus;
   int createdById;
   String createdBy;

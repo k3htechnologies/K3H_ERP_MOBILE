@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:k3h_erp_app/core/route_authorization.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/grn/data/model/grn.model.dart';
+import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/data/model/invoice_summary.model.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/cubit/invoice_cubit.dart';
 import 'package:k3h_erp_app/features/procurement/material_requisition/invoice/presentation/pages/widgets/challan_card.dart';
@@ -11,12 +12,8 @@ import 'package:k3h_erp_app/routes/app_routes.dart';
 import 'package:k3h_erp_app/routes/route_delegate.dart';
 import 'package:k3h_erp_app/style/app_color.dart';
 import 'package:k3h_erp_app/style/text_style.dart';
-import 'package:k3h_erp_app/utils/functions/common_function.dart';
 import 'package:k3h_erp_app/widgets/app_bar/custom_app_bar_with_back_button.dart';
 import 'package:k3h_erp_app/widgets/buttons/custom_button.dart';
-import 'package:k3h_erp_app/widgets/custom_click_to_contact_widget.dart';
-import 'package:k3h_erp_app/widgets/custom_common_widget.dart';
-import 'package:k3h_erp_app/widgets/expansion_tile/custom_expansion_tile.dart';
 import 'package:k3h_erp_app/widgets/utils_widgets.dart';
 
 class ViewInvoiceScreen extends StatefulWidget {
@@ -37,7 +34,7 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
     _loadGrnList();
   }
 
-  Future<void> _loadGrnList() async {
+  Future<void> _loadGrnList({bool showLoader = false}) async {
     final overview =
         context
             .read<MaterialRequisitionCubit>()
@@ -48,11 +45,36 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
       materialRequisitionId: widget.invoiceSummaryModel.materialRequisitionId,
       projectId: overview?.projectId ?? 0,
       uniquekey: overview?.uniquekey ?? "",
+      showLoader: showLoader,
     );
   }
 
+  Future<void> _openAddInvoice(GRNModel grn) async {
+    final isAdded = await goRouter.pushNamed(
+      AppRoutes.addInvoice,
+      extra: {
+        "vendor": widget.invoiceSummaryModel,
+        "grn": grn,
+        "projectId": grn.projectId,
+      },
+    );
+
+    if (!mounted || isAdded != true) return;
+    await _loadGrnList(showLoader: true);
+  }
+
   Widget? _buildGrnAction(GRNModel grn, {required bool isMrClosed}) {
-    if (isMrClosed) return _viewPaymentButton(grn);
+    if (grn.isInvoicePaymentCompleted) {
+      return CustomButton(
+        onPressed: () {
+          // TODO: navigate to Invoice Payment
+        },
+        backgroundColor: AppColor.primary,
+        text: "View Payment",
+      );
+    }
+
+    if (isMrClosed) return null;
 
     if (grn.isInvoiceCreated == false) {
       final isPoPaid = widget.invoiceSummaryModel.poPendingAmount <= 0;
@@ -61,47 +83,40 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
         isDisable: isPoPaid,
         onPressed: () {
           if (isPoPaid) return;
-          // TODO: navigate to Add Invoice using the GRN id
-          goRouter.pushNamed(
-            AppRoutes.addInvoice,
-            extra: {
-              "vendor": widget.invoiceSummaryModel,
-              "grn": grn,
-              "projectId": grn.projectId,
-            },
-          );
+          _openAddInvoice(grn);
         },
         backgroundColor: AppColor.primary,
         text: "Add Invoice",
       );
     }
 
-    if (grn.isInvoiceCreated == true) {
-      if (grn.isInvoicePaymentCompleted == true) return _viewPaymentButton(grn);
-
-      if (grn.isInvoicePaymentCompleted == false &&
-          grn.approvalStatus.toUpperCase() == "APPROVED") {
-        return CustomButton(
-          onPressed: () {
-            // TODO: navigate to Invoice Payment
-          },
-          backgroundColor: const Color(0xFF00A400),
-          text: "Make Payment",
-        );
-      }
+    if (grn.isInvoiceCreated == true &&
+        grn.approvalStatus.toUpperCase() == "APPROVED") {
+      return CustomButton(
+        onPressed: () {
+          // TODO: navigate to Invoice Payment
+        },
+        backgroundColor: const Color(0xFF00A400),
+        text: "Make Payment",
+      );
     }
 
     return null;
   }
 
-  Widget _viewPaymentButton(GRNModel grn) {
-    return CustomButton(
-      onPressed: () {
-        // TODO: navigate to Invoice Payment
+  Future<void> _openInvoiceForm(GRNModel grn, {InvoiceModel? invoice}) async {
+    final isSaved = await goRouter.pushNamed(
+      AppRoutes.addInvoice,
+      extra: {
+        "vendor": widget.invoiceSummaryModel,
+        "grn": grn,
+        "projectId": grn.projectId,
+        "invoice": invoice,
       },
-      backgroundColor: AppColor.primary,
-      text: "View Payment",
     );
+
+    if (!mounted || isSaved != true) return;
+    await _loadGrnList();
   }
 
   @override
@@ -129,13 +144,48 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: constraints.maxHeight * 0.55,
-                    ),
-                    child: SingleChildScrollView(
-                      child: VendorCard(vendor: vendor),
-                    ),
+                  child: Column(
+                    spacing: 10,
+                    children: [
+                      BlocBuilder<
+                        MaterialRequisitionCubit,
+                        MaterialRequisitionState
+                      >(
+                        builder: (context, state) {
+                          final overview = state.materialRequisitionOverview!;
+                          return RichText(
+                            text: TextSpan(
+                              style: AppTextStyle.ts14M(color: AppColor.black),
+                              children: [
+                                TextSpan(text: overview.systemGeneratedCode),
+                                const TextSpan(text: " > "),
+                                TextSpan(
+                                  text: overview.projectName,
+                                  style: AppTextStyle.ts14M(
+                                    color: AppColor.grey,
+                                  ),
+                                ),
+                                const TextSpan(text: " > "),
+                                TextSpan(
+                                  text: overview.materialRequisitionStatus,
+                                  style: AppTextStyle.ts14M(
+                                    color: AppColor.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: constraints.maxHeight * 0.55,
+                        ),
+                        child: SingleChildScrollView(
+                          child: VendorCard(vendor: vendor),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Padding(
@@ -145,13 +195,81 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _loadGrnList,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      child: _challanList(
-                        projectId: overview?.projectId ?? 0,
-                        isMrClosed: isMrClosed,
-                      ),
+                    child: BlocBuilder<InvoiceCubit, InvoiceState>(
+                      buildWhen:
+                          (previous, current) =>
+                              previous.isLoading != current.isLoading ||
+                              previous.grnList != current.grnList,
+                      builder: (context, state) {
+                        final isLoading = state.isLoading ?? false;
+
+                        final challans =
+                            state.grnList
+                                .where(
+                                  (g) =>
+                                      g.vendorId == vendor.vendorId &&
+                                      (g.poSystemGeneratedCode.isEmpty ||
+                                          g.poSystemGeneratedCode ==
+                                              vendor.poSystemGeneratedCode),
+                                )
+                                .toList();
+
+                        return CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            if (isLoading && challans.isEmpty)
+                              // TODO: LOADER ISSUE
+                              SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: Center(child: loader()),
+                              )
+                            else if (challans.isEmpty)
+                              SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: Center(
+                                  child: noDataWidget(
+                                    message:
+                                        "No challans found for this vendor",
+                                  ),
+                                ),
+                              )
+                            else
+                              SliverPadding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  24,
+                                ),
+                                sliver: SliverList.builder(
+                                  itemCount: challans.length,
+                                  itemBuilder: (context, index) {
+                                    final grn = challans[index];
+                                    return ChallanCard(
+                                      key: ValueKey(
+                                        grn.materialRequisitionGrnId,
+                                      ),
+                                      grn: grn,
+                                      projectId: overview?.projectId ?? 0,
+                                      materialRequisitionId:
+                                          vendor.materialRequisitionId,
+                                      onChanged: _loadGrnList,
+                                      action: _buildGrnAction(
+                                        grn,
+                                        isMrClosed: isMrClosed,
+                                      ),
+                                      onEditInvoice:
+                                          (invoice) => _openInvoiceForm(
+                                            grn,
+                                            invoice: invoice,
+                                          ),
+                                    );
+                                  },
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -160,68 +278,4 @@ class _ViewInvoiceScreenState extends State<ViewInvoiceScreen> {
       ),
     );
   }
-
-  Widget _challanList({required int projectId, required bool isMrClosed}) {
-    final vendor = widget.invoiceSummaryModel;
-
-    return BlocBuilder<InvoiceCubit, InvoiceState>(
-      buildWhen:
-          (previous, current) =>
-              previous.isLoading != current.isLoading ||
-              previous.grnList != current.grnList,
-      builder: (context, state) {
-        if (state.isLoading ?? false) {
-          return const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
-
-        final challans =
-            state.grnList
-                .where(
-                  (g) =>
-                      g.vendorId == vendor.vendorId &&
-                      (g.poSystemGeneratedCode.isEmpty ||
-                          g.poSystemGeneratedCode ==
-                              vendor.poSystemGeneratedCode),
-                )
-                .toList();
-
-        if (challans.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.all(32),
-            child: Center(
-              child: noDataWidget(message: "No challans found for this vendor"),
-            ),
-          );
-        }
-
-        return Column(
-          children: [
-            for (final grn in challans)
-              ChallanCard(
-                key: ValueKey(grn.materialRequisitionGrnId),
-                grn: grn,
-                projectId: projectId,
-                materialRequisitionId: vendor.materialRequisitionId,
-                onChanged: _loadGrnList,
-                action: _buildGrnAction(grn, isMrClosed: isMrClosed),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _amount(String title, double value) {
-    return buildColumnTitleValue(
-      title: title,
-      titleTextStyle: AppTextStyle.ts12R(color: AppColor.grey),
-      value: value.toIndianCurrency(),
-      valueTextStyle: AppTextStyle.ts14SB(),
-    );
-  }
-
-  String _dash(String value) => value.isEmpty ? "-" : value;
 }

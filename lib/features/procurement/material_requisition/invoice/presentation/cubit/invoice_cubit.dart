@@ -52,12 +52,19 @@ class InvoiceCubit extends Cubit<InvoiceState> {
     );
   }
 
+  Future clearGrnList() async {
+    emit(state.copyWith(grnList: []));
+  }
+
   Future getGrnList({
     required BuildContext context,
     required int materialRequisitionId,
     required String uniquekey,
     required int projectId,
+    bool showLoader = false,
   }) async {
+    if (showLoader) emit(state.copyWith(isLoading: true));
+
     var result = await grnRepository.pullGrnList(
       materialRequisitionId: materialRequisitionId,
       uniqueyKey: uniquekey,
@@ -212,15 +219,8 @@ class InvoiceCubit extends Cubit<InvoiceState> {
         return false;
       },
       (response) {
-        goRouter.pop(); // form
+        goRouter.pop(true); // form
         showSuccessMessage(context, subTitle: response['message']);
-        getInvoiceList(
-          context: context,
-          projectId: projectId,
-          materialRequisitionId: materialRequisitionId,
-          materialRequisitionGRNId: materialRequisitionGRNId,
-          forceRefresh: true,
-        );
         return true;
       },
     );
@@ -235,14 +235,12 @@ class InvoiceCubit extends Cubit<InvoiceState> {
     required String uniquekey,
     required int materialRequisitionId,
   }) async {
-    DialogHelper.showProcessingOverlay(context);
     var result = await invoiceRepository.deleteRequisitionInvoice(
       projectId: projectId,
       materialRequisitionInvoiceId: materialRequisitionInvoiceId,
       uniquekey: uniquekey,
       materialRequisitionId: materialRequisitionId,
     );
-    goRouter.pop();
     return result.fold(
       (failure) {
         showErrorMessage(context, 'Error', failure.message);
@@ -355,5 +353,74 @@ class InvoiceCubit extends Cubit<InvoiceState> {
             "fileName": attachments.fileNameList[i],
           },
     ];
+  }
+
+  Future<GRNModel?> getGrnById({
+    required BuildContext context,
+    required int projectId,
+    required int materialRequisitionId,
+    required int materialRequisitionGrnId,
+    required String uniquekey,
+  }) async {
+    final result = await grnRepository.pullGrnList(
+      projectId: projectId,
+      materialRequisitionId: materialRequisitionId,
+      uniqueyKey: uniquekey,
+      queryParams: {"MaterialRequisitionGRNId": materialRequisitionGrnId},
+    );
+    if (isClosed) return null;
+
+    return result.fold(
+      (failure) {
+        showErrorMessage(context, 'Error', failure.message);
+        return null;
+      },
+      (response) {
+        GRNModel? grn;
+        for (final item in List<GRNModel>.from(response['data'] ?? [])) {
+          if (item.materialRequisitionGrnId == materialRequisitionGrnId) {
+            grn = item;
+            break;
+          }
+        }
+        if (grn == null) return null;
+
+        return grn;
+      },
+    );
+  }
+
+  Future<InvoiceSummaryModel?> getVendorInvoiceSummary({
+    required BuildContext context,
+    required int materialRequisitionId,
+    required int vendorId,
+    required String poSystemGeneratedCode,
+  }) async {
+    final result = await invoiceRepository.getInvoiceSummary(
+      materialRequisitionId: materialRequisitionId,
+      queryParams: {"VendorId": vendorId},
+    );
+    if (isClosed) return null;
+
+    return result.fold(
+      (failure) {
+        showErrorMessage(context, 'Error', failure.message);
+        return null;
+      },
+      (response) {
+        InvoiceSummaryModel? summary;
+        for (final item in List<InvoiceSummaryModel>.from(
+          response['data'] ?? [],
+        )) {
+          if (item.poSystemGeneratedCode == poSystemGeneratedCode) {
+            summary = item;
+            break;
+          }
+        }
+        if (summary == null) return null;
+
+        return summary;
+      },
+    );
   }
 }
